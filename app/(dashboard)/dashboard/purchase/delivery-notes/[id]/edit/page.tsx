@@ -1,0 +1,66 @@
+import { notFound } from "next/navigation"
+import { query } from "@/lib/db"
+import { SupplierDeliveryNoteForm } from "../../delivery-note-form"
+
+async function getDeliveryNote(id: string) {
+    const deliveryNote = await query<any>(
+        `
+    SELECT 
+      dn.*,
+      json_agg(
+        json_build_object(
+          'id', dni.id,
+          'product_id', dni.product_id,
+          'qty', dni.qty,
+          'price', dni.price,
+          'total', (dni.qty * dni.price),
+          'order_no', dni.order_no
+        ) ORDER BY dni.order_no
+      ) FILTER (WHERE dni.id IS NOT NULL) as items
+    FROM purchase_delivery_notes dn
+    LEFT JOIN purchase_delivery_note_items dni ON dn.id = dni.delivery_note_id
+    WHERE dn.id = $1
+    GROUP BY dn.id
+  `,
+        [id],
+    )
+
+    return deliveryNote[0] || null
+}
+
+async function getSuppliers() {
+    return query("SELECT id, name FROM suppliers ORDER BY name")
+}
+
+async function getProducts() {
+    return query(`
+    SELECT p.id, p.name, p.buy_price_ttc as price, t.rate as tax_rate
+    FROM products p
+    JOIN tax t ON p.tax_id = t.id
+    ORDER BY p.name
+  `)
+}
+
+export default async function EditSupplierDeliveryNotePage({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = await params
+
+    const [deliveryNote, suppliers, products] = await Promise.all([
+        getDeliveryNote(id),
+        getSuppliers() as Promise<any[]>,
+        getProducts() as Promise<any[]>,
+    ])
+
+    if (!deliveryNote) {
+        notFound()
+    }
+
+    return (
+        <div className="space-y-6">
+            <SupplierDeliveryNoteForm
+                suppliers={suppliers}
+                products={products}
+                initialData={deliveryNote}
+            />
+        </div>
+    )
+}

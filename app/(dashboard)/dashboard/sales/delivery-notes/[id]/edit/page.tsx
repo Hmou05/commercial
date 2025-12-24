@@ -1,0 +1,74 @@
+import { notFound } from "next/navigation"
+import { query } from "@/lib/db"
+import { DeliveryNoteForm } from "../../delivery-note-form"
+
+async function getDeliveryNote(id: string) {
+    const deliveryNote = await query<any>(
+        `
+    SELECT 
+      dn.*,
+      json_agg(
+        json_build_object(
+          'id', dni.id,
+          'product_id', dni.product_id,
+          'qty', dni.qty,
+          'price', dni.price,
+          'total', dni.total,
+          'order_no', dni.order_no
+        ) ORDER BY dni.order_no
+      ) FILTER (WHERE dni.id IS NOT NULL) as items
+    FROM sales_delivery_notes dn
+    LEFT JOIN sales_delivery_note_items dni ON dn.id = dni.delivery_note_id
+    WHERE dn.id = $1
+    GROUP BY dn.id
+  `,
+        [id],
+    )
+
+    return deliveryNote[0] || null
+}
+
+async function getCustomers() {
+    return query("SELECT id, name FROM customers ORDER BY name")
+}
+
+async function getProducts() {
+    return query(`
+    SELECT p.*, t.rate as tax_rate, COALESCE(SUM(s.qty), 0) as stock
+    FROM products p
+    JOIN tax t ON p.tax_id = t.id
+    LEFT JOIN stock s ON p.id = s.product_id
+    GROUP BY p.id, t.rate
+    ORDER BY p.name
+  `)
+}
+
+async function getWarehouses() {
+    return query("SELECT id, name FROM warehouses ORDER BY name")
+}
+
+export default async function EditDeliveryNotePage({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = await params
+
+    const [deliveryNote, customers, products, warehouses] = await Promise.all([
+        getDeliveryNote(id),
+        getCustomers() as Promise<any[]>,
+        getProducts() as Promise<any[]>,
+        getWarehouses() as Promise<any[]>,
+    ])
+
+    if (!deliveryNote) {
+        notFound()
+    }
+
+    return (
+        <div className="space-y-6">
+            <DeliveryNoteForm
+                customers={customers}
+                products={products}
+                warehouses={warehouses}
+                initialData={deliveryNote}
+            />
+        </div>
+    )
+}

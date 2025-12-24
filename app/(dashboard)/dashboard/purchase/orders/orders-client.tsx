@@ -1,0 +1,175 @@
+"use client"
+
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+import Link from "next/link"
+import type { ColumnDef } from "@tanstack/react-table"
+import { DataTable } from "@/components/ui/data-table"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { MoreHorizontal, Plus, Eye, Trash2, Edit } from "lucide-react"
+import { toast } from "sonner"
+import type { PurchaseOrder } from "@/lib/types"
+import { deleteOrder } from "./actions"
+
+interface OrderWithSupplier extends PurchaseOrder {
+  supplier_name: string
+}
+
+interface OrdersClientProps {
+  orders: OrderWithSupplier[]
+}
+
+const statusColors: Record<string, string> = {
+  draft: "bg-gray-100 text-gray-800",
+  sent: "bg-blue-100 text-blue-800",
+  confirmed: "bg-green-100 text-green-800",
+  received: "bg-purple-100 text-purple-800",
+  cancelled: "bg-red-100 text-red-800",
+}
+
+export function OrdersClient({ orders }: OrdersClientProps) {
+  const router = useRouter()
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [selectedOrder, setSelectedOrder] = useState<OrderWithSupplier | null>(null)
+
+  const columns: ColumnDef<OrderWithSupplier>[] = [
+    {
+      accessorKey: "order_number",
+      header: "Order #",
+      cell: ({ row }) => <span className="font-mono font-medium">{row.getValue("order_number")}</span>,
+    },
+    {
+      accessorKey: "supplier_name",
+      header: "Supplier",
+      cell: ({ row }) => <span className="font-medium">{row.getValue("supplier_name")}</span>,
+    },
+    {
+      accessorKey: "total_ttc",
+      header: "Amount",
+      cell: ({ row }) => {
+        const amount = Number.parseFloat(row.getValue("total_ttc"))
+        return amount.toLocaleString("en-US", { style: "currency", currency: "MAD" })
+      },
+    },
+    {
+      accessorKey: "status",
+      header: "Status",
+      cell: ({ row }) => {
+        const status = row.getValue("status") as string
+        return (
+          <Badge className={statusColors[status] || ""} variant="secondary">
+            {status.toUpperCase()}
+          </Badge>
+        )
+      },
+    },
+    {
+      accessorKey: "created_at",
+      header: "Date",
+      cell: ({ row }) => {
+        const date = new Date(row.getValue("created_at"))
+        return date.toLocaleDateString()
+      },
+    },
+    {
+      id: "actions",
+      cell: ({ row }) => {
+        const order = row.original
+        return (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem asChild>
+                <Link href={`/dashboard/purchase/orders/${order.id}`}>
+                  <Eye className="mr-2 h-4 w-4" />
+                  View
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href={`/dashboard/purchase/orders/${order.id}/edit`}>
+                  <Edit className="mr-2 h-4 w-4" />
+                  Edit
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="text-destructive"
+                onClick={() => {
+                  setSelectedOrder(order)
+                  setDeleteDialogOpen(true)
+                }}
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )
+      },
+    },
+  ]
+
+  async function handleDelete() {
+    if (!selectedOrder) return
+
+    const result = await deleteOrder(selectedOrder.id)
+    if (result.success) {
+      toast.success("Order deleted successfully")
+      router.refresh()
+    } else {
+      toast.error(result.error || "Failed to delete order")
+    }
+    setDeleteDialogOpen(false)
+    setSelectedOrder(null)
+  }
+
+  return (
+    <>
+      <div className="flex justify-end">
+        <Button asChild>
+          <Link href="/dashboard/purchase/orders/new">
+            <Plus className="mr-2 h-4 w-4" />
+            New Order
+          </Link>
+        </Button>
+      </div>
+
+      <DataTable columns={columns} data={orders} searchKey="supplier_name" searchPlaceholder="Search by supplier..." />
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Order</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete Order PO-{selectedOrder?.order_number}? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  )
+}

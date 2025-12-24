@@ -1,0 +1,227 @@
+"use client"
+
+import { ArrowLeft, FileText, Package, Pencil, Trash2, Receipt, CheckCircle, Clock } from "lucide-react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { formatDateTime } from "@/lib/date-utils"
+import { deleteDeliveryNote, updateDeliveryNoteStatus } from "../actions"
+import { toast } from "sonner"
+
+interface DeliveryNoteDetailProps {
+  deliveryNote: any
+}
+
+export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailProps) {
+  const router = useRouter()
+  const [statusLoading, setStatusLoading] = useState(false)
+
+  const handleDelete = async () => {
+    if (!window.confirm("Are you sure you want to delete this delivery note?")) return
+
+    const result = await deleteDeliveryNote(deliveryNote.id)
+    if (result.success) {
+      toast.success("Delivery note deleted")
+      router.push("/dashboard/sales/delivery-notes")
+    } else {
+      toast.error(result.error || "Failed to delete delivery note")
+    }
+  }
+
+  const handleStatusChange = async (newStatus: string) => {
+    setStatusLoading(true)
+    const result = await updateDeliveryNoteStatus(deliveryNote.id, newStatus as 'draft' | 'validated')
+    if (result.success) {
+      toast.success(`Status updated to ${newStatus}`)
+      router.refresh()
+    } else {
+      toast.error(result.error || "Failed to update status")
+    }
+    setStatusLoading(false)
+  }
+
+  const getStatusColor = (status?: string) => {
+    switch (status?.toLowerCase()) {
+      case "draft":
+        return "secondary"
+      case "validated":
+        return "default"
+      case "cancelled":
+        return "destructive"
+      default:
+        return "secondary"
+    }
+  }
+
+  const items = deliveryNote.items || deliveryNote.products || []
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-4">
+        <Button variant="ghost" size="icon" asChild>
+          <Link href="/dashboard/sales/delivery-notes">
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+        </Button>
+        <div className="flex-1">
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-bold">{deliveryNote.delivery_note_number}</h1>
+            {deliveryNote.status && (
+              <Badge variant={getStatusColor(deliveryNote.status)}>{deliveryNote.status.toUpperCase()}</Badge>
+            )}
+          </div>
+          <p className="text-muted-foreground text-sm mt-1">Created {formatDateTime(deliveryNote.created_at)}</p>
+        </div>
+        <div className="flex gap-2 items-center">
+          <Select
+            value={deliveryNote.status || 'draft'}
+            onValueChange={handleStatusChange}
+            disabled={statusLoading}
+          >
+            <SelectTrigger className="w-[140px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="draft">
+                <div className="flex items-center gap-2">
+                  <Clock className="h-4 w-4" />
+                  Draft
+                </div>
+              </SelectItem>
+              <SelectItem value="validated">
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="h-4 w-4" />
+                  Validated
+                </div>
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          {deliveryNote.status === 'validated' && (
+            <Button variant="default" size="sm" asChild>
+              <Link href={`/dashboard/sales/invoices/new?from_delivery=${deliveryNote.id}`}>
+                <Receipt className="h-4 w-4 mr-2" />
+                Create Invoice
+              </Link>
+            </Button>
+          )}
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/dashboard/sales/delivery-notes/${deliveryNote.id}/edit`}>
+              <Pencil className="h-4 w-4 mr-2" />
+              Edit
+            </Link>
+          </Button>
+          <Button variant="outline" size="sm" onClick={handleDelete} className="text-destructive">
+            <Trash2 className="h-4 w-4 mr-2" />
+            Delete
+          </Button>
+          <Button variant="outline" size="sm">
+            <FileText className="h-4 w-4 mr-2" />
+            Export PDF
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Customer Information</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <div>
+              <span className="text-muted-foreground">Name:</span>
+              <span className="ml-2 font-medium">{deliveryNote.customer_name}</span>
+            </div>
+            {deliveryNote.customer_email && (
+              <div>
+                <span className="text-muted-foreground">Email:</span>
+                <span className="ml-2">{deliveryNote.customer_email}</span>
+              </div>
+            )}
+            {deliveryNote.customer_phone && (
+              <div>
+                <span className="text-muted-foreground">Phone:</span>
+                <span className="ml-2">{deliveryNote.customer_phone}</span>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Delivery Summary</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Total Amount:</span>
+              <span className="font-bold text-lg">{Number(deliveryNote.total_ttc || 0).toFixed(2)} MAD</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Items:</span>
+              <span>{items.length || 0}</span>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Products</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>#</TableHead>
+                <TableHead>Product</TableHead>
+                <TableHead className="text-right">Quantity</TableHead>
+                <TableHead className="text-right">Price</TableHead>
+                <TableHead className="text-right">Total</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.map((item: any, index: number) => (
+                <TableRow key={item.id}>
+                  <TableCell>{index + 1}</TableCell>
+                  <TableCell className="font-medium">{item.product_name}</TableCell>
+                  <TableCell className="text-right">{item.qty}</TableCell>
+                  <TableCell className="text-right">{Number(item.price || 0).toFixed(2)}</TableCell>
+                  <TableCell className="text-right font-medium">
+                    {Number(item.total || 0).toFixed(2)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {deliveryNote.child_documents && deliveryNote.child_documents.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Related Invoices</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {deliveryNote.child_documents.map((doc: any) => (
+                <div key={doc.id} className="flex items-center justify-between p-3 border rounded-lg">
+                  <div className="flex items-center gap-3">
+                    <FileText className="h-4 w-4 text-muted-foreground" />
+                    <p className="text-sm font-medium">Invoice #{doc.number}</p>
+                  </div>
+                  <Button variant="ghost" size="sm" asChild>
+                    <Link href={`/dashboard/sales/invoices/${doc.id}`}>View</Link>
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  )
+}

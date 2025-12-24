@@ -1,0 +1,287 @@
+"use server"
+
+import { query, queryOne } from "@/lib/db"
+import { getSession } from "@/lib/auth"
+import { revalidatePath } from "next/cache"
+
+interface LineItem {
+  order_no: number
+  product_id: string
+  qte: number
+  price: number
+  net_amount: number
+  tax_amount: number
+  total_amount: number
+}
+
+export async function createSupplierDeliveryNote(data: {
+  supplier_id: string
+  lines: LineItem[]
+  warehouse_id?: string
+}) {
+  const session = await getSession()
+  if (!session) {
+    return { success: false, error: "Unauthorized" }
+  }
+
+  try {
+    let warehouseId = data.warehouse_id
+
+    if (!warehouseId) {
+      const warehouse = await queryOne<{ id: string }>("SELECT id FROM warehouses LIMIT 1")
+      warehouseId = warehouse?.id
+    }
+
+    if (!warehouseId) {
+      return { success: false, error: "No warehouse found. Please create a warehouse first." }
+    }
+
+    const total_ht = data.lines.reduce((sum, l) => sum + l.net_amount, 0)
+    const total_ttc = data.lines.reduce((sum, l) => sum + l.total_amount, 0)
+
+    const noteResult = await query<{ id: string }>(
+      `INSERT INTO purchase_delivery_notes (supplier_id, warehouse_id, date, total_ht, total_ttc, status, created_by, created_at, updated_at)
+       VALUES ($1, $2, NOW(), $3, $4, 'received', $5, NOW(), NOW())
+       RETURNING id`,
+      [data.supplier_id, warehouseId, total_ht, total_ttc, session.id],
+    )
+
+    const noteId = noteResult[0].id
+
+    for (const line of data.lines) {
+      await query(
+        `INSERT INTO purchase_delivery_note_items 
+         (delivery_note_id, product_id, qty, price, order_no)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [
+          noteId,
+          line.product_id,
+          line.qte,
+          line.price,
+          line.order_no,
+        ],
+      )
+    }
+
+    revalidatePath("/dashboard/purchase/delivery-notes")
+    return { success: true, deliveryNoteId: noteId }
+  } catch (error) {
+    console.error("Error creating delivery note:", error)
+    return { success: false, error: "Failed to create delivery note" }
+  }
+}
+
+export async function updateSupplierDeliveryNote(id: string, data: {
+  supplier_id: string
+  lines: LineItem[]
+  warehouse_id?: string
+}) {
+  const session = await getSession()
+  if (!session) {
+    return { success: false, error: "Unauthorized" }
+  }
+
+  try {
+    let warehouseId = data.warehouse_id
+
+    if (!warehouseId) {
+      const warehouse = await queryOne<{ id: string }>("SELECT id FROM warehouses LIMIT 1")
+      warehouseId = warehouse?.id
+    }
+
+    if (!warehouseId) {
+      return { success: false, error: "No warehouse found. Please create a warehouse first." }
+    }
+
+    const total_ht = data.lines.reduce((sum, l) => sum + l.net_amount, 0)
+    const total_ttc = data.lines.reduce((sum, l) => sum + l.total_amount, 0)
+
+    await query(
+      `UPDATE purchase_delivery_notes 
+       SET supplier_id = $1, warehouse_id = $2, total_ht = $3, total_ttc = $4, updated_at = NOW()
+       WHERE id = $5`,
+      [data.supplier_id, warehouseId, total_ht, total_ttc, id],
+    )
+
+    // Delete old items
+    await query(`DELETE FROM purchase_delivery_note_items WHERE delivery_note_id = $1`, [id])
+
+    for (const line of data.lines) {
+      await query(
+        `INSERT INTO purchase_delivery_note_items 
+         (delivery_note_id, product_id, qty, price, order_no)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [
+          id,
+          line.product_id,
+          line.qte,
+          line.price,
+          line.order_no,
+        ],
+      )
+    }
+
+    revalidatePath("/dashboard/purchase/delivery-notes")
+    revalidatePath(`/dashboard/purchase/delivery-notes/${id}`)
+    return { success: true }
+  } catch (error) {
+    console.error("Error updating supplier delivery note:", error)
+    return { success: false, error: "Failed to update delivery note" }
+  }
+}
+
+export async function deleteSupplierDeliveryNote(id: string) {
+  const session = await getSession()
+  if (!session) {
+    return { success: false, error: "Unauthorized" }
+  }
+
+  try {
+    // Check if linked to an invoice
+    const relations = await query(
+      `SELECT id FROM document_relationships 
+       WHERE parent_document_id = $1 AND child_document_type = 'purchase_invoices'`,
+      [id]
+    )
+
+    if (relations.length > 0) {
+      return {
+        success: false,
+        error: "This delivery note cannot be deleted because it is linked to a supplier invoice. Please delete the invoice first."
+      }
+    }
+
+    await query(
+      `DELETE FROM purchase_delivery_notes
+       WHERE id = $1`,
+      [id],
+    )
+
+    revalidatePath("/dashboard/purchase/delivery-notes")
+    return { success: true }
+  } catch (error) {
+    console.error("Delete supplier delivery note error:", error)
+    return { success: false, error: "Failed to delete delivery note" }
+  }
+}
+
+export async function updateSupplierDeliveryNoteStatus(id: string, status: 'pending' | 'received') {
+  const session = await getSession()
+  if (!session) {
+    return { success: false, error: "Unauthorized" }
+  }
+
+  try {
+    await query(
+      `UPDATE purchase_delivery_notes 
+       SET status = $1, updated_by = $2, updated_at = NOW()
+       WHERE id = $3`,
+      [status, session.id, id],
+    )
+
+    revalidatePath("/dashboard/purchase/delivery-notes")
+    revalidatePath(`/dashboard/purchase/delivery-notes/${id}`)
+    return { success: true }
+  } catch (error) {
+    console.error("Update supplier delivery note status error:", error)
+    return { success: false, error: "Failed to update delivery note status" }
+  }
+}
+export async function createSupplierDeliveryNoteFromPO(orderIds: string | string[], warehouse_id?: string) {
+  const session = await getSession()
+  if (!session) {
+    return { success: false, error: "Unauthorized" }
+  }
+
+  const ids = Array.isArray(orderIds) ? orderIds : [orderIds]
+  if (ids.length === 0) return { success: false, error: "No orders selected" }
+
+  try {
+    const orders = await query<any>(
+      `SELECT 
+        po.*,
+        json_agg(
+          json_build_object(
+            'id', poi.id,
+            'product_id', poi.product_id,
+            'qty', poi.qty,
+            'price', poi.price,
+            'tax_rate', t.rate,
+            'total_ht', (poi.qty * poi.price),
+            'total_ttc', (poi.qty * poi.price * (1 + COALESCE(t.rate, 0)/100)),
+            'order_no', poi.order_no
+          ) ORDER BY poi.order_no
+        ) as products
+      FROM purchase_orders po
+      LEFT JOIN purchase_order_items poi ON po.id = poi.order_id
+      LEFT JOIN products p ON poi.product_id = p.id
+      LEFT JOIN tax t ON p.tax_id = t.id
+      WHERE po.id = ANY($1)
+      GROUP BY po.id`,
+      [ids],
+    )
+
+    if (!orders.length) {
+      throw new Error("Orders not found")
+    }
+
+    const supplierId = orders[0].supplier_id
+
+    let productsToAdd: any[] = []
+    for (const order of orders) {
+      productsToAdd = [...productsToAdd, ...(order.products || [])]
+    }
+
+    if (productsToAdd.length === 0) {
+      return { success: false, error: "No products found to add" }
+    }
+
+    let warehouseId = warehouse_id
+    if (!warehouseId) {
+      const warehouse = await queryOne<{ id: string }>("SELECT id FROM warehouses LIMIT 1")
+      warehouseId = warehouse?.id
+    }
+
+    if (!warehouseId) {
+      return { success: false, error: "No warehouse found" }
+    }
+
+    const total_ht = productsToAdd.reduce((sum, p) => sum + Number(p.total_ht), 0)
+    const total_ttc = productsToAdd.reduce((sum, p) => sum + Number(p.total_ttc), 0)
+
+    const noteResult = await query<{ id: string }>(
+      `INSERT INTO purchase_delivery_notes (supplier_id, warehouse_id, date, total_ht, total_ttc, status, created_by, created_at, updated_at)
+       VALUES ($1, $2, NOW(), $3, $4, 'received', $5, NOW(), NOW())
+       RETURNING id`,
+      [supplierId, warehouseId, total_ht, total_ttc, session.id],
+    )
+
+    const noteId = noteResult[0].id
+
+    for (let i = 0; i < productsToAdd.length; i++) {
+      const product = productsToAdd[i]
+      await query(
+        `INSERT INTO purchase_delivery_note_items 
+         (delivery_note_id, product_id, qty, price, order_no)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [noteId, product.product_id, product.qty, product.price, i + 1],
+      )
+    }
+
+    // Create relationships
+    for (const orderId of ids) {
+      await query(
+        `INSERT INTO document_relationships 
+         (parent_document_type, parent_document_id, child_document_type, child_document_id)
+         VALUES ('purchase_orders', $1, 'purchase_delivery_notes', $2)`,
+        [orderId, noteId]
+      )
+    }
+
+    revalidatePath("/dashboard/purchase/delivery-notes")
+    return { success: true, deliveryNoteId: noteId }
+  } catch (error) {
+    console.error("Error creating supplier delivery note from orders:", error)
+    return { success: false, error: "Failed to create delivery note from orders" }
+  }
+}

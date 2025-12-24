@@ -1,0 +1,196 @@
+"use client"
+
+import { ArrowLeft, FileText, Truck } from "lucide-react"
+import Link from "next/link"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { formatDateTime } from "@/lib/date-utils"
+
+interface OrderNoteDetailProps {
+  orderNote: any
+}
+
+export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
+  const getStatusColor = (status: string) => {
+    switch (status?.toLowerCase()) {
+      case "draft":
+        return "secondary"
+      case "sent":
+        return "default"
+      case "confirmed":
+        return "default"
+      case "received":
+        return "default"
+      case "cancelled":
+        return "destructive"
+      default:
+        return "secondary"
+    }
+  }
+
+  const items = orderNote.items || orderNote.products || []
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-4">
+        <Button variant="ghost" size="icon" asChild>
+          <Link href="/dashboard/purchase/orders">
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+        </Button>
+        <div className="flex-1">
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-bold">{orderNote.order_number}</h1>
+            <Badge variant={getStatusColor(orderNote.status)}>{orderNote.status?.toUpperCase()}</Badge>
+          </div>
+          <p className="text-muted-foreground text-sm mt-1">Created {formatDateTime(orderNote.created_at)}</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/dashboard/purchase/orders/${orderNote.id}/edit`}>
+              <FileText className="h-4 w-4 mr-2" />
+              Edit Order
+            </Link>
+          </Button>
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/dashboard/purchase/delivery-notes/new?from_order=${orderNote.id}`}>
+              <Truck className="h-4 w-4 mr-2" />
+              Create Delivery Note
+            </Link>
+          </Button>
+          <Button variant="outline" size="sm">
+            <FileText className="h-4 w-4 mr-2" />
+            Export PDF
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Supplier Information</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <div>
+              <span className="text-muted-foreground">Name:</span>
+              <span className="ml-2 font-medium">{orderNote.supplier_name}</span>
+            </div>
+            {orderNote.supplier_email && (
+              <div>
+                <span className="text-muted-foreground">Email:</span>
+                <span className="ml-2">{orderNote.supplier_email}</span>
+              </div>
+            )}
+            {orderNote.supplier_phone && (
+              <div>
+                <span className="text-muted-foreground">Phone:</span>
+                <span className="ml-2">{orderNote.supplier_phone}</span>
+              </div>
+            )}
+            {orderNote.supplier_address && (
+              <div>
+                <span className="text-muted-foreground">Address:</span>
+                <span className="ml-2">{orderNote.supplier_address}</span>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Order Summary</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Total Amount:</span>
+              <span className="font-bold text-lg">{Number(orderNote.total_ttc || 0).toFixed(2)} MAD</span>
+            </div>
+            <div className="flex justify-between border-t pt-2 mt-2">
+              <span className="text-muted-foreground">Validity:</span>
+              <span>{orderNote.validity_days || 30} days</span>
+            </div>
+            {orderNote.notes && (
+              <div className="flex flex-col gap-1 pt-2">
+                <span className="text-muted-foreground">Notes:</span>
+                <p className="bg-muted p-2 rounded text-xs">{orderNote.notes}</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Products</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>#</TableHead>
+                <TableHead>Product</TableHead>
+                <TableHead className="text-right">Quantity</TableHead>
+                <TableHead className="text-right">Price</TableHead>
+                <TableHead className="text-right">Total</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.map((item: any, index: number) => (
+                <TableRow key={item.id}>
+                  <TableCell>{index + 1}</TableCell>
+                  <TableCell className="font-medium">{item.product_name}</TableCell>
+                  <TableCell className="text-right">{item.qty}</TableCell>
+                  <TableCell className="text-right">{Number(item.price || 0).toFixed(2)}</TableCell>
+                  <TableCell className="text-right font-medium">
+                    {Number(item.total || 0).toFixed(2)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {orderNote.child_documents && orderNote.child_documents.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Related Documents</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              {orderNote.child_documents.map((doc: any) => (
+                <div key={doc.id} className="flex items-center justify-between p-3 border rounded-lg">
+                  <div className="flex items-center gap-3">
+                    {doc.type === "SupplierDeliveryNote" ? (
+                      <Truck className="h-4 w-4 text-muted-foreground" />
+                    ) : (
+                      <FileText className="h-4 w-4 text-muted-foreground" />
+                    )}
+                    <div>
+                      <p className="text-sm font-medium">
+                        {doc.type === "SupplierDeliveryNote" ? "Delivery Note" : "Invoice"} #{doc.number}
+                      </p>
+                    </div>
+                  </div>
+                  <Button variant="ghost" size="sm" asChild>
+                    <Link
+                      href={
+                        doc.type === "SupplierDeliveryNote"
+                          ? `/dashboard/purchase/delivery-notes/${doc.id}`
+                          : `/dashboard/purchase/invoices/${doc.id}`
+                      }
+                    >
+                      View
+                    </Link>
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  )
+}

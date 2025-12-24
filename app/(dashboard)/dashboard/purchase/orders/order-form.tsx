@@ -1,0 +1,186 @@
+"use client"
+
+import type React from "react"
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+import { Button } from "@/components/ui/button"
+import { Label } from "@/components/ui/label"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Input } from "@/components/ui/input"
+import { toast } from "sonner"
+import type { Supplier, Product, PurchaseOrder } from "@/lib/types"
+import { createOrder, updateOrder } from "./actions"
+import { useLineItems } from "@/hooks/use-line-items"
+import { LineItemsTable } from "@/components/documents/line-items-table"
+
+interface OrderFormProps {
+  suppliers: Supplier[]
+  products: (Product & { tax_rate: number })[]
+  initialData?: PurchaseOrder & { items: any[] }
+}
+
+export function OrderForm({ suppliers, products, initialData }: OrderFormProps) {
+  const router = useRouter()
+  const [loading, setLoading] = useState(false)
+  const [supplierId, setSupplierId] = useState(initialData?.supplier_id || "")
+  const [validityDays, setValidityDays] = useState(initialData?.validity_days || 30)
+  const [notes, setNotes] = useState(initialData?.notes || "")
+
+  const initialLines = initialData?.items?.map(item => {
+    const product = products.find(p => p.id === item.product_id)
+    const tax_rate = product?.tax_rate || 0
+    return {
+      id: item.id,
+      product_id: item.product_id,
+      product_name: product?.name || "",
+      qte: Number(item.qty),
+      price: Number(item.price),
+      tax_rate: tax_rate,
+      net_amount: Number(item.qty) * Number(item.price),
+      tax_amount: (Number(item.qty) * Number(item.price) * tax_rate) / 100,
+      total_amount: (Number(item.qty) * Number(item.price)) * (1 + tax_rate / 100)
+    }
+  })
+
+  const { lines, addLine, updateLine, selectProduct, removeLine, totalAmount, totals, isValid, getSubmitData } = useLineItems({
+    products,
+    initialLines,
+    priceField: "buy_price_ht"
+  })
+
+  // Use totals from hook for purchase documents
+  const totalHt = totals.totalHt
+  const totalTtc = totals.totalTtc
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+
+    if (!supplierId) {
+      toast.error("Please select a supplier")
+      return
+    }
+
+    if (!isValid) {
+      toast.error("Please add valid products")
+      return
+    }
+
+    setLoading(true)
+
+    const data = {
+      supplier_id: supplierId,
+      validity_days: validityDays,
+      notes,
+      total_ht: totalHt,
+      total_ttc: totalTtc,
+      lines: getSubmitData(),
+    }
+
+    const result = initialData
+      ? await updateOrder(initialData.id, data)
+      : await createOrder(data)
+
+    if (result.success) {
+      toast.success(initialData ? "Order updated successfully" : "Order created successfully")
+      router.push("/dashboard/purchase/orders")
+      router.refresh()
+    } else {
+      toast.error(result.error || "Failed to save order")
+    }
+
+    setLoading(false)
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="grid md:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Supplier & Logistics</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label>Supplier</Label>
+              <Select value={supplierId} onValueChange={setSupplierId} required>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select supplier" />
+                </SelectTrigger>
+                <SelectContent>
+                  {suppliers.map((supplier) => (
+                    <SelectItem key={supplier.id} value={supplier.id}>
+                      {supplier.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Additional Info</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label>Validity (Days)</Label>
+              <Input
+                type="number"
+                value={validityDays}
+                onChange={(e) => setValidityDays(Number(e.target.value))}
+                min={1}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Notes</Label>
+              <Input
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Internal notes..."
+              />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <LineItemsTable
+        products={products}
+        lines={lines}
+        totalAmount={totalHt}
+        onAddLine={addLine}
+        onUpdateLine={updateLine}
+        onSelectProduct={selectProduct}
+        onRemoveLine={removeLine}
+      />
+
+      <Card>
+        <CardContent className="pt-6">
+          <div className="flex flex-col items-end gap-2">
+            <div className="flex justify-between w-64 text-sm">
+              <span className="text-muted-foreground">Total HT:</span>
+              <span>{totalHt.toFixed(2)} MAD</span>
+            </div>
+            <div className="flex justify-between w-64 text-sm">
+              <span className="text-muted-foreground">TVA:</span>
+              <span>{(totalTtc - totalHt).toFixed(2)} MAD</span>
+            </div>
+            <div className="flex justify-between w-64 text-lg font-bold border-t pt-2">
+              <span>Total TTC:</span>
+              <span>{totalTtc.toFixed(2)} MAD</span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="flex justify-end gap-4">
+        <Button type="button" variant="outline" onClick={() => router.back()}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={loading}>
+          {loading ? "Saving..." : initialData ? "Update Order" : "Create Order"}
+        </Button>
+      </div>
+    </form>
+  )
+}
