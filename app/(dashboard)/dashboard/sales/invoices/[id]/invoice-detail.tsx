@@ -7,14 +7,28 @@ import { Badge } from "@/components/ui/badge"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ArrowLeft, Download, Printer, MoreVertical } from "lucide-react"
 import { formatCurrency } from "@/lib/utils"
+import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
+import { mergeDocumentItems } from "@/lib/document-utils"
+import { useEffect } from "react"
 
 export function InvoiceDetail({ invoice }: any) {
   const balance = invoice.total_ttc - invoice.amount_paid
   const isPaid = invoice.status === 'paid'
 
+  const { mergedItems, conflicts } = mergeDocumentItems(invoice.items)
+
+  useEffect(() => {
+    if (conflicts.length > 0) {
+      const conflictMsg = conflicts.map(c =>
+        `- ${c.productName} est présent avec des prix différents (${c.price1} vs ${c.price2})`
+      ).join('\n')
+      alert(`Attention : Certains produits en doublon ont des prix différents et n'ont pas pu être fusionnés :\n\n${conflictMsg}`)
+    }
+  }, [conflicts])
+
   return (
     <>
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between no-print">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" asChild>
             <Link href="/dashboard/sales/invoices">
@@ -28,11 +42,11 @@ export function InvoiceDetail({ invoice }: any) {
         </div>
 
         <div className="flex gap-2">
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" onClick={() => window.print()}>
             <Printer className="mr-2 h-4 w-4" />
             Print
           </Button>
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" className="hidden sm:flex">
             <Download className="mr-2 h-4 w-4" />
             Export PDF
           </Button>
@@ -59,7 +73,7 @@ export function InvoiceDetail({ invoice }: any) {
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-3 no-print">
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium">Total Amount</CardTitle>
@@ -90,7 +104,7 @@ export function InvoiceDetail({ invoice }: any) {
         </Card>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2 no-print">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Customer Information</CardTitle>
@@ -128,7 +142,7 @@ export function InvoiceDetail({ invoice }: any) {
         </Card>
       </div>
 
-      <Card>
+      <Card className="no-print">
         <CardHeader>
           <CardTitle>Line Items</CardTitle>
         </CardHeader>
@@ -144,8 +158,8 @@ export function InvoiceDetail({ invoice }: any) {
                 </tr>
               </thead>
               <tbody>
-                {invoice.items?.map((item: any) => (
-                  <tr key={item.id} className="border-b">
+                {mergedItems.map((item: any, index: number) => (
+                  <tr key={item.id || index} className="border-b">
                     <td className="py-3">{item.product_name}</td>
                     <td className="text-right py-3">{item.qty}</td>
                     <td className="text-right py-3">{formatCurrency(item.price)}</td>
@@ -159,7 +173,7 @@ export function InvoiceDetail({ invoice }: any) {
       </Card>
 
       {invoice.paid && (
-        <Card>
+        <Card className="no-print">
           <CardHeader>
             <CardTitle>Payments</CardTitle>
           </CardHeader>
@@ -168,6 +182,23 @@ export function InvoiceDetail({ invoice }: any) {
           </CardContent>
         </Card>
       )}
+
+      {/* A4 Print Template */}
+      <DocumentPrintTemplate
+        type="INVOICE"
+        number={invoice.invoice_number}
+        date={invoice.created_at}
+        dueDate={invoice.due_date}
+        partnerName={invoice.customer_name}
+        partnerAddress={invoice.customer_address}
+        partnerPhone={invoice.customer_phone}
+        partnerEmail={invoice.customer_email}
+        items={mergedItems}
+        totalHt={invoice.total_ht || (invoice.total_ttc / 1.2)} // Fallback if total_ht missing
+        totalTtc={invoice.total_ttc}
+        notes={invoice.notes}
+        status={invoice.status}
+      />
     </>
   )
 }

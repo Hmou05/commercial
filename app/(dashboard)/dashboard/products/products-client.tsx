@@ -18,7 +18,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Card, CardContent } from "@/components/ui/card"
 import { MoreHorizontal, Plus, Pencil, Trash2, ArrowUpDown } from "lucide-react"
 import { toast } from "sonner"
 import type { Product, Tax } from "@/lib/types"
@@ -35,10 +35,9 @@ interface ProductsClientProps {
   categories: Array<{ id: string; name: string }>
 }
 
-export function ProductsClient({ products, inactiveProducts = [], taxes, categories }: ProductsClientProps) {
+export function ProductsClient({ products, taxes, categories }: ProductsClientProps) {
   const router = useRouter()
   const [dialogOpen, setDialogOpen] = useState(false)
-  const [activeTab, setActiveTab] = useState("products")
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
 
@@ -160,63 +159,46 @@ export function ProductsClient({ products, inactiveProducts = [], taxes, categor
 
   return (
     <>
-      <div className="flex justify-between items-center mb-4">
-        <Button
-          onClick={() => {
-            setSelectedProduct(null)
-            setDialogOpen(true)
-          }}
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          Add {activeTab === "products" ? "Product" : "Service"}
-        </Button>
-        <ExportButton data={products} filename="products" dateFields={["created_at", "updated_at"]} />
+      <div className="flex justify-between items-center mb-6">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Catalogue Articles</h1>
+          <p className="text-muted-foreground text-sm">Gérez l'ensemble de vos produits et services</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <ExportButton data={products} filename="products" dateFields={["created_at", "updated_at"]} />
+          <Button
+            onClick={() => {
+              setSelectedProduct(null)
+              setDialogOpen(true)
+            }}
+            className="rounded-xl shadow-sm"
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            Nouveau Produit / Service
+          </Button>
+        </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList>
-          <TabsTrigger value="products">Active Products ({products.length})</TabsTrigger>
-          <TabsTrigger value="inactive">Inactive Products ({inactiveProducts.length})</TabsTrigger>
-          <TabsTrigger value="services">Services</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="products" className="mt-4">
+      <Card className="border-none shadow-sm bg-card/50 backdrop-blur-sm">
+        <CardContent className="pt-6">
           <DataTable
             columns={columns}
-            data={products.filter(p => p.category_name !== "Service")}
+            data={products}
             searchKey="name"
-            searchPlaceholder="Search products..."
+            searchPlaceholder="Rechercher un article..."
           />
-        </TabsContent>
-
-        <TabsContent value="services" className="mt-4">
-          <DataTable
-            columns={columns}
-            data={products.filter(p => p.category_name === "Service")}
-            searchKey="name"
-            searchPlaceholder="Search services..."
-          />
-        </TabsContent>
-
-        <TabsContent value="inactive" className="mt-4">
-          <DataTable
-            columns={columns}
-            data={inactiveProducts}
-            searchKey="name"
-            searchPlaceholder="Search inactive products..."
-          />
-        </TabsContent>
-      </Tabs>
+        </CardContent>
+      </Card>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl rounded-3xl border-none shadow-2xl">
           <DialogHeader>
-            <DialogTitle>
-              {selectedProduct ? `Edit ${selectedProduct.category_name === "Service" ? "Service" : "Product"}` : `Add ${activeTab === "products" ? "Product" : "Service"}`}
+            <DialogTitle className="text-xl font-bold">
+              {selectedProduct ? `Modifier ${selectedProduct.category_name === "Service" ? "le Service" : "l'Article"}` : "Nouvel Article / Service"}
             </DialogTitle>
           </DialogHeader>
 
-          {(activeTab === "products" && (!selectedProduct || selectedProduct.category_name !== "Service")) || (activeTab === "inactive" && (!selectedProduct || selectedProduct.category_name !== "Service")) ? (
+          {!selectedProduct || selectedProduct.category_name !== "Service" ? (
             <ProductForm
               product={selectedProduct}
               taxes={taxes}

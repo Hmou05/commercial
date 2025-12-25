@@ -13,7 +13,7 @@ import { useLineItems } from "@/hooks/use-line-items"
 import { LineItemsTable } from "@/components/documents/line-items-table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Checkbox } from "@/components/ui/checkbox"
-import { formatCurrency } from "@/lib/utils"
+import { formatCurrency, cn } from "@/lib/utils"
 
 interface DeliveryNote {
   id: string
@@ -47,7 +47,7 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
     }))
   }, [products, warehouseId])
 
-  const { lines, addLine, updateLine, selectProduct, removeLine, totalAmount, totals, isValid, getSubmitData } = useLineItems({
+  const { lines, addLine, updateLine, selectProduct, removeLine, moveLine, totalAmount, totals, isValid, getSubmitData } = useLineItems({
     products: productsWithStock,
     priceField: "buy_price_ht",
   })
@@ -68,6 +68,7 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
     .flatMap(dn =>
       (dn.products || []).map((prod: any) => ({
         ...prod,
+        total: (prod.qty || 0) * (prod.price || 0), // Fix 0.00 error by calculating total
         dn_number: dn.delivery_note_number,
         dn_date: dn.date
       }))
@@ -77,7 +78,7 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
     e.preventDefault()
 
     if (!supplierId) {
-      toast.error("Please select a supplier")
+      toast.error("Veuillez sélectionner un fournisseur")
       return
     }
 
@@ -87,7 +88,7 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
 
     if (mode === "manual") {
       if (!isValid) {
-        toast.error("Please add at least one line item")
+        toast.error("Veuillez ajouter au moins un article")
         setLoading(false)
         return
       }
@@ -107,7 +108,7 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
       })
     } else {
       if (selectedDNs.length === 0) {
-        toast.error("Please select at least one delivery note")
+        toast.error("Veuillez sélectionner au moins un bon de livraison")
         setLoading(false)
         return
       }
@@ -116,10 +117,10 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
     }
 
     if (result.success) {
-      toast.success("Invoice created successfully")
+      toast.success("Facture créée avec succès")
       router.push("/dashboard/purchase/invoices")
     } else {
-      toast.error(result.error || "Failed to create invoice")
+      toast.error(result.error || "Échec de la création de la facture")
     }
 
     setLoading(false)
@@ -129,18 +130,18 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
     <form onSubmit={handleSubmit} className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Invoice Details</CardTitle>
+          <CardTitle>Détails de la Facture</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Supplier</Label>
+              <Label>Fournisseur</Label>
               <Select value={supplierId} onValueChange={(val) => {
                 setSupplierId(val)
                 setSelectedDNs([]) // Reset selection when supplier changes
               }} required disabled={mode === "from_dn" && selectedDNs.length > 0}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select supplier" />
+                  <SelectValue placeholder="Sélectionner un fournisseur" />
                 </SelectTrigger>
                 <SelectContent>
                   {suppliers.map((supplier) => (
@@ -152,10 +153,10 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Warehouse (Required for direct stock update)</Label>
+              <Label>Entrepôt (Requis pour mise à jour stock direct)</Label>
               <Select value={warehouseId} onValueChange={setWarehouseId} required={mode === "manual"}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select warehouse" />
+                  <SelectValue placeholder="Sélectionner un entrepôt" />
                 </SelectTrigger>
                 <SelectContent>
                   {warehouses.map((w) => (
@@ -172,8 +173,8 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
 
       <Tabs value={mode} onValueChange={(v) => setMode(v as any)} className="space-y-6">
         <TabsList>
-          <TabsTrigger value="manual">Manual Entry</TabsTrigger>
-          <TabsTrigger value="from_dn">From Delivery Notes</TabsTrigger>
+          <TabsTrigger value="manual">Saisie Manuelle</TabsTrigger>
+          <TabsTrigger value="from_dn">Depuis Bons de Livraison</TabsTrigger>
         </TabsList>
 
         <TabsContent value="manual" className="space-y-6">
@@ -185,6 +186,8 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
             onUpdateLine={updateLine}
             onSelectProduct={selectProduct}
             onRemoveLine={removeLine}
+            onMoveLine={moveLine}
+            emptyMessage="Aucun article ajouté"
           />
 
           <Card>
@@ -210,48 +213,54 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
         <TabsContent value="from_dn">
           <Card>
             <CardHeader>
-              <CardTitle>Select Delivery Notes</CardTitle>
+              <CardTitle>Sélectionner Bons de Livraison</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               {!supplierId ? (
                 <div className="text-center py-8 text-muted-foreground">
-                  Please select a supplier to see available delivery notes
+                  Veuillez sélectionner un fournisseur pour voir les bons de livraison disponibles
                 </div>
               ) : availableDNs.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
-                  No pending delivery notes found for this supplier
+                  Aucun bon de livraison en attente pour ce fournisseur
                 </div>
               ) : (
                 <div className="space-y-2">
                   <div className="border rounded-md divide-y max-h-60 overflow-y-auto">
-                    {availableDNs.map((dn) => (
-                      <div key={dn.id} className="flex items-center p-4 hover:bg-muted/50 transition-colors">
-                        <Checkbox
-                          checked={selectedDNs.includes(dn.id)}
-                          onCheckedChange={(checked) => {
-                            if (checked) {
-                              setSelectedDNs([...selectedDNs, dn.id])
-                            } else {
+                    {availableDNs.map((dn) => {
+                      const isSelected = selectedDNs.includes(dn.id);
+                      return (
+                        <div
+                          key={dn.id}
+                          className={cn(
+                            "flex items-center p-4 cursor-pointer transition-colors",
+                            isSelected ? "bg-primary/10 hover:bg-primary/15 border-l-4 border-l-primary" : "hover:bg-muted/50"
+                          )}
+                          onClick={() => {
+                            if (isSelected) {
                               setSelectedDNs(selectedDNs.filter(id => id !== dn.id))
+                            } else {
+                              setSelectedDNs([...selectedDNs, dn.id])
                             }
                           }}
-                        />
-                        <div className="ml-4 flex-1 grid grid-cols-3 gap-4">
-                          <div>
-                            <p className="font-medium">DN #{dn.delivery_note_number}</p>
-                            <p className="text-sm text-muted-foreground">{new Date(dn.date).toLocaleDateString()}</p>
-                          </div>
-                          <div className="text-right col-span-2">
-                            <p className="font-medium">{formatCurrency(dn.total_ttc)}</p>
+                        >
+                          <div className="flex-1 grid grid-cols-3 gap-4">
+                            <div>
+                              <p className="font-medium">DN #{dn.delivery_note_number}</p>
+                              <p className="text-sm text-muted-foreground">{new Date(dn.date).toLocaleDateString()}</p>
+                            </div>
+                            <div className="text-right col-span-2">
+                              <p className="font-medium">{formatCurrency(dn.total_ttc)}</p>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
 
                   <div className="flex justify-end pt-2">
                     <div className="flex justify-between w-64 text-lg font-bold border-t pt-2">
-                      <span>Selection Total:</span>
+                      <span>Total Sélection:</span>
                       <span>{formatCurrency(selectedDNsTotal)}</span>
                     </div>
                   </div>
@@ -259,7 +268,7 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
                   {selectedDNs.length > 0 && (
                     <div className="mt-8 border rounded-lg overflow-hidden">
                       <div className="bg-muted px-4 py-2 border-b font-medium text-sm">
-                        Products to be Invoiced (Read-only)
+                        Articles à facturer (Lecture seule)
                       </div>
                       <table className="w-full text-sm">
                         <thead className="bg-muted/50">
@@ -296,10 +305,10 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
 
       <div className="flex justify-end gap-4">
         <Button type="button" variant="outline" onClick={() => router.back()}>
-          Cancel
+          Annuler
         </Button>
         <Button type="submit" disabled={loading}>
-          {loading ? "Creating..." : "Create Invoice"}
+          {loading ? "Création..." : "Créer la Facture"}
         </Button>
       </div>
     </form>

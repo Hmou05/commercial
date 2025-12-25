@@ -33,7 +33,7 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
     }))
   }, [products, warehouseId])
 
-  const { lines, addLine, updateLine, selectProduct, removeLine, totalAmount, totals, isValid, getSubmitData } = useLineItems({
+  const { lines, addLine, updateLine, selectProduct, removeLine, moveLine, totalAmount, totals, isValid, getSubmitData } = useLineItems({
     products: productsWithStock,
     priceField: "buy_price_ht",
     initialLines: initialData?.items?.map((item: any) => {
@@ -63,12 +63,12 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
     e.preventDefault()
 
     if (!supplierId) {
-      toast.error("Please select a supplier")
+      toast.error("Veuillez sélectionner un fournisseur")
       return
     }
 
     if (!isValid) {
-      toast.error("Please add valid products")
+      toast.error("Veuillez ajouter des articles valides")
       return
     }
 
@@ -87,10 +87,10 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
       })
 
     if (result.success) {
-      toast.success(initialData ? "Delivery note updated successfully" : "Delivery note created successfully")
+      toast.success(initialData ? "Bon de livraison mis à jour avec succès" : "Bon de livraison créé avec succès")
       router.push("/dashboard/purchase/delivery-notes")
     } else {
-      toast.error(result.error || "Failed to create delivery note")
+      toast.error(result.error || "Échec de l'enregistrement du bon de livraison")
     }
 
     setLoading(false)
@@ -100,15 +100,15 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
     <form onSubmit={handleSubmit} className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>{initialData ? "Edit Supplier Delivery Note" : "Supplier Delivery Note Details"}</CardTitle>
+          <CardTitle>{initialData ? "Modifier le Bon de Réception Fournisseur" : "Détails du Bon de Réception Fournisseur"}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Supplier</Label>
+              <Label>Fournisseur</Label>
               <Select value={supplierId} onValueChange={setSupplierId} required>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select supplier" />
+                  <SelectValue placeholder="Sélectionner un fournisseur" />
                 </SelectTrigger>
                 <SelectContent>
                   {suppliers.map((supplier) => (
@@ -120,10 +120,10 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Warehouse</Label>
+              <Label>Entrepôt</Label>
               <Select value={warehouseId} onValueChange={setWarehouseId} required>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select warehouse" />
+                  <SelectValue placeholder="Sélectionner un entrepôt" />
                 </SelectTrigger>
                 <SelectContent>
                   {warehouses.map((warehouse) => (
@@ -146,6 +146,8 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
         onUpdateLine={updateLine}
         onSelectProduct={selectProduct}
         onRemoveLine={removeLine}
+        onMoveLine={moveLine}
+        emptyMessage="Aucun article ajouté"
       />
 
       <Card>
@@ -169,10 +171,10 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
 
       <div className="flex justify-end gap-4">
         <Button type="button" variant="outline" onClick={() => router.back()}>
-          Cancel
+          Annuler
         </Button>
         <Button type="submit" disabled={loading}>
-          {loading ? (initialData ? "Updating..." : "Creating...") : (initialData ? "Update Delivery Note" : "Create Delivery Note")}
+          {loading ? (initialData ? "Mise à jour..." : "Création...") : (initialData ? "Modifier le Bon de Réception" : "Créer le Bon de Réception")}
         </Button>
       </div>
     </form>

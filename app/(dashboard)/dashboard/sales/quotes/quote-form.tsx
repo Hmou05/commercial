@@ -32,8 +32,22 @@ export function QuoteForm({ customers, products }: QuoteFormProps) {
     updateLine,
     selectProduct,
     removeLine,
+    moveLine,
     totals
-  } = useLineItems({ products })
+  } = useLineItems({
+    products,
+    initialLines: [{
+      id: crypto.randomUUID(),
+      product_id: "",
+      product_name: "",
+      qte: 1,
+      price: 0,
+      tax_rate: 0,
+      net_amount: 0,
+      tax_amount: 0,
+      total_amount: 0,
+    }]
+  })
 
   function handleAddLine() {
     if (!selectedCustomer) {
@@ -90,14 +104,14 @@ export function QuoteForm({ customers, products }: QuoteFormProps) {
       <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle>Quote Details</CardTitle>
+            <CardTitle>Détails du Devis</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="max-w-sm space-y-2">
-              <Label>Customer</Label>
+              <Label>Client</Label>
               <Select value={selectedCustomer} onValueChange={setSelectedCustomer} required>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select customer" />
+                  <SelectValue placeholder="Sélectionner un client" />
                 </SelectTrigger>
                 <SelectContent>
                   {customers.map((customer) => (
@@ -119,7 +133,9 @@ export function QuoteForm({ customers, products }: QuoteFormProps) {
           onUpdateLine={updateLine}
           onSelectProduct={selectProduct}
           onRemoveLine={removeLine}
-          isSales={true}
+          onMoveLine={moveLine}
+          isSales={false}
+          emptyMessage="Aucun article ajouté"
         />
 
         <Card>
@@ -145,10 +161,10 @@ export function QuoteForm({ customers, products }: QuoteFormProps) {
 
         <div className="flex justify-end gap-4">
           <Button type="button" variant="outline" onClick={() => router.back()}>
-            Cancel
+            Annuler
           </Button>
           <Button onClick={handleSubmit} disabled={loading}>
-            {loading ? "Creating..." : "Create Quote"}
+            {loading ? "Création..." : "Créer le Devis"}
           </Button>
         </div>
       </form>

@@ -15,6 +15,12 @@ export async function createSupplierPayment(formData: FormData) {
   const notes = (formData.get("description") as string) || null
 
   try {
+    // Get supplier_id from invoice
+    const invoice = await queryOne<{ supplier_id: string }>(`SELECT supplier_id FROM purchase_invoices WHERE id = $1`, [invoice_id])
+    if (!invoice) {
+      return { success: false, error: "Invoice not found" }
+    }
+
     // Create payment
     await query(
       `

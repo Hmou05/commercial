@@ -35,7 +35,7 @@ export async function getSession(): Promise<UserSession | null> {
 
   const user = await queryOne<appuser>(
     `
-    SELECT id, username, email, role
+    SELECT id, username, first_name, last_name, email, role
     FROM appuser
     WHERE id = $1 AND is_active = true
   `,
@@ -48,7 +48,9 @@ export async function getSession(): Promise<UserSession | null> {
 
   return {
     id: user.id,
-    name: user.username,
+    name: `${user.first_name} ${user.last_name}`,
+    first_name: user.first_name,
+    last_name: user.last_name,
     email: user.email,
     role: user.role
   }
@@ -64,7 +66,7 @@ export async function login(
 
   const user = await queryOne<appuser>(
     `
-    SELECT id, username, email, password, role
+    SELECT id, username, first_name, last_name, email, password, role
     FROM appuser
     WHERE ${isEmail ? "email" : "username"} = $1 AND is_active = true
   `,
@@ -95,7 +97,9 @@ export async function login(
     success: true,
     session: {
       id: user.id,
-      name: user.username,
+      name: `${user.first_name} ${user.last_name}`,
+      first_name: user.first_name,
+      last_name: user.last_name,
       email: user.email,
       role: user.role
     },
@@ -108,7 +112,7 @@ export async function loginWithUsername(
 ): Promise<{ success: boolean; error?: string; session?: UserSession }> {
   const user = await queryOne<appuser>(
     `
-    SELECT id, username, email, password, role
+    SELECT id, username, first_name, last_name, email, password, role
     FROM appuser
     WHERE username = $1 AND is_active = true
   `,
@@ -139,7 +143,9 @@ export async function loginWithUsername(
     success: true,
     session: {
       id: user.id,
-      name: user.username,
+      name: `${user.first_name} ${user.last_name}`,
+      first_name: user.first_name,
+      last_name: user.last_name,
       email: user.email,
       role: user.role,
     },

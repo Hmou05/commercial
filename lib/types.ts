@@ -26,6 +26,8 @@ export interface AuditableEntity extends BaseEntity {
 
 // ===== USER =====
 export interface appuser extends BaseEntity {
+  first_name: string
+  last_name: string
   username: string
   email: string
   password?: string // Never send this to client
@@ -36,6 +38,8 @@ export interface appuser extends BaseEntity {
 export interface UserSession {
   id: string
   name: string
+  first_name?: string
+  last_name?: string
   email: string
   role: string
 }

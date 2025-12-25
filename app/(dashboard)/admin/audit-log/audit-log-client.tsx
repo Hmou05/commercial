@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
-import { formatAuditChange } from "@/lib/audit-service"
+import { formatAuditChange } from "@/lib/audit-utils"
 import { ExportButton } from "@/components/export/export-button"
 
 interface AuditLog {

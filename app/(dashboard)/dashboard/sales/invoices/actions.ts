@@ -19,22 +19,28 @@ export async function createInvoice(data: {
   }
 
   try {
-    const result = await query(
+    const total_ht = data.lines.reduce((acc, line) => acc + line.price * line.qty, 0)
+    const total_ttc = data.lines.reduce(
+      (acc, line) => acc + line.price * line.qty * (1 + (line.tax_rate || 20) / 100),
+      0,
+    )
+    const total_tva = total_ttc - total_ht
+
+    const result = await query<{ id: string }>(
       `INSERT INTO sales_invoices (
         id, 
-        invoice_number, 
         customer_id, 
         date, 
         due_date, 
         status, 
         total_ht, 
+        total_tva,
         total_ttc, 
         notes, 
-        user_id,
+        created_by,
         warehouse_id
       ) VALUES (
         gen_random_uuid(),
-        (SELECT 'INV-' || TO_CHAR(NOW(), 'YYYY') || '-' || LPAD((COUNT(*) + 1)::text, 5, '0') FROM sales_invoices),
         $1,
         CURRENT_DATE,
         $2,
@@ -43,17 +49,16 @@ export async function createInvoice(data: {
         $5,
         $6,
         $7,
-        $8
+        $8,
+        $9
       ) RETURNING id`,
       [
         data.customer_id,
         data.due_date || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
         data.status || "unpaid",
-        data.lines.reduce((acc, line) => acc + line.price * line.qty, 0),
-        data.lines.reduce(
-          (acc, line) => acc + line.price * line.qty * (1 + (line.tax_rate || 20) / 100),
-          0,
-        ),
+        total_ht,
+        total_tva,
+        total_ttc,
         data.notes || "",
         session.id,
         data.warehouse_id,
@@ -103,16 +108,16 @@ export async function createInvoiceFromDeliveryNote(
     // 1. Create Invoice
     const invoiceRes = await query<{ id: string }>(
       `INSERT INTO sales_invoices (
-          id, invoice_number, customer_id, date, due_date, status, total_ht, total_ttc, notes, user_id, warehouse_id
+          id, customer_id, date, due_date, status, total_ht, total_tva, total_ttc, notes, created_by, warehouse_id
         )
         SELECT 
           gen_random_uuid(),
-          (SELECT 'INV-' || TO_CHAR(NOW(), 'YYYY') || '-' || LPAD((COUNT(*) + 1)::text, 5, '0') FROM sales_invoices),
           customer_id,
           CURRENT_DATE,
           CURRENT_DATE + 30,
           'unpaid',
           0, -- Computed later
+          0,
           0,
           'Created from Delivery Notes: ' || array_to_string(ARRAY(SELECT delivery_note_number FROM sales_delivery_notes WHERE id = ANY($1)), ', '),
           $2,
@@ -225,15 +230,30 @@ export async function getValidatedDeliveryNotes() {
     // Fetch DNs that are validated and NOT linked to any invoice
     // Check document_relationships table
     return await query<any>(`
-      SELECT * FROM sales_delivery_notes 
-      WHERE status = 'validated' 
-      AND id NOT IN (
+      SELECT 
+        sdn.*,
+        json_agg(
+          json_build_object(
+            'id', sdni.id,
+            'product_id', sdni.product_id,
+            'product_name', p.name,
+            'qty', sdni.qty,
+            'price', sdni.price,
+            'total', sdni.total
+          ) ORDER BY sdni.order_no
+        ) as products
+      FROM sales_delivery_notes sdn
+      LEFT JOIN sales_delivery_note_items sdni ON sdn.id = sdni.delivery_note_id
+      LEFT JOIN products p ON sdni.product_id = p.id
+      WHERE sdn.status = 'validated' 
+      AND sdn.id NOT IN (
         SELECT child_document_id 
         FROM document_relationships 
         WHERE child_document_type = 'sales_delivery_note' 
         AND parent_document_type = 'sales_invoice'
       )
-      ORDER BY date DESC
+      GROUP BY sdn.id
+      ORDER BY sdn.date DESC
     `)
   } catch (error) {
     return []

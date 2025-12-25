@@ -7,8 +7,9 @@ export function cn(...inputs: ClassValue[]) {
 
 // <CHANGE> Add formatCurrency utility function
 export function formatCurrency(value: number, currency = "MAD"): string {
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat("fr-FR", {
     style: "currency",
     currency: currency,
+    minimumFractionDigits: 2,
   }).format(value)
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, FileText, Package, CheckCircle, Clock } from "lucide-react"
+import { ArrowLeft, FileText, Package, CheckCircle, Clock, Printer } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
@@ -12,6 +12,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { formatDateTime } from "@/lib/date-utils"
 import { updateSupplierDeliveryNoteStatus } from "../actions"
 import { toast } from "sonner"
+import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
+import { mergeDocumentItems } from "@/lib/document-utils"
+import { useEffect } from "react"
 
 interface DeliveryNoteDetailProps {
   deliveryNote: any
@@ -33,6 +36,17 @@ export function SupplierDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
     setStatusLoading(false)
   }
 
+  const { mergedItems, conflicts } = mergeDocumentItems(deliveryNote.items)
+
+  useEffect(() => {
+    if (conflicts.length > 0) {
+      const conflictMsg = conflicts.map(c =>
+        `- ${c.productName} est présent avec des prix différents (${c.price1} vs ${c.price2})`
+      ).join('\n')
+      alert(`Attention : Certains produits en doublon ont des prix différents et n'ont pas pu être fusionnés :\n\n${conflictMsg}`)
+    }
+  }, [conflicts])
+
   const getStatusColor = (status?: string) => {
     switch (status) {
       case "DRAFT":
@@ -52,7 +66,7 @@ export function SupplierDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 no-print">
         <Button variant="ghost" size="icon" asChild>
           <Link href="/dashboard/purchase/delivery-notes">
             <ArrowLeft className="h-4 w-4" />
@@ -97,15 +111,15 @@ export function SupplierDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
               </Link>
             </Button>
           )}
-          <Button variant="outline" size="sm">
-            <FileText className="h-4 w-4 mr-2" />
-            Export PDF
+          <Button variant="outline" size="sm" onClick={() => window.print()}>
+            <Printer className="h-4 w-4 mr-2" />
+            Print
           </Button>
         </div>
       </div>
 
       {deliveryNote.parent_document && (
-        <Card>
+        <Card className="no-print">
           <CardHeader>
             <CardTitle className="text-base">Source Document</CardTitle>
           </CardHeader>
@@ -123,7 +137,7 @@ export function SupplierDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
         </Card>
       )}
 
-      <div className="grid md:grid-cols-2 gap-6">
+      <div className="grid md:grid-cols-2 gap-6 no-print">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Supplier Information</CardTitle>
@@ -171,7 +185,7 @@ export function SupplierDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
         </Card>
       </div>
 
-      <Card>
+      <Card className="no-print">
         <CardHeader>
           <CardTitle>Products</CardTitle>
         </CardHeader>
@@ -187,8 +201,8 @@ export function SupplierDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
               </TableRow>
             </TableHeader>
             <TableBody>
-              {deliveryNote.items?.map((item: any, index: number) => (
-                <TableRow key={item.id}>
+              {mergedItems.map((item: any, index: number) => (
+                <TableRow key={item.id || index}>
                   <TableCell>{index + 1}</TableCell>
                   <TableCell className="font-medium">{item.product_name}</TableCell>
                   <TableCell className="text-right">{item.qty}</TableCell>
@@ -204,7 +218,7 @@ export function SupplierDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
       </Card>
 
       {deliveryNote.child_documents && deliveryNote.child_documents.length > 0 && (
-        <Card>
+        <Card className="no-print">
           <CardHeader>
             <CardTitle>Related Invoices</CardTitle>
           </CardHeader>
@@ -225,6 +239,22 @@ export function SupplierDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
           </CardContent>
         </Card>
       )}
+
+      {/* A4 Print Template */}
+      <DocumentPrintTemplate
+        type="DELIVERY NOTE"
+        number={deliveryNote.delivery_note_number}
+        date={deliveryNote.created_at}
+        partnerName={deliveryNote.supplier_name}
+        partnerAddress={deliveryNote.supplier_address}
+        partnerPhone={deliveryNote.supplier_phone}
+        partnerEmail={deliveryNote.supplier_email}
+        items={deliveryNote.items || []}
+        totalHt={deliveryNote.total_ht || (deliveryNote.total_ttc / 1.2)}
+        totalTtc={deliveryNote.total_ttc}
+        notes={deliveryNote.notes}
+        status={deliveryNote.status}
+      />
     </div>
   )
 }

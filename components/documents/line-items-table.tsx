@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Plus, Trash2 } from "lucide-react"
+import { Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { ProductSearch } from "./product-search"
 import type { Product } from "@/lib/types"
@@ -18,6 +18,7 @@ export interface LineItemsTableProps {
   onUpdateLine: (id: string, updates: Partial<LineItem>) => void
   onSelectProduct: (lineId: string, productId: string) => void
   onRemoveLine: (id: string) => void
+  onMoveLine: (index: number, direction: "up" | "down") => void
   taxRate?: number
   emptyMessage?: string
   currency?: string
@@ -33,6 +34,7 @@ export function LineItemsTable({
   onUpdateLine,
   onSelectProduct,
   onRemoveLine,
+  onMoveLine,
   taxRate = 0,
   emptyMessage = "No items added",
   currency = "MAD",
@@ -44,10 +46,10 @@ export function LineItemsTable({
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>Line Items</CardTitle>
+        <CardTitle>Articles</CardTitle>
         <Button type="button" variant="outline" size="sm" onClick={onAddLine} disabled={disabled}>
           <Plus className="mr-2 h-4 w-4" />
-          Add Line
+          Ajouter une ligne
         </Button>
       </CardHeader>
       <CardContent>
@@ -55,13 +57,13 @@ export function LineItemsTable({
           <TableHeader>
             <TableRow>
               <TableHead className="w-[50px]">#</TableHead>
-              <TableHead className="w-[300px]">Product</TableHead>
-              <TableHead className="w-[80px]">Qty</TableHead>
-              <TableHead className="w-[100px]">Price HT</TableHead>
-              <TableHead className="w-[100px]">Price TTC</TableHead>
-              <TableHead className="w-[100px] text-right">Total</TableHead>
-              <TableHead className="w-[100px] text-right">Tax Rate</TableHead>
-              <TableHead className="w-[50px]"></TableHead>
+              <TableHead className="w-[300px]">Article</TableHead>
+              <TableHead className="w-[80px]">Qté</TableHead>
+              <TableHead className="w-[100px]">Prix HT</TableHead>
+              <TableHead className="w-[100px]">Prix TTC</TableHead>
+              <TableHead className="w-[100px] text-right">Total HT</TableHead>
+              <TableHead className="w-[100px] text-right">TVA</TableHead>
+              <TableHead className="w-[100px]"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -86,7 +88,7 @@ export function LineItemsTable({
                     </div>
                     {line.product_id && products.find(p => p.id === line.product_id)?.stock !== undefined && (
                       <div className="mt-1 text-[10px] text-muted-foreground">
-                        Current Stock: {products.find(p => p.id === line.product_id)?.stock}
+                        Stock actuel: {products.find(p => p.id === line.product_id)?.stock}
                       </div>
                     )}
                   </TableCell>
@@ -136,9 +138,44 @@ export function LineItemsTable({
                     <Badge variant="outline">{line.tax_rate || 0}%</Badge>
                   </TableCell>
                   <TableCell>
-                    <Button type="button" variant="ghost" size="icon" onClick={() => onRemoveLine(line.id)} disabled={disabled}>
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => onMoveLine(index, "up")}
+                        disabled={disabled || index === 0}
+                        aria-label="Monter"
+                        title="Monter"
+                      >
+                        <ArrowUp className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => onMoveLine(index, "down")}
+                        disabled={disabled || index === lines.length - 1}
+                        aria-label="Descendre"
+                        title="Descendre"
+                      >
+                        <ArrowDown className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                        onClick={() => onRemoveLine(line.id)}
+                        disabled={disabled}
+                        aria-label="Supprimer"
+                        title="Supprimer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))
@@ -149,8 +186,8 @@ export function LineItemsTable({
         <div className="mt-4 flex justify-end">
           <div className="w-64 space-y-2">
             <div className="flex justify-between text-lg font-semibold">
-              <span>Total:</span>
-              <span>{totalAmount.toLocaleString("en-US", { style: "currency", currency })}</span>
+              <span>Total :</span>
+              <span>{totalAmount.toLocaleString("fr-FR", { style: "currency", currency })}</span>
             </div>
           </div>
         </div>

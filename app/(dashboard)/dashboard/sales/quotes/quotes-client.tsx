@@ -21,8 +21,9 @@ import {
 import { MoreHorizontal, Eye, Trash2, Plus } from "lucide-react"
 import { toast } from "sonner"
 import type { Quote, Customer, Product } from "@/lib/types"
-import { deleteQuote } from "./actions"
+import { deleteQuote, updateQuoteStatus } from "./actions"
 import { QuoteForm } from "./quote-form"
+import { Check, X } from "lucide-react"
 
 interface QuoteWithCustomer extends Quote {
   customer_name: string
@@ -70,10 +71,34 @@ export function QuotesClient({ quotes, customers, products, taxes }: QuotesClien
       header: "Status",
       cell: ({ row }) => {
         const status = row.getValue("status") as string
+        const quote = row.original
+
         return (
-          <Badge className={statusColors[status] || ""} variant="secondary">
-            {status.toUpperCase()}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Badge className={statusColors[status] || ""} variant="secondary">
+              {status.toUpperCase()}
+            </Badge>
+            {status === 'draft' && (
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-7 w-7 text-green-600 border-green-200 hover:bg-green-50"
+                  onClick={() => handleStatusChange(quote.id, 'accepted')}
+                >
+                  <Check className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-7 w-7 text-red-600 border-red-200 hover:bg-red-50"
+                  onClick={() => handleStatusChange(quote.id, 'rejected')}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
+          </div>
         )
       },
     },
@@ -132,6 +157,16 @@ export function QuotesClient({ quotes, customers, products, taxes }: QuotesClien
     }
     setDeleteDialogOpen(false)
     setSelectedQuote(null)
+  }
+
+  async function handleStatusChange(id: string, status: string) {
+    const result = await updateQuoteStatus(id, status)
+    if (result.success) {
+      toast.success(`Quote ${status === 'accepted' ? 'approved' : 'rejected'}`)
+      router.refresh()
+    } else {
+      toast.error(result.error || "Failed to update status")
+    }
   }
 
   return (

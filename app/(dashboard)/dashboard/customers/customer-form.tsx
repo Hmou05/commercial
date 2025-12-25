@@ -44,7 +44,7 @@ export function CustomerForm({ customer, onSuccess }: CustomerFormProps) {
       <div className="grid grid-cols-2 gap-4">
         <div className="col-span-2 space-y-2">
           <Label htmlFor="name">Name *</Label>
-          <Input id="name" name="name" defaultValue={customer?.name} required />
+          <Input className="uppercase" id="name" name="name" defaultValue={customer?.name} required />
         </div>
 
         <div className="space-y-2">

@@ -21,7 +21,8 @@ import {
 import { MoreHorizontal, Plus, Eye, Trash2, Edit } from "lucide-react"
 import { toast } from "sonner"
 import type { PurchaseOrder } from "@/lib/types"
-import { deleteOrder } from "./actions"
+import { deleteOrder, updateOrderStatus } from "./actions"
+import { Check, X } from "lucide-react"
 
 interface OrderWithSupplier extends PurchaseOrder {
   supplier_name: string
@@ -68,10 +69,34 @@ export function OrdersClient({ orders }: OrdersClientProps) {
       header: "Status",
       cell: ({ row }) => {
         const status = row.getValue("status") as string
+        const order = row.original
+
         return (
-          <Badge className={statusColors[status] || ""} variant="secondary">
-            {status.toUpperCase()}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Badge className={statusColors[status] || ""} variant="secondary">
+              {status.toUpperCase()}
+            </Badge>
+            {status === 'draft' && (
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-7 w-7 text-green-600 border-green-200 hover:bg-green-50"
+                  onClick={() => handleStatusChange(order.id, 'confirmed')}
+                >
+                  <Check className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-7 w-7 text-red-600 border-red-200 hover:bg-red-50"
+                  onClick={() => handleStatusChange(order.id, 'cancelled')}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
+          </div>
         )
       },
     },
@@ -136,6 +161,16 @@ export function OrdersClient({ orders }: OrdersClientProps) {
     }
     setDeleteDialogOpen(false)
     setSelectedOrder(null)
+  }
+
+  async function handleStatusChange(id: string, status: string) {
+    const result = await updateOrderStatus(id, status)
+    if (result.success) {
+      toast.success(`Order ${status === 'confirmed' ? 'confirmed' : 'cancelled'}`)
+      router.refresh()
+    } else {
+      toast.error(result.error || "Failed to update status")
+    }
   }
 
   return (

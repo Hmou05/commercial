@@ -13,7 +13,7 @@ import { useLineItems } from "@/hooks/use-line-items"
 import { LineItemsTable } from "@/components/documents/line-items-table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Checkbox } from "@/components/ui/checkbox"
-import { formatCurrency } from "@/lib/utils"
+import { formatCurrency, cn } from "@/lib/utils"
 
 interface InvoiceFormProps {
   customers: Customer[]
@@ -39,7 +39,7 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
     }))
   }, [products, warehouseId])
 
-  const { lines, addLine, updateLine, selectProduct, removeLine, totalAmount, totals, isValid, getSubmitData } = useLineItems({
+  const { lines, addLine, updateLine, selectProduct, removeLine, moveLine, totalAmount, totals, isValid, getSubmitData } = useLineItems({
     products: productsWithStock,
     initialLines: initialData?.items?.map((item: any) => ({
       id: crypto.randomUUID(),
@@ -63,6 +63,18 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
     .filter(dn => selectedDNs.includes(dn.id))
     .reduce((sum, dn) => sum + Number(dn.total_ttc), 0)
 
+  // Get aggregated products from selected DNs
+  const selectedDNsProducts = availableDNs
+    .filter(dn => selectedDNs.includes(dn.id))
+    .flatMap(dn =>
+      (dn.products || []).map((prod: any) => ({
+        ...prod,
+        total: (prod.qty || 0) * (prod.price || 0), // Fix 0.00 error
+        dn_number: dn.delivery_note_number,
+        dn_date: dn.date
+      }))
+    )
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
 
@@ -76,7 +88,7 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
 
     if (mode === "manual") {
       if (!isValid) {
-        toast.error("Please add valid products")
+        toast.error("Veuillez ajouter des articles valides")
         setLoading(false)
         return
       }
@@ -95,7 +107,7 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
       })
     } else {
       if (selectedDNs.length === 0) {
-        toast.error("Please select at least one delivery note")
+        toast.error("Veuillez sélectionner au moins un bon de livraison")
         setLoading(false)
         return
       }
@@ -116,18 +128,18 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
     <form onSubmit={handleSubmit} className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Invoice Details</CardTitle>
+          <CardTitle>Détails de la Facture</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Customer</Label>
+              <Label>Client</Label>
               <Select value={customerId} onValueChange={(val) => {
                 setCustomerId(val)
                 setSelectedDNs([])
               }} required disabled={mode === "from_dn" && selectedDNs.length > 0}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select customer" />
+                  <SelectValue placeholder="Sélectionner un client" />
                 </SelectTrigger>
                 <SelectContent>
                   {customers.map((customer) => (
@@ -139,10 +151,10 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Warehouse (Required for direct stock update)</Label>
+              <Label>Entrepôt (Requis pour mise à jour stock)</Label>
               <Select value={warehouseId} onValueChange={setWarehouseId} required={mode === "manual"}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select warehouse" />
+                  <SelectValue placeholder="Sélectionner un entrepôt" />
                 </SelectTrigger>
                 <SelectContent>
                   {warehouses.map((w) => (
@@ -159,8 +171,8 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
 
       <Tabs value={mode} onValueChange={(v) => setMode(v as any)} className="space-y-6">
         <TabsList>
-          <TabsTrigger value="manual">Manual Entry</TabsTrigger>
-          <TabsTrigger value="from_dn">From Delivery Notes</TabsTrigger>
+          <TabsTrigger value="manual">Saisie Manuelle</TabsTrigger>
+          <TabsTrigger value="from_dn">Depuis Bons de Livraison</TabsTrigger>
         </TabsList>
 
         <TabsContent value="manual" className="space-y-6">
@@ -172,7 +184,9 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
             onUpdateLine={updateLine}
             onSelectProduct={selectProduct}
             onRemoveLine={removeLine}
+            onMoveLine={moveLine}
             isSales={true}
+            emptyMessage="Aucun article ajouté"
           />
 
           <Card>
@@ -194,54 +208,92 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
         <TabsContent value="from_dn">
           <Card>
             <CardHeader>
-              <CardTitle>Select Delivery Notes</CardTitle>
+              <CardTitle>Sélectionner Bons de Livraison</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               {!customerId ? (
                 <div className="text-center py-8 text-muted-foreground">
-                  Please select a customer to see available delivery notes
+                  Veuillez sélectionner un client pour voir les bons de livraison disponibles
                 </div>
               ) : availableDNs.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
-                  No validated delivery notes found for this customer
+                  Aucun bon de livraison validé trouvé pour ce client
                 </div>
               ) : (
                 <div className="space-y-2">
                   <div className="border rounded-md divide-y max-h-60 overflow-y-auto">
-                    {availableDNs.map((dn) => (
-                      <div key={dn.id} className="flex items-center p-4 hover:bg-muted/50 transition-colors">
-                        <Checkbox
-                          checked={selectedDNs.includes(dn.id)}
-                          onCheckedChange={(checked) => {
-                            if (checked) {
+                    {availableDNs.map((dn) => {
+                      const isSelected = selectedDNs.includes(dn.id);
+                      return (
+                        <div
+                          key={dn.id}
+                          className={cn(
+                            "flex items-center p-4 cursor-pointer transition-colors",
+                            isSelected ? "bg-primary/10 hover:bg-primary/15 border-l-4 border-l-primary" : "hover:bg-muted/50"
+                          )}
+                          onClick={() => {
+                            if (isSelected) {
+                              setSelectedDNs(selectedDNs.filter(id => id !== dn.id))
+                            } else {
                               setSelectedDNs([...selectedDNs, dn.id])
                               if (selectedDNs.length === 0 && !warehouseId && dn.warehouse_id) {
                                 setWarehouseId(dn.warehouse_id)
                               }
-                            } else {
-                              setSelectedDNs(selectedDNs.filter(id => id !== dn.id))
                             }
                           }}
-                        />
-                        <div className="ml-4 flex-1 grid grid-cols-3 gap-4">
-                          <div>
-                            <p className="font-medium">DN #{dn.delivery_note_number}</p>
-                            <p className="text-sm text-muted-foreground">{new Date(dn.date).toLocaleDateString()}</p>
-                          </div>
-                          <div className="text-right col-span-2">
-                            <p className="font-medium">{formatCurrency(dn.total_ttc)}</p>
+                        >
+                          <div className="flex-1 grid grid-cols-3 gap-4">
+                            <div>
+                              <p className="font-medium">DN #{dn.delivery_note_number}</p>
+                              <p className="text-sm text-muted-foreground">{new Date(dn.date).toLocaleDateString()}</p>
+                            </div>
+                            <div className="text-right col-span-2">
+                              <p className="font-medium">{formatCurrency(dn.total_ttc)}</p>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
 
                   <div className="flex justify-end pt-2">
                     <div className="flex justify-between w-64 text-lg font-bold border-t pt-2">
-                      <span>Selection Total:</span>
+                      <span>Total Sélection:</span>
                       <span>{formatCurrency(selectedDNsTotal)}</span>
                     </div>
                   </div>
+
+                  {selectedDNs.length > 0 && (
+                    <div className="mt-8 border rounded-lg overflow-hidden">
+                      <div className="bg-muted px-4 py-2 border-b font-medium text-sm">
+                        Articles à facturer (Lecture seule)
+                      </div>
+                      <table className="w-full text-sm">
+                        <thead className="bg-muted/50">
+                          <tr>
+                            <th className="text-left py-2 px-4 font-medium">DN #</th>
+                            <th className="text-left py-2 px-4 font-medium">Date</th>
+                            <th className="text-left py-2 px-4 font-medium">Product</th>
+                            <th className="text-right py-2 px-4 font-medium">Qty</th>
+                            <th className="text-right py-2 px-4 font-medium">Price</th>
+                            <th className="text-right py-2 px-4 font-medium">Total</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y">
+                          {selectedDNsProducts.map((prod, idx) => (
+                            <tr key={`${prod.id}-${idx}`}>
+                              <td className="py-2 px-4">{prod.dn_number}</td>
+                              <td className="py-2 px-4">{new Date(prod.dn_date).toLocaleDateString()}</td>
+                              <td className="py-2 px-4">{prod.product_name}</td>
+                              <td className="text-right py-2 px-4">{prod.qty}</td>
+                              <td className="text-right py-2 px-4">{formatCurrency(prod.price)}</td>
+                              <td className="text-right py-2 px-4 font-medium">{formatCurrency(prod.total)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
               )}
             </CardContent>
@@ -251,10 +303,10 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
 
       <div className="flex justify-end gap-4">
         <Button type="button" variant="outline" onClick={() => router.back()}>
-          Cancel
+          Annuler
         </Button>
         <Button type="submit" disabled={loading}>
-          {loading ? "Creating..." : "Create Invoice"}
+          {loading ? "Création..." : "Créer la Facture"}
         </Button>
       </div>
     </form>

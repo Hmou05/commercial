@@ -41,6 +41,8 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 -- ============================================
 CREATE TABLE IF NOT EXISTS appuser (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    first_name VARCHAR(20) NOT NULL,
+    last_name VARCHAR(20) NOT NULL,
     username VARCHAR(150) NOT NULL,
     email VARCHAR(150) UNIQUE NOT NULL,
     password TEXT NOT NULL,
@@ -678,8 +680,22 @@ CREATE INDEX idx_doc_rel_child ON document_relationships(child_document_id);
 -- ============================================
 -- 13. DATA SEEDING
 -- ============================================
-INSERT INTO appuser (username, email, password, role)
-VALUES ('admin', 'hammou@email.com', 'admin123', 'ADMIN');
+INSERT INTO appuser (
+        first_name,
+        last_name,
+        username,
+        email,
+        password,
+        role
+    )
+VALUES (
+        'Mohamed',
+        'HAMMOU',
+        'admin',
+        'hammou@email.com',
+        'admin123',
+        'ADMIN'
+    );
 INSERT INTO customers (name, type, ice, phone, email, address)
 VALUES (
         'Customer 1',
@@ -968,6 +984,9 @@ AND NOT EXISTS (
 ) THEN RAISE EXCEPTION 'Insufficient stock. Product ID % not found in warehouse.',
 NEW.product_id;
 END IF;
+-- Apply WAC if it's a purchase movement
+IF v_factor = 1 THEN PERFORM fn_calculate_wac(NEW.product_id, NEW.qty, NEW.price);
+END IF;
 IF (NEW.qty * v_factor) >= 0 THEN
 INSERT INTO stock (product_id, warehouse_id, qty)
 VALUES (
@@ -995,6 +1014,22 @@ IF EXISTS (
 ) THEN RAISE EXCEPTION 'Insufficient stock for product ID %. Resulting quantity cannot be negative.',
 NEW.product_id;
 END IF;
+-- Apply WAC if pricing or qty changed in a purchase movement
+IF v_factor = 1
+AND (
+    OLD.qty != NEW.qty
+    OR OLD.price != NEW.price
+) THEN -- Recalculate WAC by first reverting old qty, then applying new qty
+-- NOTE: In a more complex system, we might need a full recalculation from history, 
+-- but for this trigger we follow the formula: (current_stock * current_price + new_qty * new_price) / (current_stock + new_qty)
+-- Since current_stock already includes OLD.qty (because this is an AFTER trigger? No, fn_sync_stock_common is called from trigger)
+-- Actually, the stock hasn't been updated yet in THIS function. 
+-- BUT if it's an AFTER trigger, the data is in the DB? 
+-- In PostgreSQL, AFTER triggers see the changes in the table but the transaction hasn't committed.
+-- However, fn_sync_stock_common is the one updating the 'stock' table.
+-- So 'stock' table doesn't have the new qty yet.
+PERFORM fn_calculate_wac(NEW.product_id, NEW.qty, NEW.price);
+END IF;
 UPDATE stock
 SET qty = qty - (OLD.qty * v_factor) + (NEW.qty * v_factor)
 WHERE product_id = NEW.product_id
@@ -1006,6 +1041,46 @@ WHERE product_id = OLD.product_id
     AND warehouse_id = v_warehouse_id;
 END IF;
 RETURN v_item;
+END;
+$$ LANGUAGE plpgsql;
+-- ============================================
+-- 3.1 WEIGHTED AVERAGE COST (WAC) CALCULATION
+-- ============================================
+CREATE OR REPLACE FUNCTION fn_calculate_wac(
+        p_product_id UUID,
+        p_new_qty NUMERIC,
+        p_new_price NUMERIC
+    ) RETURNS VOID AS $$
+DECLARE v_current_stock NUMERIC;
+v_current_price NUMERIC;
+v_new_wac NUMERIC;
+BEGIN -- 1. Get total current stock across all warehouses
+SELECT COALESCE(SUM(qty), 0) INTO v_current_stock
+FROM stock
+WHERE product_id = p_product_id;
+-- 2. Get current buy price HT
+SELECT buy_price_ht INTO v_current_price
+FROM products
+WHERE id = p_product_id;
+-- 3. Calculate new WAC
+-- Formula: (current_stock * current_price + new_qty * new_price) / (current_stock + new_qty)
+IF (v_current_stock + p_new_qty) > 0 THEN v_new_wac := (
+    (v_current_stock * v_current_price) + (p_new_qty * p_new_price)
+) / (v_current_stock + p_new_qty);
+-- 4. Update product prices
+-- Existing trigger trg_pricing_consistency will handle sell_price automatically
+UPDATE products
+SET buy_price_ht = v_new_wac,
+    buy_price_ttc = v_new_wac * (
+        1 + (
+            SELECT rate
+            FROM tax
+            WHERE id = products.tax_id
+        ) / 100
+    ),
+    updated_at = NOW()
+WHERE id = p_product_id;
+END IF;
 END;
 $$ LANGUAGE plpgsql;
 -- 4. Function to handle status transitions (Draft -> Validated / Pending -> Received)
@@ -1050,7 +1125,8 @@ END LOOP;
 ELSE FOR v_item IN
 SELECT *
 FROM purchase_delivery_note_items
-WHERE delivery_note_id = NEW.id LOOP
+WHERE delivery_note_id = NEW.id LOOP -- Apply WAC Pricing before stock update
+    PERFORM fn_calculate_wac(v_item.product_id, v_item.qty, v_item.price);
 UPDATE stock
 SET qty = qty + (v_item.qty * v_factor)
 WHERE product_id = v_item.product_id

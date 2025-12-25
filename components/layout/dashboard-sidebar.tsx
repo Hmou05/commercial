@@ -13,188 +13,99 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarFooter,
+  SidebarRail,
+  useSidebar,
 } from "@/components/ui/sidebar"
 import {
   LayoutDashboard,
-  Users,
-  Building2,
-  Package,
-  Warehouse,
-  FileText,
-  ShoppingCart,
-  Receipt,
-  CreditCard,
-  TrendingUp,
-  Settings,
-  Truck,
-  RotateCcw,
-  UserCog,
-  HardHat,
 } from "lucide-react"
 import type { UserSession } from "@/lib/types"
+import {
+  mainNavItems,
+  moduleNavItems,
+  adminNavItems,
+} from "@/lib/navigation"
 
 interface DashboardSidebarProps {
   user: UserSession
 }
 
-const mainNavItems = [
-  { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { title: "Customers", href: "/dashboard/customers", icon: Users },
-  { title: "Suppliers", href: "/dashboard/suppliers", icon: Building2 },
-  { title: "Products", href: "/dashboard/products", icon: Package },
-  { title: "Warehouses", href: "/dashboard/warehouses", icon: Warehouse },
-  { title: "Workers", href: "/dashboard/workers", icon: HardHat },
-]
-
-const salesNavItems = [
-  { title: "Quotes", href: "/dashboard/sales/quotes", icon: FileText },
-  { title: "Delivery Notes", href: "/dashboard/sales/delivery-notes", icon: Truck },
-  { title: "Invoices", href: "/dashboard/sales/invoices", icon: Receipt },
-  { title: "Payments", href: "/dashboard/sales/payments", icon: CreditCard },
-  { title: "Returns", href: "/dashboard/sales/returns", icon: RotateCcw },
-]
-
-const purchasingNavItems = [
-  { title: "Order Notes", href: "/dashboard/purchase/orders", icon: ShoppingCart },
-  { title: "Delivery Notes", href: "/dashboard/purchase/delivery-notes", icon: Truck },
-  { title: "Invoices", href: "/dashboard/purchase/invoices", icon: Receipt },
-  { title: "Payments", href: "/dashboard/purchase/payments", icon: CreditCard },
-  { title: "Returns", href: "/dashboard/purchase/returns", icon: RotateCcw },
-]
-
-const inventoryNavItems = [
-  { title: "Stock Levels", href: "/dashboard/inventory", icon: Package },
-  { title: "Movements", href: "/dashboard/inventory/movements", icon: TrendingUp },
-]
-
-const adminNavItems = [
-  { title: "User Management", href: "/dashboard/settings/users", icon: UserCog },
-  { title: "Categories", href: "/dashboard/settings/categories", icon: Package },
-  { title: "Settings", href: "/dashboard/settings", icon: Settings },
-]
 
 export function DashboardSidebar({ user }: DashboardSidebarProps) {
   const pathname = usePathname()
+  const { state } = useSidebar()
+  const isCollapsed = state === "collapsed"
 
   return (
-    <Sidebar>
-      <SidebarHeader className="border-b px-6 py-4">
-        <Link href="/dashboard" className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground font-semibold">
-            C
+    <Sidebar collapsible="icon" className="border-r-0 shadow-lg">
+      <SidebarHeader className={`py-8 transition-all duration-300 flex flex-col items-center ${isCollapsed ? 'px-0' : 'px-6'}`}>
+        <Link href="/dashboard" className={`flex items-center gap-3 transition-all duration-300 ${isCollapsed ? 'justify-center w-full' : ''}`}>
+          <div className={`flex shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20 transition-all duration-300 ${isCollapsed ? 'h-9 w-9' : 'h-10 w-10'}`}>
+            <LayoutDashboard className={`${isCollapsed ? 'h-5 w-5' : 'h-6 w-6'}`} />
           </div>
-          <span className="font-semibold">Commercial</span>
+          {!isCollapsed && (
+            <div className="flex flex-col animate-in-fade fill-mode-forwards whitespace-nowrap">
+              <span className="font-black text-lg leading-none tracking-tight">Commercial</span>
+              <span className="text-[10px] text-muted-foreground uppercase tracking-widest mt-1 font-bold">Gestion Commerciale</span>
+            </div>
+          )}
         </Link>
       </SidebarHeader>
 
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Main</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {mainNavItems.map((item) => (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton asChild isActive={pathname === item.href || pathname.startsWith(item.href + "/")}>
-                    <Link href={item.href}>
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+      <SidebarContent className={isCollapsed ? "px-1" : "px-2"}>
+        <div className="flex flex-col py-4">
+          <SidebarMenu className="gap-1">
+            {[...mainNavItems, ...moduleNavItems, ...(user.role === "ADMIN" ? adminNavItems : [])].map((item, index) => {
+              const isActive = item.href === "/dashboard/settings"
+                ? pathname === "/dashboard/settings"
+                : pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
 
-        <SidebarGroup>
-          <SidebarGroupLabel>Sales</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {salesNavItems.map((item) => (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton asChild isActive={pathname === item.href || pathname.startsWith(item.href + "/")}>
-                    <Link href={item.href}>
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel>Purchasing</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {purchasingNavItems.map((item) => (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton asChild isActive={pathname === item.href || pathname.startsWith(item.href + "/")}>
-                    <Link href={item.href}>
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel>Inventory</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {inventoryNavItems.map((item) => (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton asChild isActive={pathname === item.href || pathname.startsWith(item.href + "/")}>
-                    <Link href={item.href}>
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        {user.role === "ADMIN" && (
-          <SidebarGroup>
-            <SidebarGroupLabel>Administration</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {adminNavItems.map((item) => (
-                  <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={pathname === item.href || pathname.startsWith(item.href + "/")}
+              return (
+                <SidebarMenuItem key={item.href} style={{ animationDelay: `${index * 50}ms` }} className="animate-in-slide-up opacity-0 fill-mode-forwards">
+                  <SidebarMenuButton
+                    asChild
+                    isActive={isActive}
+                    tooltip={isCollapsed ? item.title : undefined}
+                    className={`h-11 rounded-xl data-[active=true]:bg-primary data-[active=true]:text-primary-foreground hover:bg-secondary/80 transition-all duration-300 hover:translate-x-1 group ${isCollapsed ? 'px-0 justify-center' : 'px-4'}`}
+                  >
+                    <Link
+                      href={
+                        'subItems' in item && Array.isArray(item.subItems) && item.subItems.length > 0
+                          ? item.subItems[0].href
+                          : item.href
+                      }
+                      className={`flex items-center gap-3 ${isCollapsed ? 'justify-center' : ''}`}
                     >
-                      <Link href={item.href}>
-                        <item.icon className="h-4 w-4" />
-                        <span>{item.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        )}
+                      <item.icon className="h-5 w-5 shrink-0 transition-transform duration-300 group-hover:scale-110" />
+                      {!isCollapsed && <span className="font-semibold text-sm">{item.title}</span>}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              );
+            })}
+          </SidebarMenu>
+        </div>
       </SidebarContent>
 
-      <SidebarFooter className="border-t p-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
-            <span className="font-semibold">{user.name?.[0] || "U"}</span>
+      <SidebarFooter className={`border-t p-4 transition-all duration-300 flex flex-col items-center ${isCollapsed ? 'px-0' : 'px-4'}`}>
+        <div className={`flex items-center gap-3 transition-all duration-300 ${isCollapsed ? 'justify-center w-full' : ''}`}>
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary border border-primary/20 font-black">
+            {user.name?.[0] || "U"}
           </div>
-          <div className="flex flex-col">
-            <span className="text-sm font-medium">{user.name}</span>
-            <span className="text-xs text-muted-foreground capitalize">{user.role}</span>
-          </div>
+          {!isCollapsed && (
+            <div className="flex flex-col animate-in-fade">
+              <span className="text-sm font-black leading-none">{user.name}</span>
+              <span className="text-[10px] text-muted-foreground capitalize mt-1 font-bold">
+                {user.role === 'ADMIN' ? 'Administrateur' :
+                  user.role === 'MANAGER' ? 'Gestionnaire' :
+                    user.role === 'SALES' ? 'Vendeur' :
+                      user.role === 'WAREHOUSE' ? 'Magasinier' : user.role}
+              </span>
+            </div>
+          )}
         </div>
       </SidebarFooter>
-    </Sidebar>
+      <SidebarRail />
+    </Sidebar >
   )
 }
