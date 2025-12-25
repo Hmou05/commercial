@@ -230,15 +230,30 @@ export async function getValidatedDeliveryNotes() {
     // Fetch DNs that are validated and NOT linked to any invoice
     // Check document_relationships table
     return await query<any>(`
-      SELECT * FROM sales_delivery_notes 
-      WHERE status = 'validated' 
-      AND id NOT IN (
+      SELECT 
+        sdn.*,
+        json_agg(
+          json_build_object(
+            'id', sdni.id,
+            'product_id', sdni.product_id,
+            'product_name', p.name,
+            'qty', sdni.qty,
+            'price', sdni.price,
+            'total', sdni.total
+          ) ORDER BY sdni.order_no
+        ) as products
+      FROM sales_delivery_notes sdn
+      LEFT JOIN sales_delivery_note_items sdni ON sdn.id = sdni.delivery_note_id
+      LEFT JOIN products p ON sdni.product_id = p.id
+      WHERE sdn.status = 'validated' 
+      AND sdn.id NOT IN (
         SELECT child_document_id 
         FROM document_relationships 
         WHERE child_document_type = 'sales_delivery_note' 
         AND parent_document_type = 'sales_invoice'
       )
-      ORDER BY date DESC
+      GROUP BY sdn.id
+      ORDER BY sdn.date DESC
     `)
   } catch (error) {
     return []

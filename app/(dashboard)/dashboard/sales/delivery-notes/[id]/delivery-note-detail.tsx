@@ -13,6 +13,8 @@ import { formatDateTime } from "@/lib/date-utils"
 import { deleteDeliveryNote, updateDeliveryNoteStatus } from "../actions"
 import { toast } from "sonner"
 import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
+import { mergeDocumentItems } from "@/lib/document-utils"
+import { useEffect } from "react"
 
 interface DeliveryNoteDetailProps {
   deliveryNote: any
@@ -59,7 +61,17 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
     }
   }
 
-  const items = deliveryNote.items || deliveryNote.products || []
+  const initialItems = deliveryNote.items || deliveryNote.products || []
+  const { mergedItems, conflicts } = mergeDocumentItems(initialItems)
+
+  useEffect(() => {
+    if (conflicts.length > 0) {
+      const conflictMsg = conflicts.map(c =>
+        `- ${c.productName} est présent avec des prix différents (${c.price1} vs ${c.price2})`
+      ).join('\n')
+      alert(`Attention : Certains produits en doublon ont des prix différents et n'ont pas pu être fusionnés :\n\n${conflictMsg}`)
+    }
+  }, [conflicts])
 
   return (
     <div className="space-y-6">
@@ -167,7 +179,7 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Items:</span>
-              <span>{items.length || 0}</span>
+              <span>{mergedItems.length || 0}</span>
             </div>
           </CardContent>
         </Card>
@@ -189,8 +201,8 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
               </TableRow>
             </TableHeader>
             <TableBody>
-              {items.map((item: any, index: number) => (
-                <TableRow key={item.id}>
+              {mergedItems.map((item: any, index: number) => (
+                <TableRow key={item.id || index}>
                   <TableCell>{index + 1}</TableCell>
                   <TableCell className="font-medium">{item.product_name}</TableCell>
                   <TableCell className="text-right">{item.qty}</TableCell>
@@ -237,7 +249,7 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
         partnerAddress={deliveryNote.customer_address}
         partnerPhone={deliveryNote.customer_phone}
         partnerEmail={deliveryNote.customer_email}
-        items={items}
+        items={mergedItems}
         totalHt={deliveryNote.total_ht || (deliveryNote.total_ttc / 1.2)}
         totalTtc={deliveryNote.total_ttc}
         notes={deliveryNote.notes}

@@ -8,10 +8,23 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { ArrowLeft, Download, Printer, MoreVertical } from "lucide-react"
 import { formatCurrency } from "@/lib/utils"
 import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
+import { mergeDocumentItems } from "@/lib/document-utils"
+import { useEffect } from "react"
 
 export function InvoiceDetail({ invoice }: any) {
   const balance = invoice.total_ttc - invoice.amount_paid
   const isPaid = invoice.status === 'paid'
+
+  const { mergedItems, conflicts } = mergeDocumentItems(invoice.items)
+
+  useEffect(() => {
+    if (conflicts.length > 0) {
+      const conflictMsg = conflicts.map(c =>
+        `- ${c.productName} est présent avec des prix différents (${c.price1} vs ${c.price2})`
+      ).join('\n')
+      alert(`Attention : Certains produits en doublon ont des prix différents et n'ont pas pu être fusionnés :\n\n${conflictMsg}`)
+    }
+  }, [conflicts])
 
   return (
     <>
@@ -145,8 +158,8 @@ export function InvoiceDetail({ invoice }: any) {
                 </tr>
               </thead>
               <tbody>
-                {invoice.items?.map((item: any) => (
-                  <tr key={item.id} className="border-b">
+                {mergedItems.map((item: any, index: number) => (
+                  <tr key={item.id || index} className="border-b">
                     <td className="py-3">{item.product_name}</td>
                     <td className="text-right py-3">{item.qty}</td>
                     <td className="text-right py-3">{formatCurrency(item.price)}</td>
@@ -180,7 +193,7 @@ export function InvoiceDetail({ invoice }: any) {
         partnerAddress={invoice.customer_address}
         partnerPhone={invoice.customer_phone}
         partnerEmail={invoice.customer_email}
-        items={invoice.items || []}
+        items={mergedItems}
         totalHt={invoice.total_ht || (invoice.total_ttc / 1.2)} // Fallback if total_ht missing
         totalTtc={invoice.total_ttc}
         notes={invoice.notes}

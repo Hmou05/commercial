@@ -13,7 +13,7 @@ import { useLineItems } from "@/hooks/use-line-items"
 import { LineItemsTable } from "@/components/documents/line-items-table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Checkbox } from "@/components/ui/checkbox"
-import { formatCurrency } from "@/lib/utils"
+import { formatCurrency, cn } from "@/lib/utils"
 
 interface DeliveryNote {
   id: string
@@ -68,6 +68,7 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
     .flatMap(dn =>
       (dn.products || []).map((prod: any) => ({
         ...prod,
+        total: (prod.qty || 0) * (prod.price || 0), // Fix 0.00 error by calculating total
         dn_number: dn.delivery_note_number,
         dn_date: dn.date
       }))
@@ -226,29 +227,35 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
               ) : (
                 <div className="space-y-2">
                   <div className="border rounded-md divide-y max-h-60 overflow-y-auto">
-                    {availableDNs.map((dn) => (
-                      <div key={dn.id} className="flex items-center p-4 hover:bg-muted/50 transition-colors">
-                        <Checkbox
-                          checked={selectedDNs.includes(dn.id)}
-                          onCheckedChange={(checked) => {
-                            if (checked) {
-                              setSelectedDNs([...selectedDNs, dn.id])
-                            } else {
+                    {availableDNs.map((dn) => {
+                      const isSelected = selectedDNs.includes(dn.id);
+                      return (
+                        <div
+                          key={dn.id}
+                          className={cn(
+                            "flex items-center p-4 cursor-pointer transition-colors",
+                            isSelected ? "bg-primary/10 hover:bg-primary/15 border-l-4 border-l-primary" : "hover:bg-muted/50"
+                          )}
+                          onClick={() => {
+                            if (isSelected) {
                               setSelectedDNs(selectedDNs.filter(id => id !== dn.id))
+                            } else {
+                              setSelectedDNs([...selectedDNs, dn.id])
                             }
                           }}
-                        />
-                        <div className="ml-4 flex-1 grid grid-cols-3 gap-4">
-                          <div>
-                            <p className="font-medium">DN #{dn.delivery_note_number}</p>
-                            <p className="text-sm text-muted-foreground">{new Date(dn.date).toLocaleDateString()}</p>
-                          </div>
-                          <div className="text-right col-span-2">
-                            <p className="font-medium">{formatCurrency(dn.total_ttc)}</p>
+                        >
+                          <div className="flex-1 grid grid-cols-3 gap-4">
+                            <div>
+                              <p className="font-medium">DN #{dn.delivery_note_number}</p>
+                              <p className="text-sm text-muted-foreground">{new Date(dn.date).toLocaleDateString()}</p>
+                            </div>
+                            <div className="text-right col-span-2">
+                              <p className="font-medium">{formatCurrency(dn.total_ttc)}</p>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
 
                   <div className="flex justify-end pt-2">

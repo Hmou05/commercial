@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatDateTime } from "@/lib/date-utils"
 import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
+import { mergeDocumentItems } from "@/lib/document-utils"
+import { useEffect } from "react"
 
 interface OrderNoteDetailProps {
   orderNote: any
@@ -31,7 +33,17 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
     }
   }
 
-  const items = orderNote.items || orderNote.products || []
+  const initialItems = orderNote.items || orderNote.products || []
+  const { mergedItems, conflicts } = mergeDocumentItems(initialItems)
+
+  useEffect(() => {
+    if (conflicts.length > 0) {
+      const conflictMsg = conflicts.map(c =>
+        `- ${c.productName} est présent avec des prix différents (${c.price1} vs ${c.price2})`
+      ).join('\n')
+      alert(`Attention : Certains produits en doublon ont des prix différents et n'ont pas pu être fusionnés :\n\n${conflictMsg}`)
+    }
+  }, [conflicts])
 
   return (
     <div className="space-y-6">
@@ -138,8 +150,8 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {items.map((item: any, index: number) => (
-                <TableRow key={item.id}>
+              {mergedItems.map((item: any, index: number) => (
+                <TableRow key={item.id || index}>
                   <TableCell>{index + 1}</TableCell>
                   <TableCell className="font-medium">{item.product_name}</TableCell>
                   <TableCell className="text-right">{item.qty}</TableCell>
@@ -202,7 +214,7 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
         partnerAddress={orderNote.supplier_address}
         partnerPhone={orderNote.supplier_phone}
         partnerEmail={orderNote.supplier_email}
-        items={items}
+        items={mergedItems}
         totalHt={orderNote.total_ht || (orderNote.total_ttc / 1.2)}
         totalTtc={orderNote.total_ttc}
         notes={orderNote.notes}

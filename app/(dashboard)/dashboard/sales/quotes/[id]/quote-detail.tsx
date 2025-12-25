@@ -10,6 +10,8 @@ import { toast } from "sonner"
 import type { Quote, QuoteItem } from "@/lib/types"
 import { updateQuoteStatus } from "../actions"
 import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
+import { mergeDocumentItems } from "@/lib/document-utils"
+import { useEffect } from "react"
 
 interface QuoteWithDetails extends Quote {
   customer_name: string
@@ -38,6 +40,17 @@ const statusColors: Record<string, string> = {
 
 export function QuoteDetail({ quote, products }: QuoteDetailProps) {
   const router = useRouter()
+
+  const { mergedItems, conflicts } = mergeDocumentItems(products)
+
+  useEffect(() => {
+    if (conflicts.length > 0) {
+      const conflictMsg = conflicts.map(c =>
+        `- ${c.productName} est présent avec des prix différents (${c.price1} vs ${c.price2})`
+      ).join('\n')
+      alert(`Attention : Certains produits en doublon ont des prix différents et n'ont pas pu être fusionnés :\n\n${conflictMsg}`)
+    }
+  }, [conflicts])
 
   async function handleStatusChange(status: string) {
     const result = await updateQuoteStatus(quote.id, status)
@@ -123,9 +136,9 @@ export function QuoteDetail({ quote, products }: QuoteDetailProps) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {products.map((item) => (
-                <TableRow key={item.id}>
-                  <TableCell>{item.order_no}</TableCell>
+              {mergedItems.map((item: any, index: number) => (
+                <TableRow key={item.id || index}>
+                  <TableCell>{index + 1}</TableCell>
                   <TableCell className="font-medium">{item.product_name}</TableCell>
                   <TableCell className="text-right font-mono">{item.qty}</TableCell>
                   <TableCell className="text-right font-mono">{item.price.toFixed(2)}</TableCell>
@@ -174,13 +187,7 @@ export function QuoteDetail({ quote, products }: QuoteDetailProps) {
         partnerPhone={quote.customer_phone}
         partnerEmail={quote.customer_email}
         partnerIce={quote.customer_ice}
-        items={products.map(p => ({
-          id: p.id,
-          product_name: p.product_name,
-          qty: p.qty,
-          price: p.price,
-          total: p.total
-        }))}
+        items={mergedItems}
         totalHt={quote.total_ht}
         totalTtc={quote.total_ttc}
         taxRate={quote.tax_rate}
