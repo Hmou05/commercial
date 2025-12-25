@@ -35,7 +35,7 @@ export function StockTable({ stocks }: StockTableProps) {
       accessorKey: "product_name",
       header: ({ column }) => (
         <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="-ml-4">
-          Product
+          Article
           <ArrowUpDown className="ml-2 h-4 w-4" />
         </Button>
       ),
@@ -43,13 +43,13 @@ export function StockTable({ stocks }: StockTableProps) {
     },
     {
       accessorKey: "warehouse_name",
-      header: "Warehouse",
+      header: "Entrepôt",
     },
     {
       accessorKey: "qty",
       header: ({ column }) => (
         <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="-ml-4">
-          Quantity
+          Quantité
           <ArrowUpDown className="ml-2 h-4 w-4" />
         </Button>
       ),
@@ -60,7 +60,7 @@ export function StockTable({ stocks }: StockTableProps) {
     },
     {
       accessorKey: "stock_alert",
-      header: "Stock Alert",
+      header: "Alerte Stock",
       cell: ({ row }) => {
         const qty = row.getValue("stock_alert") as number
         return <span className="font-mono text-muted-foreground">{qty}</span>
@@ -82,7 +82,7 @@ export function StockTable({ stocks }: StockTableProps) {
                   : ""
             }
           >
-            {status.replace("_", " ")}
+            {status === "IN_STOCK" ? "En Stock" : status === "LOW_STOCK" ? "Stock Faible" : "Rupture"}
           </Badge>
         )
       },
@@ -100,7 +100,7 @@ export function StockTable({ stocks }: StockTableProps) {
               setDialogOpen(true)
             }}
           >
-            Adjust
+            Ajuster
           </Button>
         )
       },
@@ -108,13 +108,13 @@ export function StockTable({ stocks }: StockTableProps) {
   ]
 
   return (
-    <>
-      <DataTable columns={columns} data={stocks} searchKey="product_name" searchPlaceholder="Search products..." />
+    <div className="space-y-4">
+      <DataTable columns={columns} data={stocks} searchKey="product_name" searchPlaceholder="Rechercher des produits..." />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Adjust Stock</DialogTitle>
+            <DialogTitle>Ajuster le Stock</DialogTitle>
           </DialogHeader>
           {selectedStock && (
             <StockAdjustmentForm
@@ -128,6 +128,6 @@ export function StockTable({ stocks }: StockTableProps) {
           )}
         </DialogContent>
       </Dialog>
-    </>
+    </div>
   )
 }

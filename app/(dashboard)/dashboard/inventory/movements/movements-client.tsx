@@ -76,7 +76,7 @@ export function MovementsClient({ products }: MovementsClientProps) {
                     <CardHeader className="pb-3">
                         <CardTitle className="text-base flex items-center gap-2">
                             <Package className="h-4 w-4" />
-                            Products
+                            Produits
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="p-0">
@@ -106,13 +106,13 @@ export function MovementsClient({ products }: MovementsClientProps) {
                     <Card className="h-[calc(100vh-200px)] flex items-center justify-center">
                         <div className="text-center text-muted-foreground">
                             <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                            <p>Select a product to view movements</p>
+                            <p>Sélectionnez un produit pour voir les mouvements</p>
                         </div>
                     </Card>
                 ) : loading ? (
                     <Card className="h-[calc(100vh-200px)] flex items-center justify-center">
                         <div className="text-center text-muted-foreground">
-                            <p>Loading...</p>
+                            <p>Chargement...</p>
                         </div>
                     </Card>
                 ) : (
@@ -122,19 +122,19 @@ export function MovementsClient({ products }: MovementsClientProps) {
                             <CardContent>
                                 <div className="grid grid-cols-4 gap-4 text-sm">
                                     <div>
-                                        <p className="text-muted-foreground">Current Stock</p>
+                                        <p className="text-muted-foreground">Stock Actuel</p>
                                         <p className="text-2xl font-bold">{Number(selectedProduct.total_stock).toFixed(0)}</p>
                                     </div>
                                     <div>
-                                        <p className="text-muted-foreground">Buy Price (HT)</p>
+                                        <p className="text-muted-foreground">Prix d'Achat (HT)</p>
                                         <p className="text-xl font-semibold text-blue-600">{Number(selectedProduct.buy_price_ht).toFixed(2)} MAD</p>
                                     </div>
                                     <div>
-                                        <p className="text-muted-foreground">Buy Price (TTC)</p>
+                                        <p className="text-muted-foreground">Prix d'Achat (TTC)</p>
                                         <p className="text-xl font-semibold text-blue-500">{Number(selectedProduct.buy_price_ttc).toFixed(2)} MAD</p>
                                     </div>
                                     <div>
-                                        <p className="text-muted-foreground">Sell Price</p>
+                                        <p className="text-muted-foreground">Prix de Vente</p>
                                         <p className="text-xl font-semibold text-green-600">{Number(selectedProduct.sell_price).toFixed(2)} MAD</p>
                                     </div>
                                 </div>
@@ -146,25 +146,25 @@ export function MovementsClient({ products }: MovementsClientProps) {
                             <CardHeader className="pb-3">
                                 <CardTitle className="text-base flex items-center gap-2">
                                     <Truck className="h-4 w-4 text-blue-600" />
-                                    Supplier Movements (Purchases)
+                                    Mouvements Fournisseurs (Achats)
                                     <Badge variant="outline" className="ml-auto">
                                         <ArrowDown className="h-3 w-3 mr-1 text-green-600" />
-                                        {supplierMovements.reduce((sum, m) => sum + Number(m.qty), 0).toFixed(0)} units
+                                        {supplierMovements.reduce((sum, m) => sum + Number(m.qty), 0).toFixed(0)} unités
                                     </Badge>
                                 </CardTitle>
                             </CardHeader>
                             <CardContent>
                                 {supplierMovements.length === 0 ? (
-                                    <p className="text-muted-foreground text-sm py-4 text-center">No purchase movements</p>
+                                    <p className="text-muted-foreground text-sm py-4 text-center">Aucun mouvement d'achat</p>
                                 ) : (
                                     <Table>
                                         <TableHeader>
                                             <TableRow>
                                                 <TableHead>Date</TableHead>
-                                                <TableHead>Supplier</TableHead>
-                                                <TableHead>DN #</TableHead>
-                                                <TableHead className="text-right">Qty</TableHead>
-                                                <TableHead className="text-right">Buy Price</TableHead>
+                                                <TableHead>Fournisseur</TableHead>
+                                                <TableHead>N° BL</TableHead>
+                                                <TableHead className="text-right">Qté</TableHead>
+                                                <TableHead className="text-right">Prix d'Achat</TableHead>
                                                 <TableHead className="text-right">Total</TableHead>
                                             </TableRow>
                                         </TableHeader>
@@ -203,25 +203,25 @@ export function MovementsClient({ products }: MovementsClientProps) {
                             <CardHeader className="pb-3">
                                 <CardTitle className="text-base flex items-center gap-2">
                                     <ShoppingCart className="h-4 w-4 text-orange-600" />
-                                    Customer Movements (Sales)
+                                    Mouvements Clients (Ventes)
                                     <Badge variant="outline" className="ml-auto">
                                         <ArrowUp className="h-3 w-3 mr-1 text-red-600" />
-                                        {customerMovements.reduce((sum, m) => sum + Number(m.qty), 0).toFixed(0)} units
+                                        {customerMovements.reduce((sum, m) => sum + Number(m.qty), 0).toFixed(0)} unités
                                     </Badge>
                                 </CardTitle>
                             </CardHeader>
                             <CardContent>
                                 {customerMovements.length === 0 ? (
-                                    <p className="text-muted-foreground text-sm py-4 text-center">No sales movements</p>
+                                    <p className="text-muted-foreground text-sm py-4 text-center">Aucun mouvement de vente</p>
                                 ) : (
                                     <Table>
                                         <TableHeader>
                                             <TableRow>
                                                 <TableHead>Date</TableHead>
-                                                <TableHead>Customer</TableHead>
-                                                <TableHead>DN #</TableHead>
-                                                <TableHead className="text-right">Qty</TableHead>
-                                                <TableHead className="text-right">Sell Price</TableHead>
+                                                <TableHead>Client</TableHead>
+                                                <TableHead>N° BL</TableHead>
+                                                <TableHead className="text-right">Qté</TableHead>
+                                                <TableHead className="text-right">Prix de Vente</TableHead>
                                                 <TableHead className="text-right">Total</TableHead>
                                             </TableRow>
                                         </TableHeader>

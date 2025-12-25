@@ -20,9 +20,9 @@ export default async function DashboardLayout({
   return (
     <SidebarProvider>
       <DashboardSidebar user={session} />
-      <SidebarInset>
+      <SidebarInset className="bg-background">
         <DashboardHeader user={session} />
-        <main className="flex-1 p-6">{children}</main>
+        <main className="flex-1 p-8 pt-6">{children}</main>
       </SidebarInset>
       <KeyboardShortcutsProvider />
     </SidebarProvider>

@@ -82,6 +82,21 @@ export function useLineItems({ products, initialLines = [], priceField = "sell_p
     setLines((prev) => prev.filter((line) => line.id !== id))
   }, [])
 
+  const moveLine = useCallback((index: number, direction: "up" | "down") => {
+    setLines((prev) => {
+      const newLines = [...prev]
+      const targetIndex = direction === "up" ? index - 1 : index + 1
+
+      if (targetIndex < 0 || targetIndex >= newLines.length) return prev
+
+      const temp = newLines[index]
+      newLines[index] = newLines[targetIndex]
+      newLines[targetIndex] = temp
+
+      return newLines
+    })
+  }, [])
+
   // Calculate Totals
   const totals = useMemo(() => {
     return lines.reduce(
@@ -133,6 +148,7 @@ export function useLineItems({ products, initialLines = [], priceField = "sell_p
     updateAllTaxRates,
     selectProduct,
     removeLine,
+    moveLine,
     totalAmount: totals.totalTtc,
     totals,
     isValid,

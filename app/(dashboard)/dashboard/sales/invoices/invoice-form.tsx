@@ -39,7 +39,7 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
     }))
   }, [products, warehouseId])
 
-  const { lines, addLine, updateLine, selectProduct, removeLine, totalAmount, totals, isValid, getSubmitData } = useLineItems({
+  const { lines, addLine, updateLine, selectProduct, removeLine, moveLine, totalAmount, totals, isValid, getSubmitData } = useLineItems({
     products: productsWithStock,
     initialLines: initialData?.items?.map((item: any) => ({
       id: crypto.randomUUID(),
@@ -76,7 +76,7 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
 
     if (mode === "manual") {
       if (!isValid) {
-        toast.error("Please add valid products")
+        toast.error("Veuillez ajouter des articles valides")
         setLoading(false)
         return
       }
@@ -95,7 +95,7 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
       })
     } else {
       if (selectedDNs.length === 0) {
-        toast.error("Please select at least one delivery note")
+        toast.error("Veuillez sélectionner au moins un bon de livraison")
         setLoading(false)
         return
       }
@@ -116,18 +116,18 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
     <form onSubmit={handleSubmit} className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Invoice Details</CardTitle>
+          <CardTitle>Détails de la Facture</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Customer</Label>
+              <Label>Client</Label>
               <Select value={customerId} onValueChange={(val) => {
                 setCustomerId(val)
                 setSelectedDNs([])
               }} required disabled={mode === "from_dn" && selectedDNs.length > 0}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select customer" />
+                  <SelectValue placeholder="Sélectionner un client" />
                 </SelectTrigger>
                 <SelectContent>
                   {customers.map((customer) => (
@@ -139,10 +139,10 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Warehouse (Required for direct stock update)</Label>
+              <Label>Entrepôt (Requis pour mise à jour stock)</Label>
               <Select value={warehouseId} onValueChange={setWarehouseId} required={mode === "manual"}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select warehouse" />
+                  <SelectValue placeholder="Sélectionner un entrepôt" />
                 </SelectTrigger>
                 <SelectContent>
                   {warehouses.map((w) => (
@@ -159,8 +159,8 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
 
       <Tabs value={mode} onValueChange={(v) => setMode(v as any)} className="space-y-6">
         <TabsList>
-          <TabsTrigger value="manual">Manual Entry</TabsTrigger>
-          <TabsTrigger value="from_dn">From Delivery Notes</TabsTrigger>
+          <TabsTrigger value="manual">Saisie Manuelle</TabsTrigger>
+          <TabsTrigger value="from_dn">Depuis Bons de Livraison</TabsTrigger>
         </TabsList>
 
         <TabsContent value="manual" className="space-y-6">
@@ -172,7 +172,9 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
             onUpdateLine={updateLine}
             onSelectProduct={selectProduct}
             onRemoveLine={removeLine}
+            onMoveLine={moveLine}
             isSales={true}
+            emptyMessage="Aucun article ajouté"
           />
 
           <Card>
@@ -194,16 +196,16 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
         <TabsContent value="from_dn">
           <Card>
             <CardHeader>
-              <CardTitle>Select Delivery Notes</CardTitle>
+              <CardTitle>Sélectionner Bons de Livraison</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               {!customerId ? (
                 <div className="text-center py-8 text-muted-foreground">
-                  Please select a customer to see available delivery notes
+                  Veuillez sélectionner un client pour voir les bons de livraison disponibles
                 </div>
               ) : availableDNs.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
-                  No validated delivery notes found for this customer
+                  Aucun bon de livraison validé trouvé pour ce client
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -238,7 +240,7 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
 
                   <div className="flex justify-end pt-2">
                     <div className="flex justify-between w-64 text-lg font-bold border-t pt-2">
-                      <span>Selection Total:</span>
+                      <span>Total Sélection:</span>
                       <span>{formatCurrency(selectedDNsTotal)}</span>
                     </div>
                   </div>
@@ -251,10 +253,10 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
 
       <div className="flex justify-end gap-4">
         <Button type="button" variant="outline" onClick={() => router.back()}>
-          Cancel
+          Annuler
         </Button>
         <Button type="submit" disabled={loading}>
-          {loading ? "Creating..." : "Create Invoice"}
+          {loading ? "Création..." : "Créer la Facture"}
         </Button>
       </div>
     </form>

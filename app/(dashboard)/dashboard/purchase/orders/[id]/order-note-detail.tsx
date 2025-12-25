@@ -1,12 +1,13 @@
 "use client"
 
-import { ArrowLeft, FileText, Truck } from "lucide-react"
+import { ArrowLeft, FileText, Truck, Printer } from "lucide-react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatDateTime } from "@/lib/date-utils"
+import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
 
 interface OrderNoteDetailProps {
   orderNote: any
@@ -34,7 +35,7 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 no-print">
         <Button variant="ghost" size="icon" asChild>
           <Link href="/dashboard/purchase/orders">
             <ArrowLeft className="h-4 w-4" />
@@ -60,14 +61,14 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
               Create Delivery Note
             </Link>
           </Button>
-          <Button variant="outline" size="sm">
-            <FileText className="h-4 w-4 mr-2" />
-            Export PDF
+          <Button variant="outline" size="sm" onClick={() => window.print()}>
+            <Printer className="h-4 w-4 mr-2" />
+            Print
           </Button>
         </div>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-6">
+      <div className="grid md:grid-cols-2 gap-6 no-print">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Supplier Information</CardTitle>
@@ -121,7 +122,7 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
         </Card>
       </div>
 
-      <Card>
+      <Card className="no-print">
         <CardHeader>
           <CardTitle>Products</CardTitle>
         </CardHeader>
@@ -154,7 +155,7 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
       </Card>
 
       {orderNote.child_documents && orderNote.child_documents.length > 0 && (
-        <Card>
+        <Card className="no-print">
           <CardHeader>
             <CardTitle>Related Documents</CardTitle>
           </CardHeader>
@@ -191,6 +192,22 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
           </CardContent>
         </Card>
       )}
+
+      {/* A4 Print Template */}
+      <DocumentPrintTemplate
+        type="PURCHASE ORDER"
+        number={orderNote.order_number}
+        date={orderNote.created_at}
+        partnerName={orderNote.supplier_name}
+        partnerAddress={orderNote.supplier_address}
+        partnerPhone={orderNote.supplier_phone}
+        partnerEmail={orderNote.supplier_email}
+        items={items}
+        totalHt={orderNote.total_ht || (orderNote.total_ttc / 1.2)}
+        totalTtc={orderNote.total_ttc}
+        notes={orderNote.notes}
+        status={orderNote.status}
+      />
     </div>
   )
 }

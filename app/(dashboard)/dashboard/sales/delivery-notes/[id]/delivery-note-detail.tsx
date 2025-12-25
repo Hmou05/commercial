@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, FileText, Package, Pencil, Trash2, Receipt, CheckCircle, Clock } from "lucide-react"
+import { ArrowLeft, FileText, Package, Pencil, Trash2, Receipt, CheckCircle, Clock, Printer } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { formatDateTime } from "@/lib/date-utils"
 import { deleteDeliveryNote, updateDeliveryNoteStatus } from "../actions"
 import { toast } from "sonner"
+import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
 
 interface DeliveryNoteDetailProps {
   deliveryNote: any
@@ -62,7 +63,7 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 no-print">
         <Button variant="ghost" size="icon" asChild>
           <Link href="/dashboard/sales/delivery-notes">
             <ArrowLeft className="h-4 w-4" />
@@ -123,10 +124,14 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
             <FileText className="h-4 w-4 mr-2" />
             Export PDF
           </Button>
+          <Button variant="outline" size="sm" onClick={() => window.print()}>
+            <Printer className="h-4 w-4 mr-2" />
+            Print
+          </Button>
         </div>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-6">
+      <div className="grid md:grid-cols-2 gap-6 no-print">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Customer Information</CardTitle>
@@ -168,7 +173,7 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
         </Card>
       </div>
 
-      <Card>
+      <Card className="no-print">
         <CardHeader>
           <CardTitle>Products</CardTitle>
         </CardHeader>
@@ -201,7 +206,7 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
       </Card>
 
       {deliveryNote.child_documents && deliveryNote.child_documents.length > 0 && (
-        <Card>
+        <Card className="no-print">
           <CardHeader>
             <CardTitle>Related Invoices</CardTitle>
           </CardHeader>
@@ -222,6 +227,22 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
           </CardContent>
         </Card>
       )}
+
+      {/* A4 Print Template */}
+      <DocumentPrintTemplate
+        type="DELIVERY NOTE"
+        number={deliveryNote.delivery_note_number}
+        date={deliveryNote.created_at}
+        partnerName={deliveryNote.customer_name}
+        partnerAddress={deliveryNote.customer_address}
+        partnerPhone={deliveryNote.customer_phone}
+        partnerEmail={deliveryNote.customer_email}
+        items={items}
+        totalHt={deliveryNote.total_ht || (deliveryNote.total_ttc / 1.2)}
+        totalTtc={deliveryNote.total_ttc}
+        notes={deliveryNote.notes}
+        status={deliveryNote.status}
+      />
     </div>
   )
 }

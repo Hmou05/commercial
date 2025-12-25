@@ -43,7 +43,7 @@ export function OrderForm({ suppliers, products, initialData }: OrderFormProps) 
     }
   })
 
-  const { lines, addLine, updateLine, selectProduct, removeLine, totalAmount, totals, isValid, getSubmitData } = useLineItems({
+  const { lines, addLine, updateLine, selectProduct, removeLine, moveLine, totalAmount, totals, isValid, getSubmitData } = useLineItems({
     products,
     initialLines,
     priceField: "buy_price_ht"
@@ -57,12 +57,12 @@ export function OrderForm({ suppliers, products, initialData }: OrderFormProps) 
     e.preventDefault()
 
     if (!supplierId) {
-      toast.error("Please select a supplier")
+      toast.error("Veuillez sélectionner un fournisseur")
       return
     }
 
     if (!isValid) {
-      toast.error("Please add valid products")
+      toast.error("Veuillez ajouter des articles valides")
       return
     }
 
@@ -82,11 +82,11 @@ export function OrderForm({ suppliers, products, initialData }: OrderFormProps) 
       : await createOrder(data)
 
     if (result.success) {
-      toast.success(initialData ? "Order updated successfully" : "Order created successfully")
+      toast.success(initialData ? "Commande mise à jour avec succès" : "Commande créée avec succès")
       router.push("/dashboard/purchase/orders")
       router.refresh()
     } else {
-      toast.error(result.error || "Failed to save order")
+      toast.error(result.error || "Échec de l'enregistrement de la commande")
     }
 
     setLoading(false)
@@ -97,11 +97,11 @@ export function OrderForm({ suppliers, products, initialData }: OrderFormProps) 
       <div className="grid md:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
-            <CardTitle>Supplier & Logistics</CardTitle>
+            <CardTitle>Fournisseur & Logistique</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label>Supplier</Label>
+              <Label>Fournisseur</Label>
               <Select value={supplierId} onValueChange={setSupplierId} required>
                 <SelectTrigger>
                   <SelectValue placeholder="Select supplier" />
@@ -120,11 +120,11 @@ export function OrderForm({ suppliers, products, initialData }: OrderFormProps) 
 
         <Card>
           <CardHeader>
-            <CardTitle>Additional Info</CardTitle>
+            <CardTitle>Infos Supplémentaires</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label>Validity (Days)</Label>
+              <Label>Validité (Jours)</Label>
               <Input
                 type="number"
                 value={validityDays}
@@ -137,7 +137,7 @@ export function OrderForm({ suppliers, products, initialData }: OrderFormProps) 
               <Input
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Internal notes..."
+                placeholder="Notes internes..."
               />
             </div>
           </CardContent>
@@ -152,6 +152,8 @@ export function OrderForm({ suppliers, products, initialData }: OrderFormProps) 
         onUpdateLine={updateLine}
         onSelectProduct={selectProduct}
         onRemoveLine={removeLine}
+        onMoveLine={moveLine}
+        emptyMessage="Aucun article ajouté"
       />
 
       <Card>
@@ -175,10 +177,10 @@ export function OrderForm({ suppliers, products, initialData }: OrderFormProps) 
 
       <div className="flex justify-end gap-4">
         <Button type="button" variant="outline" onClick={() => router.back()}>
-          Cancel
+          Annuler
         </Button>
         <Button type="submit" disabled={loading}>
-          {loading ? "Saving..." : initialData ? "Update Order" : "Create Order"}
+          {loading ? "Enregistrement..." : initialData ? "Modifier la Commande" : "Créer la Commande"}
         </Button>
       </div>
     </form>

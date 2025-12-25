@@ -7,8 +7,8 @@ export default async function MovementsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Stock Movements</h1>
-        <p className="text-muted-foreground">View product movements by supplier and customer</p>
+        <h1 className="text-2xl font-semibold">Mouvements de Stock</h1>
+        <p className="text-muted-foreground">Consultez les entrées et sorties de stock par produit</p>
       </div>
       <MovementsClient products={products} />
     </div>

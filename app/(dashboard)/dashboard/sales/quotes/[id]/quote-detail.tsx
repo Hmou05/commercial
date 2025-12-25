@@ -5,11 +5,11 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { ArrowLeft, Printer } from "lucide-react"
+import { ArrowLeft, Printer, FileBox } from "lucide-react"
 import { toast } from "sonner"
 import type { Quote, QuoteItem } from "@/lib/types"
 import { updateQuoteStatus } from "../actions"
-import { FileBox } from "lucide-react"
+import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
 
 interface QuoteWithDetails extends Quote {
   customer_name: string
@@ -51,7 +51,7 @@ export function QuoteDetail({ quote, products }: QuoteDetailProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between no-print">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={() => router.back()}>
             <ArrowLeft className="h-4 w-4" />
@@ -65,14 +65,14 @@ export function QuoteDetail({ quote, products }: QuoteDetailProps) {
           <Badge className={statusColors[quote.status]} variant="secondary">
             {quote.status.toUpperCase()}
           </Badge>
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" onClick={() => window.print()}>
             <Printer className="mr-2 h-4 w-4" />
             Print
           </Button>
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2 no-print">
         <Card>
           <CardHeader>
             <CardTitle>Customer Information</CardTitle>
@@ -105,7 +105,7 @@ export function QuoteDetail({ quote, products }: QuoteDetailProps) {
         </Card>
       </div>
 
-      <Card>
+      <Card className="no-print">
         <CardHeader>
           <CardTitle>Line Items</CardTitle>
         </CardHeader>
@@ -163,6 +163,31 @@ export function QuoteDetail({ quote, products }: QuoteDetailProps) {
           </div>
         </CardContent>
       </Card>
+
+      {/* A4 Print Template */}
+      <DocumentPrintTemplate
+        type="QUOTE"
+        number={quote.quote_number}
+        date={quote.created_at}
+        partnerName={quote.customer_name}
+        partnerAddress={quote.customer_address}
+        partnerPhone={quote.customer_phone}
+        partnerEmail={quote.customer_email}
+        partnerIce={quote.customer_ice}
+        items={products.map(p => ({
+          id: p.id,
+          product_name: p.product_name,
+          qty: p.qty,
+          price: p.price,
+          total: p.total
+        }))}
+        totalHt={quote.total_ht}
+        totalTtc={quote.total_ttc}
+        taxRate={quote.tax_rate}
+        taxName={quote.tax_name}
+        notes={quote.notes}
+        status={quote.status}
+      />
     </div>
   )
 }
