@@ -8,19 +8,7 @@ import {
   getTopCustomers,
   getSalesOverTime,
 } from "./queries"
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-} from "recharts"
+import { SalesTrendChart, InventoryHealthChart } from "./analytics-charts"
 import { DollarSign, TrendingUp, Package } from "lucide-react"
 
 const COLORS = ["#3b82f6", "#2563eb", "#1d4ed8", "#1e40af", "#1e3a8a"]
@@ -179,17 +167,7 @@ export default async function AnalyticsPage() {
           <CardTitle>Sales Trend</CardTitle>
         </CardHeader>
         <CardContent>
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={salesOverTime}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="month" />
-              <YAxis />
-              <Tooltip />
-              <Legend />
-              <Line type="monotone" dataKey="revenue" stroke="#3b82f6" name="Revenue (MAD)" />
-              <Line type="monotone" dataKey="invoiceCount" stroke="#2563eb" name="Invoice Count" yAxisId="right" />
-            </LineChart>
-          </ResponsiveContainer>
+          <SalesTrendChart data={salesOverTime} />
         </CardContent>
       </Card>
 
@@ -238,36 +216,7 @@ export default async function AnalyticsPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Inventory Health</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={250}>
-              <PieChart>
-                <Pie
-                  data={[
-                    { name: "In Stock", value: inventoryMetrics.totalProducts - inventoryMetrics.lowStockCount },
-                    { name: "Low Stock", value: inventoryMetrics.lowStockCount - inventoryMetrics.outOfStockCount },
-                    { name: "Out of Stock", value: inventoryMetrics.outOfStockCount },
-                  ]}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  label={({ name, value }) => `${name}: ${value}`}
-                  outerRadius={80}
-                  fill="#8884d8"
-                  dataKey="value"
-                >
-                  {COLORS.map((color, index) => (
-                    <Cell key={`cell-${index}`} fill={color} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
+        <InventoryHealthChart metrics={inventoryMetrics} />
 
         <Card>
           <CardHeader>

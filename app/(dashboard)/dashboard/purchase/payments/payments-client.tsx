@@ -5,8 +5,10 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "@/components/ui/data-table"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Plus } from "lucide-react"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { MoreHorizontal, Plus } from "lucide-react"
 import type { SupplierPayment } from "@/lib/types"
+import { formatCurrency } from "@/lib/utils"
 
 interface PaymentWithDetails extends SupplierPayment {
   invoice_number: number
@@ -31,7 +33,17 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
     {
       accessorKey: "invoice_number",
       header: "Invoice",
-      cell: ({ row }) => <span className="font-mono">SINV-{row.getValue("invoice_number")}</span>,
+      cell: ({ row }) => {
+        const payment = row.original
+        return (
+          <Link
+            href={`/dashboard/purchase/invoices/${payment.invoice_id}`}
+            className="font-mono font-medium text-blue-600 hover:underline"
+          >
+            SINV-{row.getValue("invoice_number")}
+          </Link>
+        )
+      },
     },
     {
       accessorKey: "supplier_name",
@@ -43,17 +55,33 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
       header: "Amount",
       cell: ({ row }) => {
         const amount = Number.parseFloat(row.getValue("amount"))
-        return (
-          <span className="font-mono font-medium text-orange-600">
-            {amount.toLocaleString("en-US", { style: "currency", currency: "MAD" })}
-          </span>
-        )
+        return <span className="font-mono font-medium text-orange-600">{formatCurrency(amount)}</span>
       },
     },
     {
       accessorKey: "payment_method_name",
       header: "Method",
       cell: ({ row }) => <Badge variant="outline">{row.getValue("payment_method_name")}</Badge>,
+    },
+    {
+      id: "actions",
+      cell: ({ row }) => {
+        const payment = row.original
+        return (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem asChild>
+                <Link href={`/dashboard/purchase/payments/${payment.id}`}>View Details</Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )
+      },
     },
   ]
 
