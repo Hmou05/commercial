@@ -9,8 +9,12 @@ async function getSuppliers() {
 }
 
 async function getProducts() {
-  return await query<Product & { tax_rate: number }>(`
-    SELECT p.*, t.rate as tax_rate
+  return await query<Product & { tax_rate: number; warehouse_stocks: any[] }>(`
+    SELECT p.*, t.rate as tax_rate,
+           COALESCE((
+               SELECT json_agg(json_build_object('warehouse_id', warehouse_id, 'qty', qty))
+               FROM stock WHERE product_id = p.id
+           ), '[]') as warehouse_stocks
     FROM products p
     JOIN tax t ON p.tax_id = t.id
     ORDER BY p.name
@@ -60,11 +64,16 @@ async function getPendingDeliveryNotes() {
   `)
 }
 
+async function getWarehouses() {
+  return await query<any>(`SELECT * FROM warehouses ORDER BY name`)
+}
+
 export default async function NewSupplierInvoicePage() {
-  const [suppliers, products, deliveryNotes] = await Promise.all([
+  const [suppliers, products, deliveryNotes, warehouses] = await Promise.all([
     getSuppliers(),
     getProducts(),
-    getPendingDeliveryNotes()
+    getPendingDeliveryNotes(),
+    getWarehouses(),
   ])
 
   return (
@@ -77,6 +86,7 @@ export default async function NewSupplierInvoicePage() {
         suppliers={suppliers}
         products={products}
         deliveryNotes={deliveryNotes}
+        warehouses={warehouses}
       />
     </div>
   )

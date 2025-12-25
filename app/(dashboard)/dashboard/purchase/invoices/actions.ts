@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache"
 
 interface CreateSupplierInvoiceParams {
   supplier_id: string
+  warehouse_id?: string
   lines: Array<{
     order_no: number
     product_id: string
@@ -23,7 +24,7 @@ export async function createSupplierInvoice(params: CreateSupplierInvoiceParams)
     return { success: false, error: "Unauthorized" }
   }
 
-  const { supplier_id, lines } = params
+  const { supplier_id, warehouse_id, lines } = params
 
   try {
     // Calculate totals
@@ -31,10 +32,10 @@ export async function createSupplierInvoice(params: CreateSupplierInvoiceParams)
     const total_ttc = lines.reduce((sum, line) => sum + line.total_amount, 0)
 
     const invoiceResult = await query<{ id: string }>(
-      `INSERT INTO purchase_invoices (supplier_id, date, total_ht, total_ttc, status, created_by, created_at, updated_at)
-       VALUES ($1, NOW(), $2, $3, 'unpaid', $4, NOW(), NOW())
+      `INSERT INTO purchase_invoices (supplier_id, warehouse_id, date, total_ht, total_ttc, status, created_by, created_at, updated_at)
+       VALUES ($1, $2, NOW(), $3, $4, 'unpaid', $5, NOW(), NOW())
        RETURNING id`,
-      [supplier_id, total_ht, total_ttc, session.id],
+      [supplier_id, warehouse_id, total_ht, total_ttc, session.id],
     )
 
     const invoiceId = invoiceResult[0].id
@@ -71,6 +72,18 @@ export async function deleteSupplierInvoice(id: string) {
   }
 
   try {
+    const paymentCheck = await query<any>(
+      `SELECT id FROM supplier_payments WHERE invoice_id = $1 LIMIT 1`,
+      [id]
+    )
+
+    if (paymentCheck.length > 0) {
+      return {
+        success: false,
+        error: "This invoice cannot be deleted because it has associated payments. Please delete the payments first."
+      }
+    }
+
     await query(
       `DELETE FROM purchase_invoices 
        WHERE id = $1`,
@@ -85,7 +98,7 @@ export async function deleteSupplierInvoice(id: string) {
   }
 }
 
-export async function createSupplierInvoiceFromDN(deliveryNoteIds: string | string[]) {
+export async function createSupplierInvoiceFromDN(deliveryNoteIds: string | string[], warehouse_id?: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -124,6 +137,7 @@ export async function createSupplierInvoiceFromDN(deliveryNoteIds: string | stri
     }
 
     const supplierId = deliveryNotes[0].supplier_id
+    const finalWarehouseId = warehouse_id || deliveryNotes[0].warehouse_id
 
     let productsToAdd: any[] = []
     for (const dn of deliveryNotes) {
@@ -139,13 +153,23 @@ export async function createSupplierInvoiceFromDN(deliveryNoteIds: string | stri
 
     const invoiceResult = await query<{ id: string }>(
       `INSERT INTO purchase_invoices (
-        supplier_id, date, total_ht, total_ttc, status, created_by, created_at, updated_at
-      ) VALUES ($1, NOW(), $2, $3, 'unpaid', $4, NOW(), NOW())
+        supplier_id, warehouse_id, date, total_ht, total_ttc, status, created_by, created_at, updated_at
+      ) VALUES ($1, $2, NOW(), $3, $4, 'unpaid', $5, NOW(), NOW())
       RETURNING id`,
-      [supplierId, total_ht, total_ttc, session.id],
+      [supplierId, finalWarehouseId, total_ht, total_ttc, session.id],
     )
 
     const invoiceId = invoiceResult[0].id
+
+    // Create relationships BEFORE items
+    for (const dnId of ids) {
+      await query(
+        `INSERT INTO document_relationships 
+         (parent_document_type, parent_document_id, child_document_type, child_document_id)
+         VALUES ('purchase_delivery_notes', $1, 'purchase_invoices', $2)`,
+        [dnId, invoiceId]
+      )
+    }
 
     // Insert items
     for (let i = 0; i < productsToAdd.length; i++) {
@@ -154,21 +178,8 @@ export async function createSupplierInvoiceFromDN(deliveryNoteIds: string | stri
         `INSERT INTO purchase_invoice_items (
           invoice_id, order_no, product_id, qty, price, total
         ) VALUES ($1, $2, $3, $4, $5, $6)`,
-        [invoiceId, i + 1, product.product_id, product.qty, product.price, product.total_ttc], // Using total_ttc for total? Or HT? Schema says 'total'. Usually total line amount.
+        [invoiceId, i + 1, product.product_id, product.qty, product.price, product.total_ttc],
       )
-    }
-
-    // Create relationships
-    for (const dnId of ids) {
-      await query(
-        `INSERT INTO document_relationships 
-         (parent_document_type, parent_document_id, child_document_type, child_document_id)
-         VALUES ('purchase_delivery_notes', $1, 'purchase_invoices', $2)`,
-        [dnId, invoiceId]
-      )
-
-      // Update delivery note status to received if pending? Or it should be received? 
-      // Usually status update is manual or explicit.
     }
 
     revalidatePath("/dashboard/purchase/invoices")

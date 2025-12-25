@@ -15,7 +15,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const { is_read } = body
 
     await query(
-      `UPDATE Notification
+      `UPDATE notification
       SET is_read = $1
       WHERE id = $2 AND user_id = $3`,
       [is_read, notificationId, session.id],
@@ -39,7 +39,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     const { id: notificationId } = await params
 
     await query(
-      `DELETE FROM Notification
+      `DELETE FROM notification
       WHERE id = $1 AND user_id = $2`,
       [notificationId, session.id],
     )

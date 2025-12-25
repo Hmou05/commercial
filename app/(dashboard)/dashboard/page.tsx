@@ -1,8 +1,16 @@
-import { getSession } from "@/lib/auth"
-import { query } from "@/lib/db"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Users, Building2, Package, AlertTriangle, FileText, TrendingUp, TrendingDown } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
+import { getSession } from "@/lib/auth";
+import { query } from "@/lib/db";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Users,
+  Building2,
+  Package,
+  AlertTriangle,
+  FileText,
+  TrendingUp,
+  TrendingDown,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
 async function getDashboardStats() {
   const [
@@ -25,16 +33,23 @@ async function getDashboardStats() {
       JOIN products p ON s.product_id = p.id
       WHERE s.qty <= p.stock_alert
     `),
-    query<{ count: string }>(`SELECT COUNT(*) as count FROM quotes WHERE status = 'draft'`),
+    query<{ count: string }>(
+      `SELECT COUNT(*) as count FROM quotes WHERE status = 'draft'`,
+    ),
     query<{ count: string; total: string }>(`
-      SELECT COUNT(*) as count, COALESCE(SUM(total_ttc), 0) as total 
+      SELECT COUNT(*) as count, COALESCE(SUM(total_ttc), 0) as total
       FROM sales_invoices WHERE status != 'paid'
     `),
     query<{ count: string; total: string }>(`
-      SELECT COUNT(*) as count, COALESCE(SUM(total_ttc), 0) as total 
+      SELECT COUNT(*) as count, COALESCE(SUM(total_ttc), 0) as total
       FROM purchase_invoices WHERE status != 'paid'
     `),
-    query<{ invoice_number: string; customer_name: string; total: number; created_at: string }>(`
+    query<{
+      invoice_number: string;
+      customer_name: string;
+      total: number;
+      created_at: string;
+    }>(`
       SELECT si.invoice_number, c.name as customer_name, si.total_ttc as total, si.created_at
       FROM sales_invoices si
       JOIN customers c ON si.customer_id = c.id
@@ -42,7 +57,7 @@ async function getDashboardStats() {
       LIMIT 5
     `),
     query<{ month: string; revenue: string }>(`
-      SELECT 
+      SELECT
         TO_CHAR(created_at, 'Mon YYYY') as month,
         SUM(total_ttc) as revenue
       FROM sales_invoices
@@ -61,7 +76,7 @@ async function getDashboardStats() {
       ORDER BY SUM(sii.qty) DESC
       LIMIT 5
     `),
-  ])
+  ]);
 
   return {
     totalCustomers: Number.parseInt(customersResult[0]?.count || "0"),
@@ -86,24 +101,30 @@ async function getDashboardStats() {
       product_name: p.product_name,
       total_qty: Number.parseInt(p.total_qty),
     })),
-  }
+  };
 }
 
 export default async function DashboardPage() {
-  const session = await getSession()
-  const stats = await getDashboardStats()
+  const session = await getSession();
+  const stats = await getDashboardStats();
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Welcome back, {session?.name}</h1>
-        <p className="text-muted-foreground">Here&apos;s an overview of your business</p>
+        <h1 className="text-2xl font-semibold">
+          Welcome back, {session?.name}
+        </h1>
+        <p className="text-muted-foreground">
+          Here&apos;s an overview of your business
+        </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-4 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Customers</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Total Customers
+            </CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -113,7 +134,9 @@ export default async function DashboardPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Suppliers</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Total Suppliers
+            </CardTitle>
             <Building2 className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -123,7 +146,9 @@ export default async function DashboardPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Products</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Total Products
+            </CardTitle>
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -133,11 +158,15 @@ export default async function DashboardPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Low Stock Alerts</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Low Stock Alerts
+            </CardTitle>
             <AlertTriangle className="h-4 w-4 text-destructive" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-destructive">{stats.lowStockProducts}</div>
+            <div className="text-2xl font-bold text-destructive">
+              {stats.lowStockProducts}
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -145,12 +174,16 @@ export default async function DashboardPage() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Pending Quotes</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Pending Quotes
+            </CardTitle>
             <FileText className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats.pendingQuotes}</div>
-            <p className="text-xs text-muted-foreground">Awaiting customer response</p>
+            <p className="text-xs text-muted-foreground">
+              Awaiting customer response
+            </p>
           </CardContent>
         </Card>
 
@@ -161,9 +194,14 @@ export default async function DashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {stats.unpaidCustomerInvoices.total.toLocaleString("en-US", { style: "currency", currency: "MAD" })}
+              {stats.unpaidCustomerInvoices.total.toLocaleString("en-US", {
+                style: "currency",
+                currency: "MAD",
+              })}
             </div>
-            <p className="text-xs text-muted-foreground">{stats.unpaidCustomerInvoices.count} unpaid invoice(s)</p>
+            <p className="text-xs text-muted-foreground">
+              {stats.unpaidCustomerInvoices.count} unpaid invoice(s)
+            </p>
           </CardContent>
         </Card>
 
@@ -174,9 +212,14 @@ export default async function DashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {stats.unpaidSupplierInvoices.total.toLocaleString("en-US", { style: "currency", currency: "MAD" })}
+              {stats.unpaidSupplierInvoices.total.toLocaleString("en-US", {
+                style: "currency",
+                currency: "MAD",
+              })}
             </div>
-            <p className="text-xs text-muted-foreground">{stats.unpaidSupplierInvoices.count} unpaid invoice(s)</p>
+            <p className="text-xs text-muted-foreground">
+              {stats.unpaidSupplierInvoices.count} unpaid invoice(s)
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -195,11 +238,20 @@ export default async function DashboardPage() {
                 >
                   <div>
                     <p className="font-medium">{invoice.invoice_number}</p>
-                    <p className="text-sm text-muted-foreground">{invoice.customer_name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {invoice.customer_name}
+                    </p>
                   </div>
                   <div className="text-right">
-                    <p className="font-semibold">{typeof invoice.total == "number" ? invoice.total.toFixed(2) : 0} MAD</p>
-                    <p className="text-xs text-muted-foreground">{new Date(invoice.created_at).toLocaleDateString()}</p>
+                    <p className="font-semibold">
+                      {typeof invoice.total == "number"
+                        ? invoice.total.toFixed(2)
+                        : 0}{" "}
+                      MAD
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {new Date(invoice.created_at).toLocaleDateString()}
+                    </p>
                   </div>
                 </div>
               ))}
@@ -214,7 +266,10 @@ export default async function DashboardPage() {
           <CardContent>
             <div className="space-y-3">
               {stats.topProducts.map((product, index) => (
-                <div key={product.product_name} className="flex justify-between items-center">
+                <div
+                  key={product.product_name}
+                  className="flex justify-between items-center"
+                >
                   <div className="flex items-center gap-3">
                     <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold">
                       {index + 1}
@@ -236,14 +291,19 @@ export default async function DashboardPage() {
         <CardContent>
           <div className="space-y-2">
             {stats.monthlyRevenue.reverse().map((data) => (
-              <div key={data.month} className="flex justify-between items-center">
+              <div
+                key={data.month}
+                className="flex justify-between items-center"
+              >
+                <span className="text-sm font-semibold">
+                  {data.revenue.toLocaleString()} MAD
+                </span>
                 <span className="text-sm font-medium">{data.month}</span>
-                <span className="text-sm font-semibold">{data.revenue.toLocaleString()} MAD</span>
               </div>
             ))}
           </div>
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }

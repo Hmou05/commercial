@@ -1,20 +1,32 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { ArrowLeft, Lock, Shield, Key, Clock } from "lucide-react"
+import { ArrowLeft, Lock, Shield, Key, Clock, Loader2 } from "lucide-react"
 import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 export default function SecuritySettingsPage() {
+  const [isLoading, setIsLoading] = useState(true)
   const [currentPassword, setCurrentPassword] = useState("")
   const [newPassword, setNewPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [isSaving, setIsSaving] = useState(false)
+  const [alertOpen, setAlertOpen] = useState(false)
+  const [alertContent, setAlertContent] = useState({ title: "", description: "" })
 
   const [securitySettings, setSecuritySettings] = useState({
     twoFactorEnabled: false,
@@ -26,14 +38,37 @@ export default function SecuritySettingsPage() {
     passwordRequireUppercase: true,
   })
 
+  useEffect(() => {
+    loadSettings()
+  }, [])
+
+  async function loadSettings() {
+    try {
+      const response = await fetch("/api/settings?category=security")
+      if (response.ok) {
+        const data = await response.json()
+        if (data.data) setSecuritySettings(data.data)
+      }
+    } catch (error) {
+      console.error("Error loading settings:", error)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  function showAlert(title: string, description: string) {
+    setAlertContent({ title, description })
+    setAlertOpen(true)
+  }
+
   async function handleChangePassword() {
     if (newPassword !== confirmPassword) {
-      alert("Passwords do not match")
+      showAlert("Error", "Passwords do not match")
       return
     }
 
     if (newPassword.length < 8) {
-      alert("Password must be at least 8 characters")
+      showAlert("Error", "Password must be at least 8 characters")
       return
     }
 
@@ -49,17 +84,17 @@ export default function SecuritySettingsPage() {
       })
 
       if (response.ok) {
-        alert("Password changed successfully")
+        showAlert("Success", "Password changed successfully")
         setCurrentPassword("")
         setNewPassword("")
         setConfirmPassword("")
       } else {
         const data = await response.json()
-        alert(data.error || "Failed to change password")
+        showAlert("Error", data.error || "Failed to change password")
       }
     } catch (error) {
       console.error("Error changing password:", error)
-      alert("Failed to change password")
+      showAlert("Error", "Failed to change password")
     } finally {
       setIsSaving(false)
     }
@@ -68,23 +103,31 @@ export default function SecuritySettingsPage() {
   async function handleSaveSettings() {
     setIsSaving(true)
     try {
-      const response = await fetch("/api/settings/security", {
+      const response = await fetch("/api/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(securitySettings),
+        body: JSON.stringify({ category: "security", settings: securitySettings }),
       })
 
       if (response.ok) {
-        alert("Security settings saved successfully")
+        showAlert("Success", "Security settings saved successfully")
       } else {
-        alert("Failed to save security settings")
+        showAlert("Error", "Failed to save security settings")
       }
     } catch (error) {
       console.error("Error saving settings:", error)
-      alert("Failed to save settings")
+      showAlert("Error", "Failed to save settings")
     } finally {
       setIsSaving(false)
     }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    )
   }
 
   return (
@@ -301,6 +344,20 @@ export default function SecuritySettingsPage() {
           <Link href="/dashboard/settings">Cancel</Link>
         </Button>
       </div>
+
+      <AlertDialog open={alertOpen} onOpenChange={setAlertOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{alertContent.title}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {alertContent.description}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setAlertOpen(false)}>OK</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

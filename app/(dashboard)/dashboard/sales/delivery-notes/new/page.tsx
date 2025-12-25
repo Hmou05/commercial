@@ -1,7 +1,6 @@
 import { query } from "@/lib/db"
 import type { Customer, Product } from "@/lib/types"
-import { DeliveryNoteCreator } from "./delivery-note-creator"
-import { getAcceptedQuotes } from "../actions"
+import { DeliveryNoteForm } from "../delivery-note-form"
 
 async function getCustomers() {
   return await query<Customer>(`
@@ -10,12 +9,14 @@ async function getCustomers() {
 }
 
 async function getProducts() {
-  return await query<Product & { tax_rate: number }>(`
-    SELECT p.*, t.rate as tax_rate, COALESCE(SUM(s.qty), 0) as stock
+  return await query<Product & { tax_rate: number; warehouse_stocks: any[] }>(`
+    SELECT p.*, t.rate as tax_rate, 
+           COALESCE((
+               SELECT json_agg(json_build_object('warehouse_id', warehouse_id, 'qty', qty))
+               FROM stock WHERE product_id = p.id
+           ), '[]') as warehouse_stocks
     FROM products p
     JOIN tax t ON p.tax_id = t.id
-    LEFT JOIN stock s ON p.id = s.product_id
-    GROUP BY p.id, t.rate
     ORDER BY p.name
     `)
 }
@@ -25,24 +26,22 @@ async function getWarehouses() {
 }
 
 export default async function NewDeliveryNotePage() {
-  const [customers, products, warehouses, acceptedQuotes] = await Promise.all([
+  const [customers, products, warehouses] = await Promise.all([
     getCustomers(),
     getProducts(),
     getWarehouses(),
-    getAcceptedQuotes(),
   ])
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">New Delivery Note</h1>
-        <p className="text-muted-foreground">Choose a source or create manually</p>
+        <p className="text-muted-foreground">Create a new manual delivery note</p>
       </div>
-      <DeliveryNoteCreator
+      <DeliveryNoteForm
         customers={customers}
         products={products}
         warehouses={warehouses as any}
-        acceptedQuotes={acceptedQuotes}
       />
     </div>
   )

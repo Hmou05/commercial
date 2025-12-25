@@ -11,12 +11,14 @@ interface InvoiceCreatorProps {
     customers: Customer[]
     products: (Product & { tax_rate: number })[]
     validatedDeliveryNotes: any[]
+    warehouses: any[]
 }
 
 export function InvoiceCreator({
     customers,
     products,
     validatedDeliveryNotes,
+    warehouses,
 }: InvoiceCreatorProps) {
     const [step, setStep] = useState<"select" | "form">("select")
     const [initialData, setInitialData] = useState<any>(null)
@@ -47,6 +49,13 @@ export function InvoiceCreator({
                     order_no: item.order_no,
                 })),
                 sourceDeliveryNoteIds: ids,
+                warehouse_id: selectedDNs[0]?.warehouse_id,
+                sourceDNs: selectedDNs.map(dn => ({
+                    id: dn.id,
+                    number: dn.delivery_note_number,
+                    date: dn.date || dn.created_at,
+                    total: Number(dn.total_ttc),
+                })),
             })
             setStep("form")
         } catch (error) {
@@ -77,6 +86,7 @@ export function InvoiceCreator({
             customers={customers}
             products={products}
             initialData={initialData}
+            warehouses={warehouses}
         />
     )
 }

@@ -12,7 +12,14 @@ async function getInvoices() {
     SELECT 
       pi.*, 
       s.name as supplier_name,
-      COALESCE(SUM(pp.amount), 0) as amount_paid
+      COALESCE(SUM(pp.amount), 0) as amount_paid,
+      (SELECT COUNT(*) FROM supplier_payments WHERE invoice_id = pi.id) as payment_count,
+      EXISTS (
+        SELECT 1 FROM document_relationships 
+        WHERE child_document_id = pi.id 
+        AND child_document_type = 'purchase_invoices'
+        AND parent_document_type = 'purchase_delivery_notes'
+      ) as has_dn
     FROM purchase_invoices pi
     JOIN suppliers s ON pi.supplier_id = s.id
     LEFT JOIN supplier_payments pp ON pi.id = pp.invoice_id

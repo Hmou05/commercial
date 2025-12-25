@@ -29,7 +29,7 @@ async function getDeliveryNote(id: string) {
           'price', dni.price,
           'total', dni.total
         ) ORDER BY dni.order_no
-      ) FILTER (WHERE dni.id IS NOT NULL) as products
+      ) FILTER (WHERE dni.id IS NOT NULL) as items
     FROM sales_delivery_notes dn
     JOIN customers c ON dn.customer_id = c.id
     LEFT JOIN sales_delivery_note_items dni ON dn.id = dni.delivery_note_id

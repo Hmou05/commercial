@@ -1,7 +1,6 @@
 "use client"
 
-import type React from "react"
-import { useState } from "react"
+import React, { useState, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -29,17 +28,27 @@ interface SupplierInvoiceFormProps {
   suppliers: Supplier[]
   products: (Product & { tax_rate: number })[]
   deliveryNotes?: DeliveryNote[]
+  warehouses: any[]
 }
 
-export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [] }: SupplierInvoiceFormProps) {
+export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], warehouses }: SupplierInvoiceFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [supplierId, setSupplierId] = useState("")
   const [mode, setMode] = useState<"manual" | "from_dn">("manual")
   const [selectedDNs, setSelectedDNs] = useState<string[]>([])
+  const [warehouseId, setWarehouseId] = useState("")
+
+  // Calculate products with stock for the selected warehouse
+  const productsWithStock = useMemo(() => {
+    return products.map(p => ({
+      ...p,
+      stock: (p as any).warehouse_stocks?.find((ws: any) => ws.warehouse_id === warehouseId)?.qty || 0
+    }))
+  }, [products, warehouseId])
 
   const { lines, addLine, updateLine, selectProduct, removeLine, totalAmount, totals, isValid, getSubmitData } = useLineItems({
-    products,
+    products: productsWithStock,
     priceField: "buy_price_ht",
   })
 
@@ -85,7 +94,16 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [] }:
 
       result = await createSupplierInvoice({
         supplier_id: supplierId,
-        lines: getSubmitData(),
+        warehouse_id: warehouseId,
+        lines: getSubmitData().map(line => ({
+          product_id: line.product_id,
+          qte: line.qte,
+          price: line.price,
+          net_amount: line.net_amount,
+          tax_amount: line.tax_amount,
+          total_amount: line.total_amount,
+          order_no: line.order_no,
+        })),
       })
     } else {
       if (selectedDNs.length === 0) {
@@ -94,7 +112,7 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [] }:
         return
       }
 
-      result = await createSupplierInvoiceFromDN(selectedDNs)
+      result = await createSupplierInvoiceFromDN(selectedDNs, warehouseId)
     }
 
     if (result.success) {
@@ -114,23 +132,40 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [] }:
           <CardTitle>Invoice Details</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="max-w-sm space-y-2">
-            <Label>Supplier</Label>
-            <Select value={supplierId} onValueChange={(val) => {
-              setSupplierId(val)
-              setSelectedDNs([]) // Reset selection when supplier changes
-            }} required>
-              <SelectTrigger>
-                <SelectValue placeholder="Select supplier" />
-              </SelectTrigger>
-              <SelectContent>
-                {suppliers.map((supplier) => (
-                  <SelectItem key={supplier.id} value={supplier.id}>
-                    {supplier.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Supplier</Label>
+              <Select value={supplierId} onValueChange={(val) => {
+                setSupplierId(val)
+                setSelectedDNs([]) // Reset selection when supplier changes
+              }} required disabled={mode === "from_dn" && selectedDNs.length > 0}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select supplier" />
+                </SelectTrigger>
+                <SelectContent>
+                  {suppliers.map((supplier) => (
+                    <SelectItem key={supplier.id} value={supplier.id}>
+                      {supplier.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Warehouse (Required for direct stock update)</Label>
+              <Select value={warehouseId} onValueChange={setWarehouseId} required={mode === "manual"}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select warehouse" />
+                </SelectTrigger>
+                <SelectContent>
+                  {warehouses.map((w) => (
+                    <SelectItem key={w.id} value={w.id}>
+                      {w.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -143,7 +178,7 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [] }:
 
         <TabsContent value="manual" className="space-y-6">
           <LineItemsTable
-            products={products}
+            products={productsWithStock}
             lines={lines}
             totalAmount={totalAmount}
             onAddLine={addLine}

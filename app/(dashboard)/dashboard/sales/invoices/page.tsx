@@ -12,10 +12,17 @@ async function getInvoices() {
     SELECT 
       si.*, 
       c.name as customer_name,
-      COALESCE(SUM(sp.amount), 0) as amount_paid
+      COALESCE(SUM(cp.amount), 0) as amount_paid,
+      (SELECT COUNT(*) FROM customer_payments WHERE invoice_id = si.id) as payment_count,
+      EXISTS (
+        SELECT 1 FROM document_relationships 
+        WHERE child_document_id = si.id 
+        AND child_document_type = 'sales_invoices'
+        AND parent_document_type = 'sales_delivery_notes'
+      ) as has_dn
     FROM sales_invoices si
     JOIN customers c ON si.customer_id = c.id
-    LEFT JOIN customer_payments sp ON si.id = sp.invoice_id
+    LEFT JOIN customer_payments cp ON si.id = cp.invoice_id
     GROUP BY si.id, c.name
     ORDER BY si.created_at DESC
   `)

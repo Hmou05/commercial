@@ -21,8 +21,9 @@ export async function GET(request: NextRequest) {
         related_entity_type,
         related_entity_id,
         is_read,
+        priority,
         created_at
-      FROM Notification
+      FROM notification
       WHERE user_id = $1
     `
 
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
 
     sql += ` ORDER BY created_at DESC LIMIT 50`
 
-    const notifications = await query(sql, [session.user?.id])
+    const notifications = await query(sql, [session.id])
 
     return NextResponse.json({
       data: notifications,
@@ -57,14 +58,14 @@ export async function POST(request: NextRequest) {
 
     await query(
       `
-      INSERT INTO Notification (
+      INSERT INTO notification (
         id, user_id, title, message, notification_type,
         related_entity_type, related_entity_id, is_read, created_at
       ) VALUES (
         gen_random_uuid(), $1, $2, $3, $4, $5, $6, false, NOW()
       )
     `,
-      [session.user?.id, title, message, notification_type, related_entity_type, related_entity_id],
+      [session.id, title, message, notification_type, related_entity_type, related_entity_id],
     )
 
     return NextResponse.json({ success: true })

@@ -119,6 +119,7 @@ export function useLineItems({ products, initialLines = [], priceField = "sell_p
       net_amount: line.net_amount || 0,
       tax_amount: line.tax_amount || 0,
       total_amount: line.total_amount || 0,
+      tax_rate: line.tax_rate || 0,
     }))
   }
 

@@ -5,28 +5,25 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { ArrowLeft, Bell, Mail, MessageSquare, Volume2, Monitor } from "lucide-react"
+import { ArrowLeft, Bell, Volume2, Monitor } from "lucide-react"
 import Link from "next/link"
 import { requestNotificationPermission } from "@/lib/notification-channels"
-import { toast } from "@/components/ui/use-toast"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 export default function NotificationsPage() {
-  const [settings, setSettings] = useState({
-    emailEnabled: true,
-    paymentReminderDaysBefore: 3,
-    paymentReminderDaysAfter: 3,
-    endOfMonthEnabled: true,
-    lowStock: true,
-    stockout: true,
-    paymentReceived: true,
-    paymentDue: true,
-    paymentOverdue: true,
-    quoteExpired: true,
-  })
   const [preferences, setPreferences] = useState<any[]>([])
   const [isSaving, setIsSaving] = useState(false)
   const [desktopPermission, setDesktopPermission] = useState<NotificationPermission>("default")
+  const [alertOpen, setAlertOpen] = useState(false)
+  const [alertContent, setAlertContent] = useState({ title: "", description: "" })
 
   useEffect(() => {
     loadPreferences()
@@ -47,35 +44,18 @@ export default function NotificationsPage() {
     }
   }
 
-  async function handleSave() {
-    setIsSaving(true)
-    try {
-      const response = await fetch("/api/settings/notifications", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings),
-      })
-
-      if (response.ok) {
-        toast.success("Settings saved successfully")
-      } else {
-        toast.error("Failed to save settings")
-      }
-    } catch (error) {
-      console.error("Error saving settings:", error)
-      toast.error("Failed to save settings")
-    } finally {
-      setIsSaving(false)
-    }
+  function showAlert(title: string, description: string) {
+    setAlertContent({ title, description })
+    setAlertOpen(true)
   }
 
   async function handleRequestPermission() {
     const permission = await requestNotificationPermission()
     setDesktopPermission(permission)
     if (permission === "granted") {
-      toast.success("Desktop notifications enabled!")
+      showAlert("Success", "Desktop notifications enabled!")
     } else {
-      toast.error("Desktop notifications were denied")
+      showAlert("Error", "Desktop notifications were denied")
     }
   }
 
@@ -92,8 +72,6 @@ export default function NotificationsPage() {
           {
             notification_type: notifType,
             in_app_enabled: true,
-            email_enabled: false,
-            whatsapp_enabled: false,
             desktop_enabled: false,
             sound_enabled: false,
             [`${channel}_enabled`]: true,
@@ -118,13 +96,13 @@ export default function NotificationsPage() {
       })
 
       if (response.ok) {
-        toast.success("Notification preferences saved!")
+        showAlert("Success", "Notification preferences saved!")
       } else {
-        toast.error("Failed to save preferences")
+        showAlert("Error", "Failed to save preferences")
       }
     } catch (error) {
       console.error("Error saving preferences:", error)
-      toast.error("Failed to save preferences")
+      showAlert("Error", "Failed to save preferences")
     } finally {
       setIsSaving(false)
     }
@@ -140,8 +118,6 @@ export default function NotificationsPage() {
           return {
             notification_type: notifType.id,
             in_app_enabled: true,
-            email_enabled: channel === "email" ? enabled : false,
-            whatsapp_enabled: channel === "whatsapp" ? enabled : false,
             desktop_enabled: channel === "desktop" ? enabled : false,
             sound_enabled: channel === "sound" ? enabled : false,
           }
@@ -159,28 +135,6 @@ export default function NotificationsPage() {
     { id: "QUOTE_EXPIRED", label: "Quote Expiration", description: "Alert when quotes expire" },
     { id: "TASK_ASSIGNED", label: "Task Assigned", description: "Notify when tasks are assigned to you" },
     { id: "DOCUMENT_APPROVED", label: "Document Approved", description: "Notify when documents are approved" },
-  ]
-
-  const notificationCategories = [
-    {
-      category: "Inventory Alerts",
-      items: [
-        { id: "low_stock", label: "Low stock alerts", description: "Notify when products are low on stock" },
-        { id: "stockout", label: "Stockout alerts", description: "Notify when products are out of stock" },
-      ],
-    },
-    {
-      category: "Payment Alerts",
-      items: [
-        { id: "paymentReceived", label: "Payment received", description: "Notify when payments are received" },
-        { id: "paymentDue", label: "Payment due", description: "Notify about upcoming payment due dates" },
-        { id: "paymentOverdue", label: "Payment overdue", description: "Notify about overdue payments" },
-      ],
-    },
-    {
-      category: "Quote Management",
-      items: [{ id: "quoteExpired", label: "Quote expired", description: "Notify when quotes expire" }],
-    },
   ]
 
   return (
@@ -223,42 +177,12 @@ export default function NotificationsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>External Services Control</CardTitle>
-          <CardDescription>Enable or disable external notification channels globally</CardDescription>
+          <CardTitle>Quick Controls</CardTitle>
+          <CardDescription>Enable or disable notification channels globally</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
-              <div>
-                <Label className="text-base font-medium">Email Notifications</Label>
-                <p className="text-sm text-muted-foreground">Send notifications via email</p>
-              </div>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => toggleAllChannels("email", true)}>
-                  Enable All
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => toggleAllChannels("email", false)}>
-                  Disable All
-                </Button>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between border-b pb-3">
-              <div>
-                <Label className="text-base font-medium">WhatsApp Notifications</Label>
-                <p className="text-sm text-muted-foreground">Send notifications via WhatsApp</p>
-              </div>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => toggleAllChannels("whatsapp", true)}>
-                  Enable All
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => toggleAllChannels("whatsapp", false)}>
-                  Disable All
-                </Button>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between">
               <div>
                 <Label className="text-base font-medium">Desktop Notifications</Label>
                 <p className="text-sm text-muted-foreground">Show browser notifications</p>
@@ -273,6 +197,21 @@ export default function NotificationsPage() {
                   Enable All
                 </Button>
                 <Button variant="outline" size="sm" onClick={() => toggleAllChannels("desktop", false)}>
+                  Disable All
+                </Button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div>
+                <Label className="text-base font-medium">Sound Alerts</Label>
+                <p className="text-sm text-muted-foreground">Play sound when notifications arrive</p>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => toggleAllChannels("sound", true)}>
+                  Enable All
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => toggleAllChannels("sound", false)}>
                   Disable All
                 </Button>
               </div>
@@ -293,7 +232,7 @@ export default function NotificationsPage() {
                 <h4 className="font-medium mb-2">{notif.label}</h4>
                 <p className="text-sm text-muted-foreground mb-3">{notif.description}</p>
 
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                <div className="grid grid-cols-3 gap-3">
                   <div className="flex items-center gap-2">
                     <Checkbox
                       id={`${notif.id}-in_app`}
@@ -321,30 +260,6 @@ export default function NotificationsPage() {
 
                   <div className="flex items-center gap-2">
                     <Checkbox
-                      id={`${notif.id}-email`}
-                      checked={isChannelEnabled(notif.id, "email")}
-                      onCheckedChange={() => toggleChannel(notif.id, "email")}
-                    />
-                    <Label htmlFor={`${notif.id}-email`} className="text-sm flex items-center gap-1 cursor-pointer">
-                      <Mail className="h-3 w-3" />
-                      Email
-                    </Label>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <Checkbox
-                      id={`${notif.id}-whatsapp`}
-                      checked={isChannelEnabled(notif.id, "whatsapp")}
-                      onCheckedChange={() => toggleChannel(notif.id, "whatsapp")}
-                    />
-                    <Label htmlFor={`${notif.id}-whatsapp`} className="text-sm flex items-center gap-1 cursor-pointer">
-                      <MessageSquare className="h-3 w-3" />
-                      WhatsApp
-                    </Label>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <Checkbox
                       id={`${notif.id}-sound`}
                       checked={isChannelEnabled(notif.id, "sound")}
                       onCheckedChange={() => toggleChannel(notif.id, "sound")}
@@ -361,131 +276,28 @@ export default function NotificationsPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Advanced Payment Reminders</CardTitle>
-          <CardDescription>Automatically get reminded about upcoming and overdue payments</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <Label htmlFor="email-enabled">Enable Email Notifications</Label>
-              <p className="text-sm text-muted-foreground mt-1">Receive notification reminders via email</p>
-            </div>
-            <Checkbox
-              id="email-enabled"
-              checked={settings.emailEnabled}
-              onCheckedChange={(checked) => setSettings({ ...settings, emailEnabled: checked as boolean })}
-            />
-          </div>
-
-          <div className="border-t pt-4">
-            <Label htmlFor="days-before">Days Before Due Date</Label>
-            <Input
-              id="days-before"
-              type="number"
-              min="1"
-              max="30"
-              value={settings.paymentReminderDaysBefore}
-              onChange={(e) =>
-                setSettings({
-                  ...settings,
-                  paymentReminderDaysBefore: Number.parseInt(e.target.value),
-                })
-              }
-              className="mt-2 max-w-xs"
-            />
-            <p className="text-xs text-muted-foreground mt-2">
-              Receive a reminder this many days before an invoice is due
-            </p>
-          </div>
-
-          <div className="border-t pt-4">
-            <Label htmlFor="days-after">Days After Due Date</Label>
-            <Input
-              id="days-after"
-              type="number"
-              min="1"
-              max="30"
-              value={settings.paymentReminderDaysAfter}
-              onChange={(e) =>
-                setSettings({
-                  ...settings,
-                  paymentReminderDaysAfter: Number.parseInt(e.target.value),
-                })
-              }
-              className="mt-2 max-w-xs"
-            />
-            <p className="text-xs text-muted-foreground mt-2">
-              Continue receiving reminders this many days after an invoice is overdue
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>End of Month Reminders</CardTitle>
-          <CardDescription>Get reminded to create invoices at the end of the month</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-start gap-3">
-            <Checkbox
-              id="end-of-month"
-              checked={settings.endOfMonthEnabled}
-              onCheckedChange={(checked) => setSettings({ ...settings, endOfMonthEnabled: checked as boolean })}
-              className="mt-1"
-            />
-            <div className="flex-1">
-              <Label htmlFor="end-of-month" className="font-medium cursor-pointer">
-                Enable End of Month Reminders
-              </Label>
-              <p className="text-sm text-muted-foreground">
-                Reminder: 5 days before end of month to create customer invoices
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Notification categories */}
-      {notificationCategories.map((category) => (
-        <Card key={category.category}>
-          <CardHeader>
-            <CardTitle>{category.category}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {category.items.map((item) => (
-              <div key={item.id} className="flex items-start gap-3">
-                <Checkbox
-                  id={item.id}
-                  checked={(settings as any)[item.id] || false}
-                  onCheckedChange={(checked) => setSettings({ ...settings, [item.id]: checked as boolean })}
-                  className="mt-1"
-                />
-                <div className="flex-1">
-                  <Label htmlFor={item.id} className="font-medium cursor-pointer">
-                    {item.label}
-                  </Label>
-                  <p className="text-sm text-muted-foreground">{item.description}</p>
-                </div>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      ))}
-
       <div className="flex gap-3 pt-4">
-        <Button onClick={handleSave} disabled={isSaving}>
-          {isSaving ? "Saving..." : "Save Basic Settings"}
-        </Button>
-        <Button onClick={savePreferences} disabled={isSaving} variant="secondary">
-          {isSaving ? "Saving..." : "Save Channel Preferences"}
+        <Button onClick={savePreferences} disabled={isSaving}>
+          {isSaving ? "Saving..." : "Save Preferences"}
         </Button>
         <Button variant="outline" asChild>
           <Link href="/dashboard/settings">Cancel</Link>
         </Button>
       </div>
+
+      <AlertDialog open={alertOpen} onOpenChange={setAlertOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{alertContent.title}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {alertContent.description}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setAlertOpen(false)}>OK</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

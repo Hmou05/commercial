@@ -2,7 +2,6 @@
 
 import { query, queryOne } from "@/lib/db"
 import { getSession } from "@/lib/auth"
-import { checkAndUpdatePaidStatus } from "@/lib/document-status-manager"
 
 export async function createSupplierPayment(formData: FormData) {
   const session = await getSession()
@@ -25,18 +24,9 @@ export async function createSupplierPayment(formData: FormData) {
       [invoice_id, method, amount, notes, session.id],
     )
 
-    // Update amount_paid on invoice
-    await query(
-      `
-      UPDATE purchase_invoices 
-      SET amount_paid = amount_paid + $1, updated_at = NOW() 
-      WHERE id = $2
-    `,
-      [amount, invoice_id],
-    )
-
-    // Update status if needed
-    await checkAndUpdatePaidStatus(invoice_id, "purchase")
+    // Note: The database trigger 'trg_supplier_payment_status' will automatically:
+    // 1. Update purchase_invoices.amount_paid
+    // 2. Update purchase_invoices.status (paid/partial/unpaid)
 
     return { success: true }
   } catch (error) {

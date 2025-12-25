@@ -1,7 +1,6 @@
 "use client"
 
-import type React from "react"
-import { useState } from "react"
+import React, { useState, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -16,31 +15,45 @@ import { LineItemsTable } from "@/components/documents/line-items-table"
 interface SupplierDeliveryNoteFormProps {
   suppliers: Supplier[]
   products: (Product & { tax_rate: number })[]
+  warehouses: { id: string; name: string }[]
   initialData?: any
 }
 
-export function SupplierDeliveryNoteForm({ suppliers, products, initialData }: SupplierDeliveryNoteFormProps) {
+export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, initialData }: SupplierDeliveryNoteFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [supplierId, setSupplierId] = useState(initialData?.supplier_id || "")
+  const [warehouseId, setWarehouseId] = useState(initialData?.warehouse_id || "")
+
+  // Calculate products with stock for the selected warehouse
+  const productsWithStock = useMemo(() => {
+    return products.map(p => ({
+      ...p,
+      stock: (p as any).warehouse_stocks?.find((ws: any) => ws.warehouse_id === warehouseId)?.qty || 0
+    }))
+  }, [products, warehouseId])
 
   const { lines, addLine, updateLine, selectProduct, removeLine, totalAmount, totals, isValid, getSubmitData } = useLineItems({
-    products,
+    products: productsWithStock,
     priceField: "buy_price_ht",
     initialLines: initialData?.items?.map((item: any) => {
       const product = products.find(p => p.id === item.product_id)
       const taxRate = product?.tax_rate || 0
+      const qty = Number(item.qty) || 0
+      const price = Number(item.price) || 0
       return {
+        id: item.id || crypto.randomUUID(),
         product_id: item.product_id,
-        qte: item.qty,
-        price: item.price,
+        product_name: product?.name || "",
+        qte: qty,
+        price: price,
         tax_rate: taxRate,
-        net_amount: item.qty * item.price,
-        tax_amount: (item.qty * item.price * taxRate) / 100,
-        total_amount: (item.qty * item.price) * (1 + taxRate / 100),
+        net_amount: qty * price,
+        tax_amount: (qty * price * taxRate) / 100,
+        total_amount: (qty * price) * (1 + taxRate / 100),
         order_no: item.order_no,
       }
-    })
+    }) || []
   })
 
   const totalHt = totals.totalHt
@@ -61,13 +74,15 @@ export function SupplierDeliveryNoteForm({ suppliers, products, initialData }: S
 
     setLoading(true)
 
-    const result = initialData
+    const result = initialData?.id
       ? await updateSupplierDeliveryNote(initialData.id, {
         supplier_id: supplierId,
+        warehouse_id: warehouseId,
         lines: getSubmitData(),
       })
       : await createSupplierDeliveryNote({
         supplier_id: supplierId,
+        warehouse_id: warehouseId,
         lines: getSubmitData(),
       })
 
@@ -88,26 +103,43 @@ export function SupplierDeliveryNoteForm({ suppliers, products, initialData }: S
           <CardTitle>{initialData ? "Edit Supplier Delivery Note" : "Supplier Delivery Note Details"}</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="max-w-sm space-y-2">
-            <Label>Supplier</Label>
-            <Select value={supplierId} onValueChange={setSupplierId} required>
-              <SelectTrigger>
-                <SelectValue placeholder="Select supplier" />
-              </SelectTrigger>
-              <SelectContent>
-                {suppliers.map((supplier) => (
-                  <SelectItem key={supplier.id} value={supplier.id}>
-                    {supplier.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Supplier</Label>
+              <Select value={supplierId} onValueChange={setSupplierId} required>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select supplier" />
+                </SelectTrigger>
+                <SelectContent>
+                  {suppliers.map((supplier) => (
+                    <SelectItem key={supplier.id} value={supplier.id}>
+                      {supplier.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Warehouse</Label>
+              <Select value={warehouseId} onValueChange={setWarehouseId} required>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select warehouse" />
+                </SelectTrigger>
+                <SelectContent>
+                  {warehouses.map((warehouse) => (
+                    <SelectItem key={warehouse.id} value={warehouse.id}>
+                      {warehouse.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </CardContent>
       </Card>
 
       <LineItemsTable
-        products={products}
+        products={productsWithStock}
         lines={lines}
         totalAmount={totalAmount}
         onAddLine={addLine}
