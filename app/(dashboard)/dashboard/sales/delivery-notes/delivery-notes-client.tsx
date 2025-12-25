@@ -18,6 +18,8 @@ interface DeliveryNoteWithDetails {
   total_ttc: number
   status: string
   created_at: string
+  invoiced_count?: number
+  unpaid_invoice_count?: number
 }
 
 interface DeliveryNotesClientProps {
@@ -84,29 +86,47 @@ export function DeliveryNotesClient({ deliveryNotes }: DeliveryNotesClientProps)
     },
     {
       id: "actions",
-      cell: ({ row }) => (
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" asChild title="View">
-            <Link href={`/dashboard/sales/delivery-notes/${row.original.id}`}>
-              <Eye className="h-4 w-4" />
-            </Link>
-          </Button>
-          <Button variant="ghost" size="sm" asChild title="Edit" className="text-blue-600">
-            <Link href={`/dashboard/sales/delivery-notes/${row.original.id}/edit`}>
-              <Pencil className="h-4 w-4" />
-            </Link>
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => handleDelete(row.original.id)}
-            title="Delete"
-            className="text-destructive"
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </div>
-      ),
+      cell: ({ row }) => {
+        const dn = row.original
+        const isDeleteDisabled = Number(dn.invoiced_count) > 0
+        const isEditDisabled = Number(dn.invoiced_count) > 0 && Number(dn.unpaid_invoice_count) === 0
+
+        return (
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" asChild title="View">
+              <Link href={`/dashboard/sales/delivery-notes/${dn.id}`}>
+                <Eye className="h-4 w-4" />
+              </Link>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              asChild={!isEditDisabled}
+              disabled={isEditDisabled}
+              title={isEditDisabled ? "Cannot edit invoiced delivery note" : "Edit"}
+              className="text-blue-600 hover:text-blue-800"
+            >
+              {isEditDisabled ? (
+                <Pencil className="h-4 w-4 opacity-50" />
+              ) : (
+                <Link href={`/dashboard/sales/delivery-notes/${dn.id}/edit`}>
+                  <Pencil className="h-4 w-4" />
+                </Link>
+              )}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => handleDelete(dn.id)}
+              disabled={isDeleteDisabled}
+              title={isDeleteDisabled ? "Cannot delete invoiced delivery note" : "Delete"}
+              className="text-destructive hover:text-red-700"
+            >
+              <Trash2 className={`h-4 w-4 ${isDeleteDisabled ? "opacity-50" : ""}`} />
+            </Button>
+          </div>
+        )
+      },
     },
   ]
 

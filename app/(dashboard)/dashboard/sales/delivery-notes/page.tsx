@@ -12,12 +12,28 @@ interface DeliveryNoteWithDetails {
 }
 
 async function getDeliveryNotes() {
-  const notes = (await query<DeliveryNoteWithDetails>(`
-    SELECT dn.*, c.name as customer_name
+  const notes = await query<any>(`
+    SELECT 
+      dn.*, 
+      c.name as customer_name,
+      (
+        SELECT COUNT(*) 
+        FROM document_relationships 
+        WHERE parent_document_id = dn.id 
+        AND child_document_type = 'sales_invoices'
+      ) as invoiced_count,
+      (
+        SELECT COUNT(*)
+        FROM document_relationships dr
+        JOIN sales_invoices si ON dr.child_document_id = si.id
+        WHERE dr.parent_document_id = dn.id
+        AND dr.child_document_type = 'sales_invoices'
+        AND si.status != 'paid'
+      ) as unpaid_invoice_count
     FROM sales_delivery_notes dn
     JOIN customers c ON dn.customer_id = c.id
     ORDER BY dn.created_at DESC
-  `)) as any[]
+  `)
   return notes
 }
 

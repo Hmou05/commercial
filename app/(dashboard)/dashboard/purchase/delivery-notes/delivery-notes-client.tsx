@@ -5,7 +5,10 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "@/components/ui/data-table"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Eye } from "lucide-react"
+import { Plus, Eye, Pencil, Trash2 } from "lucide-react"
+import { deleteSupplierDeliveryNote } from "./actions"
+import { toast } from "sonner"
+import { useRouter } from "next/navigation"
 
 interface DeliveryNoteWithDetails {
   id: string
@@ -13,8 +16,11 @@ interface DeliveryNoteWithDetails {
   supplier_id: string
   supplier_name: string
   total_ttc: number
+  total: number
   status: string
   created_at: string
+  invoiced_count?: number
+  unpaid_invoice_count?: number
 }
 
 interface SupplierDeliveryNotesClientProps {
@@ -22,6 +28,20 @@ interface SupplierDeliveryNotesClientProps {
 }
 
 export function SupplierDeliveryNotesClient({ deliveryNotes }: SupplierDeliveryNotesClientProps) {
+  const router = useRouter()
+
+  const handleDelete = async (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this delivery note?")) return
+
+    const result = await deleteSupplierDeliveryNote(id)
+    if (result.success) {
+      toast.success("Delivery note deleted")
+      router.refresh()
+    } else {
+      toast.error(result.error || "Failed to delete delivery note")
+    }
+  }
+
   const columns: ColumnDef<DeliveryNoteWithDetails>[] = [
     {
       accessorKey: "delivery_note_number",
@@ -67,14 +87,47 @@ export function SupplierDeliveryNotesClient({ deliveryNotes }: SupplierDeliveryN
     },
     {
       id: "actions",
-      cell: ({ row }) => (
-        <Button variant="ghost" size="sm" asChild>
-          <Link href={`/dashboard/purchase/delivery-notes/${row.original.id}`}>
-            <Eye className="mr-2 h-4 w-4" />
-            View
-          </Link>
-        </Button>
-      ),
+      cell: ({ row }) => {
+        const dn = row.original
+        const isDeleteDisabled = Number(dn.invoiced_count) > 0
+        const isEditDisabled = Number(dn.invoiced_count) > 0 && Number(dn.unpaid_invoice_count) === 0
+
+        return (
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" asChild title="View">
+              <Link href={`/dashboard/purchase/delivery-notes/${dn.id}`}>
+                <Eye className="h-4 w-4" />
+              </Link>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              asChild={!isEditDisabled}
+              disabled={isEditDisabled}
+              title={isEditDisabled ? "Cannot edit invoiced delivery note" : "Edit"}
+              className="text-blue-600 hover:text-blue-800"
+            >
+              {isEditDisabled ? (
+                <Pencil className="h-4 w-4 opacity-50" />
+              ) : (
+                <Link href={`/dashboard/purchase/delivery-notes/${dn.id}/edit`}>
+                  <Pencil className="h-4 w-4" />
+                </Link>
+              )}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => handleDelete(dn.id)}
+              disabled={isDeleteDisabled}
+              title={isDeleteDisabled ? "Cannot delete invoiced delivery note" : "Delete"}
+              className="text-destructive hover:text-red-700"
+            >
+              <Trash2 className={`h-4 w-4 ${isDeleteDisabled ? "opacity-50" : ""}`} />
+            </Button>
+          </div>
+        )
+      },
     },
   ]
 

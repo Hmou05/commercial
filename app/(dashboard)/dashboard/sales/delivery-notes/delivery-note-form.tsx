@@ -1,7 +1,6 @@
 "use client"
 
-import type React from "react"
-import { useState } from "react"
+import React, { useState, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -26,8 +25,16 @@ export function DeliveryNoteForm({ customers, products, warehouses, initialData 
   const [customerId, setCustomerId] = useState(initialData?.customer_id || "")
   const [warehouseId, setWarehouseId] = useState(initialData?.warehouse_id || "")
 
+  // Calculate products with stock for the selected warehouse
+  const productsWithStock = useMemo(() => {
+    return products.map(p => ({
+      ...p,
+      stock: (p as any).warehouse_stocks?.find((ws: any) => ws.warehouse_id === warehouseId)?.qty || 0
+    }))
+  }, [products, warehouseId])
+
   const { lines, addLine, updateLine, selectProduct, removeLine, totalAmount, isValid, getSubmitData } = useLineItems({
-    products,
+    products: productsWithStock,
     initialLines: initialData?.items?.map((item: any) => ({
       id: crypto.randomUUID(),
       product_id: item.product_id,
@@ -43,20 +50,6 @@ export function DeliveryNoteForm({ customers, products, warehouses, initialData 
     }))
   })
 
-  const handleUpdateLine = (id: string, updates: any) => {
-    if (updates.qte !== undefined) {
-      const line = lines.find(l => l.id === id)
-      if (line && line.product_id) {
-        const product = products.find(p => p.id === line.product_id)
-        if (product && product.stock !== undefined && updates.qte > product.stock) {
-          toast.warning(`Quantity (${updates.qte}) exceeds current stock (${product.stock}) for ${product.name}`, {
-            duration: 4000,
-          })
-        }
-      }
-    }
-    updateLine(id, updates)
-  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -145,13 +138,14 @@ export function DeliveryNoteForm({ customers, products, warehouses, initialData 
       </Card>
 
       <LineItemsTable
-        products={products}
+        products={productsWithStock}
         lines={lines}
         totalAmount={totalAmount}
         onAddLine={addLine}
-        onUpdateLine={handleUpdateLine}
+        onUpdateLine={updateLine}
         onSelectProduct={selectProduct}
         onRemoveLine={removeLine}
+        isSales={true}
       />
 
       <div className="flex justify-end gap-4">

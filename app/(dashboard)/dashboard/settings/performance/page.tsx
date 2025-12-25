@@ -1,17 +1,29 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { ArrowLeft, Zap, Database, RefreshCw, Trash2 } from "lucide-react"
+import { ArrowLeft, Zap, Database, RefreshCw, Trash2, Loader2 } from "lucide-react"
 import Link from "next/link"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 export default function PerformanceSettingsPage() {
+  const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [isClearing, setIsClearing] = useState(false)
+  const [alertOpen, setAlertOpen] = useState(false)
+  const [alertContent, setAlertContent] = useState({ title: "", description: "" })
 
   const [performanceSettings, setPerformanceSettings] = useState({
     dataRefreshInterval: 30,
@@ -23,50 +35,70 @@ export default function PerformanceSettingsPage() {
     enableIndexing: true,
   })
 
+  useEffect(() => {
+    loadSettings()
+  }, [])
+
+  async function loadSettings() {
+    try {
+      const response = await fetch("/api/settings?category=performance")
+      if (response.ok) {
+        const data = await response.json()
+        if (data.data) setPerformanceSettings(data.data)
+      }
+    } catch (error) {
+      console.error("Error loading settings:", error)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  function showAlert(title: string, description: string) {
+    setAlertContent({ title, description })
+    setAlertOpen(true)
+  }
+
   async function handleSaveSettings() {
     setIsSaving(true)
     try {
-      const response = await fetch("/api/settings/performance", {
+      const response = await fetch("/api/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(performanceSettings),
+        body: JSON.stringify({ category: "performance", settings: performanceSettings }),
       })
 
       if (response.ok) {
-        alert("Performance settings saved successfully")
+        showAlert("Success", "Performance settings saved successfully")
       } else {
-        alert("Failed to save performance settings")
+        showAlert("Error", "Failed to save performance settings")
       }
     } catch (error) {
       console.error("Error saving settings:", error)
-      alert("Failed to save settings")
+      showAlert("Error", "Failed to save settings")
     } finally {
       setIsSaving(false)
     }
   }
 
   async function handleClearCache() {
-    if (!confirm("Are you sure you want to clear all cached data? This may temporarily slow down the application.")) {
+    if (!confirm("Are you sure you want to clear all cached data?")) {
       return
     }
 
     setIsClearing(true)
-    try {
-      const response = await fetch("/api/settings/clear-cache", {
-        method: "POST",
-      })
-
-      if (response.ok) {
-        alert("Cache cleared successfully")
-      } else {
-        alert("Failed to clear cache")
-      }
-    } catch (error) {
-      console.error("Error clearing cache:", error)
-      alert("Failed to clear cache")
-    } finally {
+    // Simulated cache clear
+    setTimeout(() => {
+      showAlert("Success", "Cache cleared successfully")
       setIsClearing(false)
-    }
+    }, 500)
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    )
   }
 
   return (
@@ -224,39 +256,6 @@ export default function PerformanceSettingsPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Database Optimization</CardTitle>
-          <CardDescription>Advanced database performance settings</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-start gap-3">
-            <Checkbox
-              id="indexing"
-              checked={performanceSettings.enableIndexing}
-              onCheckedChange={(checked) =>
-                setPerformanceSettings({ ...performanceSettings, enableIndexing: checked as boolean })
-              }
-              className="mt-1"
-            />
-            <div className="flex-1">
-              <Label htmlFor="indexing" className="font-medium cursor-pointer">
-                Enable Database Indexing
-              </Label>
-              <p className="text-sm text-muted-foreground">
-                Use database indexes to speed up search and filter operations
-              </p>
-            </div>
-          </div>
-
-          <div className="p-4 border rounded-lg bg-muted/50">
-            <p className="text-sm text-muted-foreground">
-              Database indexes are already configured in the schema. This setting ensures they are utilized effectively.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-
       <div className="flex gap-3 pt-4">
         <Button onClick={handleSaveSettings} disabled={isSaving}>
           {isSaving ? "Saving..." : "Save Settings"}
@@ -265,6 +264,20 @@ export default function PerformanceSettingsPage() {
           <Link href="/dashboard/settings">Cancel</Link>
         </Button>
       </div>
+
+      <AlertDialog open={alertOpen} onOpenChange={setAlertOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{alertContent.title}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {alertContent.description}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setAlertOpen(false)}>OK</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

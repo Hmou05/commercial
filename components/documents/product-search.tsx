@@ -20,22 +20,18 @@ import {
 import type { Product } from "@/lib/types"
 
 interface ProductSearchProps {
-    products: (Product & { stock?: number })[]
-    value: string
+    products: Product[]
     onSelect: (productId: string) => void
+    value?: string
     placeholder?: string
+    disabled?: boolean
 }
 
-export function ProductSearch({
-    products,
-    value,
-    onSelect,
-    placeholder = "Select product...",
-}: ProductSearchProps) {
+export function ProductSearch({ products, onSelect, value, placeholder = "Search product...", disabled }: ProductSearchProps) {
     const [open, setOpen] = React.useState(false)
     const [searchQuery, setSearchQuery] = React.useState("")
 
-    const selectedProduct = products.find((product) => product.id === value)
+    const selectedProduct = products.find((p) => p.id === value)
 
     const filteredProducts = React.useMemo(() => {
         if (searchQuery.length <= 2) {
@@ -54,6 +50,7 @@ export function ProductSearch({
                     role="combobox"
                     aria-expanded={open}
                     className="w-full justify-between font-normal"
+                    disabled={disabled}
                 >
                     <div className="flex items-center gap-2 truncate">
                         {selectedProduct ? (

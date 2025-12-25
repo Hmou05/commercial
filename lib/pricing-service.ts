@@ -26,24 +26,17 @@ export async function getProductPrices(productId: string): Promise<TariffPrice[]
     if (result.length === 0) return []
 
     const product = result[0];
-    let margin = 0;
 
-    if (product.pricing === 'percentage') {
-      margin = Number(product.percentage);
-    } else {
-      // Calculated margin for fixed price: ((Sell - Buy) / Buy) * 100
-      if (product.buy_price_ttc > 0) {
-        margin = ((Number(product.price) - Number(product.buy_price_ttc)) / Number(product.buy_price_ttc)) * 100;
-      }
-    }
+    // Margin is now handled by DB trigger 'trg_pricing_consistency' and stored in 'percentage' column
+    const margin = Number(product.percentage);
 
     return [{
       tariffName: "Standard",
       price: product.price,
-      margin: Number(margin.toFixed(2)),
+      margin: margin,
       validFrom: product.validFrom,
       validUntil: null
-    } as any] // Cast as any to bypass strict TariffPrice if I haven't updated the interface yet, effectively adding margin property
+    } as any]
   } catch (error) {
     console.error("Error getting product prices:", error)
     return []
@@ -58,8 +51,10 @@ export async function saveProductPrices(
     const standardPrice = prices.find(p => p.tariffName === "Standard") || prices[0]
     if (!standardPrice) return { success: false, error: "No price provided" }
 
-    // If we have tax_id, we should update both ht/ttc, otherwise we just update price_ttc
-    // Note: In this simplified schema, we'll assume the provided price is TTC
+    // Note: The database trigger 'trg_pricing_consistency' will automatically recalculate:
+    // - percentage (if fixed pricing)
+    // - sell_price (if percentage pricing) -> though here we are setting sell_price explicitly so it acts as fixed for this update
+
     await query(
       `UPDATE products 
        SET sell_price = $1, updated_at = NOW()

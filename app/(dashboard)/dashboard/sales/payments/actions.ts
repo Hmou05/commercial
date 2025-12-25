@@ -2,7 +2,6 @@
 
 import { query, queryOne } from "@/lib/db"
 import { getSession } from "@/lib/auth"
-import { checkAndUpdatePaidStatus } from "@/lib/document-status-manager"
 
 export async function createPayment(formData: FormData) {
   const session = await getSession()
@@ -31,18 +30,9 @@ export async function createPayment(formData: FormData) {
       [invoice_id, method, amount, notes],
     )
 
-    // Update amount_paid on invoice
-    await query(
-      `
-      UPDATE sales_invoices 
-      SET amount_paid = amount_paid + $1, updated_at = NOW() 
-      WHERE id = $2
-    `,
-      [amount, invoice_id],
-    )
-
-    // Update status if needed
-    await checkAndUpdatePaidStatus(invoice_id, "sales")
+    // Note: The database trigger 'trg_customer_payment_status' will automatically:
+    // 1. Update sales_invoices.amount_paid
+    // 2. Update sales_invoices.status (paid/partial/unpaid)
 
     return { success: true }
   } catch (error) {

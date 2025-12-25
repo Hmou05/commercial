@@ -4,18 +4,18 @@ import { query } from "@/lib/db"
 
 export async function GET(req: NextRequest) {
   const session = await getSession()
-  if (!session?.user?.id) {
+  if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
   try {
     const preferences = await query(
       `
-      SELECT * FROM NotificationPreference
+      SELECT * FROM notification_preference
       WHERE user_id = $1
       ORDER BY notification_type
       `,
-      [session.user.id],
+      [session.id],
     )
 
     return NextResponse.json({ data: preferences })
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const session = await getSession()
-  if (!session?.user?.id) {
+  if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
@@ -38,27 +38,22 @@ export async function POST(req: NextRequest) {
     for (const pref of preferences) {
       await query(
         `
-        INSERT INTO NotificationPreference (
+        INSERT INTO notification_preference (
           id, user_id, notification_type, 
-          in_app_enabled, email_enabled, whatsapp_enabled, 
-          desktop_enabled, sound_enabled
+          in_app_enabled, desktop_enabled, sound_enabled
         )
-        VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7)
+        VALUES (gen_random_uuid(), $1, $2, $3, $4, $5)
         ON CONFLICT (user_id, notification_type) 
         DO UPDATE SET
           in_app_enabled = $3,
-          email_enabled = $4,
-          whatsapp_enabled = $5,
-          desktop_enabled = $6,
-          sound_enabled = $7,
+          desktop_enabled = $4,
+          sound_enabled = $5,
           updated_at = NOW()
         `,
         [
-          session.user.id,
+          session.id,
           pref.notification_type,
           pref.in_app_enabled ?? true,
-          pref.email_enabled ?? false,
-          pref.whatsapp_enabled ?? false,
           pref.desktop_enabled ?? false,
           pref.sound_enabled ?? false,
         ],

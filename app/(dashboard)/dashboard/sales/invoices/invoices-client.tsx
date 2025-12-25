@@ -6,12 +6,16 @@ import { DataTable } from "@/components/ui/data-table"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { MoreHorizontal, Plus, Eye, CreditCard } from "lucide-react"
+import { MoreHorizontal, Plus, Eye, CreditCard, Pencil, Trash2 } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { toast } from "sonner"
+import { deleteInvoice } from "./actions"
 import type { SalesInvoice } from "@/lib/types"
 
 interface InvoiceWithDetails extends SalesInvoice {
   customer_name: string
+  payment_count?: number
+  has_dn?: boolean
 }
 
 interface InvoicesClientProps {
@@ -86,30 +90,54 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
       id: "actions",
       cell: ({ row }) => {
         const invoice = row.original
+        const isEditDisabled = Number(invoice.payment_count) > 0
+        const isDeleteDisabled = Number(invoice.payment_count) > 0
+
+        const handleDelete = async () => {
+          if (confirm("Are you sure you want to delete this invoice?")) {
+            const result = await deleteInvoice(invoice.id)
+            if (result.success) {
+              toast.success("Invoice deleted")
+            } else {
+              toast.error(result.error || "Failed to delete invoice")
+            }
+          }
+        }
+
         return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon">
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem asChild>
-                <Link href={`/dashboard/sales/invoices/${invoice.id}`}>
-                  <Eye className="mr-2 h-4 w-4" />
-                  View
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" asChild title="View">
+              <Link href={`/dashboard/sales/invoices/${invoice.id}`}>
+                <Eye className="h-4 w-4" />
+              </Link>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              asChild={!isEditDisabled}
+              disabled={isEditDisabled}
+              title={isEditDisabled ? "Cannot edit invoice with payments" : "Edit"}
+              className="text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+            >
+              {isEditDisabled ? (
+                <Pencil className="h-4 w-4 opacity-50" />
+              ) : (
+                <Link href={`/dashboard/sales/invoices/${invoice.id}?mode=edit`}>
+                  <Pencil className="h-4 w-4" />
                 </Link>
-              </DropdownMenuItem>
-              {invoice.status !== 'paid' && (
-                <DropdownMenuItem asChild>
-                  <Link href={`/dashboard/sales/payments/new?invoice=${invoice.id}`}>
-                    <CreditCard className="mr-2 h-4 w-4" />
-                    Add Payment
-                  </Link>
-                </DropdownMenuItem>
               )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              title={isDeleteDisabled ? "Cannot delete invoice with payments" : "Delete"}
+              className="text-red-500 hover:text-red-700 hover:bg-red-50"
+              onClick={handleDelete}
+              disabled={isDeleteDisabled}
+            >
+              <Trash2 className={`h-4 w-4 ${isDeleteDisabled ? "opacity-50" : ""}`} />
+            </Button>
+          </div>
         )
       },
     },

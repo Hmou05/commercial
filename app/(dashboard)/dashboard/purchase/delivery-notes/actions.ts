@@ -82,6 +82,23 @@ export async function updateSupplierDeliveryNote(id: string, data: {
   }
 
   try {
+    // Check if linked to any paid invoices
+    const invoiceStatus = await query<any>(`
+      SELECT i.status
+      FROM purchase_invoices i
+      JOIN document_relationships dr ON i.id = dr.child_document_id
+      WHERE dr.parent_document_id = $1 AND dr.child_document_type = 'purchase_invoices'
+    `, [id])
+
+    const hasPaidInvoices = invoiceStatus.some((i: any) => i.status === 'paid' || i.status === 'partially_paid')
+
+    if (hasPaidInvoices) {
+      return {
+        success: false,
+        error: "This delivery note cannot be updated because it is linked to a paid or partially paid invoice."
+      }
+    }
+
     let warehouseId = data.warehouse_id
 
     if (!warehouseId) {
@@ -182,9 +199,12 @@ export async function updateSupplierDeliveryNoteStatus(id: string, status: 'pend
     revalidatePath("/dashboard/purchase/delivery-notes")
     revalidatePath(`/dashboard/purchase/delivery-notes/${id}`)
     return { success: true }
-  } catch (error) {
+  } catch (error: any) {
     console.error("Update supplier delivery note status error:", error)
-    return { success: false, error: "Failed to update delivery note status" }
+    const message = error.message?.includes("Cannot revert") || error.message?.includes("Insufficient stock")
+      ? error.message.replace("Database query error: ", "")
+      : "Failed to update delivery note status"
+    return { success: false, error: message }
   }
 }
 export async function createSupplierDeliveryNoteFromPO(orderIds: string | string[], warehouse_id?: string) {

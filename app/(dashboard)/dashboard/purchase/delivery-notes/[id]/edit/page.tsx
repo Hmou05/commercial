@@ -34,20 +34,29 @@ async function getSuppliers() {
 
 async function getProducts() {
     return query(`
-    SELECT p.id, p.name, p.buy_price_ttc as price, t.rate as tax_rate
+    SELECT p.*, t.rate as tax_rate,
+           COALESCE((
+               SELECT json_agg(json_build_object('warehouse_id', warehouse_id, 'qty', qty))
+               FROM stock WHERE product_id = p.id
+           ), '[]') as warehouse_stocks
     FROM products p
     JOIN tax t ON p.tax_id = t.id
     ORDER BY p.name
   `)
 }
 
+async function getWarehouses() {
+    return query("SELECT id, name FROM warehouses ORDER BY name")
+}
+
 export default async function EditSupplierDeliveryNotePage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params
 
-    const [deliveryNote, suppliers, products] = await Promise.all([
+    const [deliveryNote, suppliers, products, warehouses] = await Promise.all([
         getDeliveryNote(id),
         getSuppliers() as Promise<any[]>,
         getProducts() as Promise<any[]>,
+        getWarehouses() as Promise<any[]>,
     ])
 
     if (!deliveryNote) {
@@ -57,8 +66,10 @@ export default async function EditSupplierDeliveryNotePage({ params }: { params:
     return (
         <div className="space-y-6">
             <SupplierDeliveryNoteForm
+                key={deliveryNote.id}
                 suppliers={suppliers}
                 products={products}
+                warehouses={warehouses}
                 initialData={deliveryNote}
             />
         </div>

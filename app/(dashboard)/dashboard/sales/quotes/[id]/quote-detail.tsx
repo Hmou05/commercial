@@ -9,7 +9,6 @@ import { ArrowLeft, Printer } from "lucide-react"
 import { toast } from "sonner"
 import type { Quote, QuoteItem } from "@/lib/types"
 import { updateQuoteStatus } from "../actions"
-import { createDeliveryNoteFromQuote } from "../../delivery-notes/actions"
 import { FileBox } from "lucide-react"
 
 interface QuoteWithDetails extends Quote {

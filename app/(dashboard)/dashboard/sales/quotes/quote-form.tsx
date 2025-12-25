@@ -119,6 +119,7 @@ export function QuoteForm({ customers, products }: QuoteFormProps) {
           onUpdateLine={updateLine}
           onSelectProduct={selectProduct}
           onRemoveLine={removeLine}
+          isSales={true}
         />
 
         <Card>

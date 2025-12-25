@@ -21,6 +21,8 @@ export interface LineItemsTableProps {
   taxRate?: number
   emptyMessage?: string
   currency?: string
+  disabled?: boolean
+  isSales?: boolean
 }
 
 export function LineItemsTable({
@@ -34,6 +36,8 @@ export function LineItemsTable({
   taxRate = 0,
   emptyMessage = "No items added",
   currency = "MAD",
+  disabled = false,
+  isSales = false,
 }: LineItemsTableProps) {
   const columnCount = 8
 
@@ -41,7 +45,7 @@ export function LineItemsTable({
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle>Line Items</CardTitle>
-        <Button type="button" variant="outline" size="sm" onClick={onAddLine}>
+        <Button type="button" variant="outline" size="sm" onClick={onAddLine} disabled={disabled}>
           <Plus className="mr-2 h-4 w-4" />
           Add Line
         </Button>
@@ -51,7 +55,7 @@ export function LineItemsTable({
           <TableHeader>
             <TableRow>
               <TableHead className="w-[50px]">#</TableHead>
-              <TableHead className="w-[250px]">Product</TableHead>
+              <TableHead className="w-[300px]">Product</TableHead>
               <TableHead className="w-[80px]">Qty</TableHead>
               <TableHead className="w-[100px]">Price HT</TableHead>
               <TableHead className="w-[100px]">Price TTC</TableHead>
@@ -72,11 +76,14 @@ export function LineItemsTable({
                 <TableRow key={line.id}>
                   <TableCell className="font-medium text-muted-foreground">{index + 1}</TableCell>
                   <TableCell>
-                    <ProductSearch
-                      products={products}
-                      value={line.product_id}
-                      onSelect={(v) => onSelectProduct(line.id, v)}
-                    />
+                    <div className="max-w-[300px]">
+                      <ProductSearch
+                        products={products}
+                        value={line.product_id}
+                        onSelect={(v) => onSelectProduct(line.id, v)}
+                        disabled={disabled}
+                      />
+                    </div>
                     {line.product_id && products.find(p => p.id === line.product_id)?.stock !== undefined && (
                       <div className="mt-1 text-[10px] text-muted-foreground">
                         Current Stock: {products.find(p => p.id === line.product_id)?.stock}
@@ -86,10 +93,16 @@ export function LineItemsTable({
                   <TableCell>
                     <Input
                       type="number"
-                      min="1"
+                      min="0"
+                      max={isSales && line.product_id ? (products.find(p => p.id === line.product_id)?.stock || 0) : undefined}
                       value={line.qte}
-                      onChange={(e) => onUpdateLine(line.id, { qte: Number.parseInt(e.target.value) || 1 })}
+                      onChange={(e) => {
+                        const val = Number.parseInt(e.target.value) || 0
+                        const max = isSales && line.product_id ? (products.find(p => p.id === line.product_id)?.stock || 0) : Infinity
+                        onUpdateLine(line.id, { qte: Math.min(Math.max(0, val), max) })
+                      }}
                       className="w-full"
+                      disabled={disabled}
                     />
                   </TableCell>
                   <TableCell>
@@ -100,11 +113,13 @@ export function LineItemsTable({
                       value={line.price}
                       onChange={(e) => onUpdateLine(line.id, { price: Number.parseFloat(e.target.value) || 0 })}
                       className="w-full"
+                      disabled={disabled}
                     />
                   </TableCell>
                   <TableCell>
                     <Input
                       type="number"
+                      min="0"
                       step="0.01"
                       value={(line.price * (1 + (line.tax_rate || 0) / 100)).toFixed(2)}
                       onChange={(e) => {
@@ -113,6 +128,7 @@ export function LineItemsTable({
                         onUpdateLine(line.id, { price: ht })
                       }}
                       className="w-full"
+                      disabled={disabled}
                     />
                   </TableCell>
                   <TableCell className="font-mono font-medium text-right">{line.total_amount.toFixed(2)}</TableCell>
@@ -120,7 +136,7 @@ export function LineItemsTable({
                     <Badge variant="outline">{line.tax_rate || 0}%</Badge>
                   </TableCell>
                   <TableCell>
-                    <Button type="button" variant="ghost" size="icon" onClick={() => onRemoveLine(line.id)}>
+                    <Button type="button" variant="ghost" size="icon" onClick={() => onRemoveLine(line.id)} disabled={disabled}>
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                   </TableCell>

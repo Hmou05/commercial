@@ -34,11 +34,13 @@ async function getCustomers() {
 
 async function getProducts() {
     return query(`
-    SELECT p.*, t.rate as tax_rate, COALESCE(SUM(s.qty), 0) as stock
+    SELECT p.*, t.rate as tax_rate, 
+           COALESCE((
+               SELECT json_agg(json_build_object('warehouse_id', warehouse_id, 'qty', qty))
+               FROM stock WHERE product_id = p.id
+           ), '[]') as warehouse_stocks
     FROM products p
     JOIN tax t ON p.tax_id = t.id
-    LEFT JOIN stock s ON p.id = s.product_id
-    GROUP BY p.id, t.rate
     ORDER BY p.name
   `)
 }

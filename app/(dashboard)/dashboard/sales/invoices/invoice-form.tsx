@@ -1,7 +1,6 @@
 "use client"
 
-import type React from "react"
-import { useState } from "react"
+import React, { useState, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -9,23 +8,39 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "sonner"
 import type { Customer, Product } from "@/lib/types"
-import { createInvoice } from "./actions"
+import { createInvoice, createInvoiceFromDeliveryNote } from "./actions"
 import { useLineItems } from "@/hooks/use-line-items"
 import { LineItemsTable } from "@/components/documents/line-items-table"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Checkbox } from "@/components/ui/checkbox"
+import { formatCurrency } from "@/lib/utils"
 
 interface InvoiceFormProps {
   customers: Customer[]
   products: (Product & { tax_rate: number })[]
+  validatedDeliveryNotes?: any[]
   initialData?: any
+  warehouses: any[]
 }
 
-export function InvoiceForm({ customers, products, initialData }: InvoiceFormProps) {
+export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], initialData, warehouses }: InvoiceFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [customerId, setCustomerId] = useState(initialData?.customer_id || "")
+  const [warehouseId, setWarehouseId] = useState(initialData?.warehouse_id || "")
+  const [mode, setMode] = useState<"manual" | "from_dn">(initialData?.sourceDeliveryNoteIds?.length ? "from_dn" : "manual")
+  const [selectedDNs, setSelectedDNs] = useState<string[]>(initialData?.sourceDeliveryNoteIds || [])
 
-  const { lines, addLine, updateLine, selectProduct, removeLine, totalAmount, isValid, getSubmitData } = useLineItems({
-    products,
+  // Calculate products with stock for the selected warehouse
+  const productsWithStock = useMemo(() => {
+    return products.map(p => ({
+      ...p,
+      stock: (p as any).warehouse_stocks?.find((ws: any) => ws.warehouse_id === warehouseId)?.qty || 0
+    }))
+  }, [products, warehouseId])
+
+  const { lines, addLine, updateLine, selectProduct, removeLine, totalAmount, totals, isValid, getSubmitData } = useLineItems({
+    products: productsWithStock,
     initialLines: initialData?.items?.map((item: any) => ({
       id: crypto.randomUUID(),
       product_id: item.product_id,
@@ -35,26 +50,18 @@ export function InvoiceForm({ customers, products, initialData }: InvoiceFormPro
       total_amount: item.total || 0,
       order_no: item.order_no || 0,
       tax_rate: products.find(p => p.id === item.product_id)?.tax_rate || 20,
-      // Calculate net and tax using product tax rate
       net_amount: (item.total || 0) / (1 + (products.find(p => p.id === item.product_id)?.tax_rate || 20) / 100),
       tax_amount: (item.total || 0) - ((item.total || 0) / (1 + (products.find(p => p.id === item.product_id)?.tax_rate || 20) / 100)),
     }))
   })
 
-  const handleUpdateLine = (id: string, updates: any) => {
-    if (updates.qte !== undefined) {
-      const line = lines.find(l => l.id === id)
-      if (line && line.product_id) {
-        const product = products.find(p => p.id === line.product_id)
-        if (product && product.stock !== undefined && updates.qte > product.stock) {
-          toast.warning(`Quantity (${updates.qte}) exceeds current stock (${product.stock}) for ${product.name}`, {
-            duration: 4000,
-          })
-        }
-      }
-    }
-    updateLine(id, updates)
-  }
+  const totalHt = totals.totalHt
+
+  const availableDNs = validatedDeliveryNotes.filter(dn => dn.customer_id === customerId)
+
+  const selectedDNsTotal = availableDNs
+    .filter(dn => selectedDNs.includes(dn.id))
+    .reduce((sum, dn) => sum + Number(dn.total_ttc), 0)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -64,18 +71,35 @@ export function InvoiceForm({ customers, products, initialData }: InvoiceFormPro
       return
     }
 
-    if (!isValid) {
-      toast.error("Please add valid products")
-      return
-    }
-
     setLoading(true)
+    let result
 
-    const result = await createInvoice({
-      customer_id: customerId,
-      lines: getSubmitData(),
-      sourceDeliveryNoteIds: initialData?.sourceDeliveryNoteIds,
-    })
+    if (mode === "manual") {
+      if (!isValid) {
+        toast.error("Please add valid products")
+        setLoading(false)
+        return
+      }
+
+      result = await createInvoice({
+        customer_id: customerId,
+        warehouse_id: warehouseId,
+        lines: getSubmitData().map(line => ({
+          product_id: line.product_id,
+          qty: line.qte,
+          price: line.price,
+          total: line.total_amount,
+          order_no: line.order_no,
+        })),
+      })
+    } else {
+      if (selectedDNs.length === 0) {
+        toast.error("Please select at least one delivery note")
+        setLoading(false)
+        return
+      }
+      result = await createInvoiceFromDeliveryNote(selectedDNs, [], warehouseId)
+    }
 
     if (result.success) {
       toast.success("Invoice created successfully")
@@ -94,33 +118,135 @@ export function InvoiceForm({ customers, products, initialData }: InvoiceFormPro
           <CardTitle>Invoice Details</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="max-w-sm space-y-2">
-            <Label>Customer</Label>
-            <Select value={customerId} onValueChange={setCustomerId} required>
-              <SelectTrigger>
-                <SelectValue placeholder="Select customer" />
-              </SelectTrigger>
-              <SelectContent>
-                {customers.map((customer) => (
-                  <SelectItem key={customer.id} value={customer.id}>
-                    {customer.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Customer</Label>
+              <Select value={customerId} onValueChange={(val) => {
+                setCustomerId(val)
+                setSelectedDNs([])
+              }} required disabled={mode === "from_dn" && selectedDNs.length > 0}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select customer" />
+                </SelectTrigger>
+                <SelectContent>
+                  {customers.map((customer) => (
+                    <SelectItem key={customer.id} value={customer.id}>
+                      {customer.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Warehouse (Required for direct stock update)</Label>
+              <Select value={warehouseId} onValueChange={setWarehouseId} required={mode === "manual"}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select warehouse" />
+                </SelectTrigger>
+                <SelectContent>
+                  {warehouses.map((w) => (
+                    <SelectItem key={w.id} value={w.id}>
+                      {w.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </CardContent>
       </Card>
 
-      <LineItemsTable
-        products={products}
-        lines={lines}
-        totalAmount={totalAmount}
-        onAddLine={addLine}
-        onUpdateLine={handleUpdateLine}
-        onSelectProduct={selectProduct}
-        onRemoveLine={removeLine}
-      />
+      <Tabs value={mode} onValueChange={(v) => setMode(v as any)} className="space-y-6">
+        <TabsList>
+          <TabsTrigger value="manual">Manual Entry</TabsTrigger>
+          <TabsTrigger value="from_dn">From Delivery Notes</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="manual" className="space-y-6">
+          <LineItemsTable
+            products={productsWithStock}
+            lines={lines}
+            totalAmount={totalAmount}
+            onAddLine={addLine}
+            onUpdateLine={updateLine}
+            onSelectProduct={selectProduct}
+            onRemoveLine={removeLine}
+            isSales={true}
+          />
+
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex flex-col items-end gap-2">
+                <div className="flex justify-between w-64 text-sm">
+                  <span className="text-muted-foreground">Total HT:</span>
+                  <span>{totalHt.toLocaleString("en-US", { style: "currency", currency: "MAD" })}</span>
+                </div>
+                <div className="flex justify-between w-64 text-lg font-bold border-t pt-2">
+                  <span>Total TTC:</span>
+                  <span>{totalAmount.toLocaleString("en-US", { style: "currency", currency: "MAD" })}</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="from_dn">
+          <Card>
+            <CardHeader>
+              <CardTitle>Select Delivery Notes</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {!customerId ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  Please select a customer to see available delivery notes
+                </div>
+              ) : availableDNs.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  No validated delivery notes found for this customer
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div className="border rounded-md divide-y max-h-60 overflow-y-auto">
+                    {availableDNs.map((dn) => (
+                      <div key={dn.id} className="flex items-center p-4 hover:bg-muted/50 transition-colors">
+                        <Checkbox
+                          checked={selectedDNs.includes(dn.id)}
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              setSelectedDNs([...selectedDNs, dn.id])
+                              if (selectedDNs.length === 0 && !warehouseId && dn.warehouse_id) {
+                                setWarehouseId(dn.warehouse_id)
+                              }
+                            } else {
+                              setSelectedDNs(selectedDNs.filter(id => id !== dn.id))
+                            }
+                          }}
+                        />
+                        <div className="ml-4 flex-1 grid grid-cols-3 gap-4">
+                          <div>
+                            <p className="font-medium">DN #{dn.delivery_note_number}</p>
+                            <p className="text-sm text-muted-foreground">{new Date(dn.date).toLocaleDateString()}</p>
+                          </div>
+                          <div className="text-right col-span-2">
+                            <p className="font-medium">{formatCurrency(dn.total_ttc)}</p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex justify-end pt-2">
+                    <div className="flex justify-between w-64 text-lg font-bold border-t pt-2">
+                      <span>Selection Total:</span>
+                      <span>{formatCurrency(selectedDNsTotal)}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
       <div className="flex justify-end gap-4">
         <Button type="button" variant="outline" onClick={() => router.back()}>

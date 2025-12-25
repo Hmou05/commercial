@@ -45,7 +45,7 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
     }
 
     const amountValue = Number.parseFloat(amount)
-    if (amountValue <= 0 || amountValue > balance) {
+    if (amountValue <= 0 || Math.round(amountValue * 100) > Math.round(balance * 100)) {
       toast.error("Invalid payment amount")
       return
     }
@@ -123,12 +123,11 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
               type="number"
               step="0.01"
               min="0.01"
-              max={balance}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               required
             />
-            {amount && (Number.parseFloat(amount) > balance || Number.parseFloat(amount) <= 0) && (
+            {amount && (Number(Number.parseFloat(amount).toFixed(2)) > Number(balance.toFixed(2)) || Number.parseFloat(amount) <= 0) && (
               <p className="text-sm text-destructive">Amount must be between 0.01 and {balance.toFixed(2)}</p>
             )}
           </div>
