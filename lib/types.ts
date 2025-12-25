@@ -276,6 +276,14 @@ export interface PurchaseInvoiceItem extends BaseDocumentItem {
   invoice_id: string
 }
 
+export interface InvoiceLineItem {
+  product_id: string
+  qty: number
+  price: number
+  tax_rate?: number
+  order_no?: number
+}
+
 export interface PurchaseReturnItem extends BaseDocumentItem {
   return_id: string
 }

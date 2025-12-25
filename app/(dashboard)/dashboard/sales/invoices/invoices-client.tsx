@@ -122,7 +122,7 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
               {isEditDisabled ? (
                 <Pencil className="h-4 w-4 opacity-50" />
               ) : (
-                <Link href={`/dashboard/sales/invoices/${invoice.id}?mode=edit`}>
+                <Link href={`/dashboard/sales/invoices/${invoice.id}/edit`}>
                   <Pencil className="h-4 w-4" />
                 </Link>
               )}

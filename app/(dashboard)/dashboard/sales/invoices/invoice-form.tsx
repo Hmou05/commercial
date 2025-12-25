@@ -90,6 +90,7 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
           price: line.price,
           total: line.total_amount,
           order_no: line.order_no,
+          tax_rate: line.tax_rate,
         })),
       })
     } else {
