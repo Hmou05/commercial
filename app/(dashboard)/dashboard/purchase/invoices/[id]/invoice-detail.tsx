@@ -58,10 +58,10 @@ export function SupplierInvoiceDetail({ invoice }: InvoiceDetailProps) {
             <FileText className="h-4 w-4 mr-2" />
             Export PDF
           </Button>
-          <Button variant="outline" size="sm" onClick={() => window.print()}>
+          {/* <Button variant="outline" size="sm" onClick={() => window.print()}>
             <Printer className="h-4 w-4 mr-2" />
             Print
-          </Button>
+          </Button> */}
         </div>
       </div>
 
@@ -167,7 +167,8 @@ export function SupplierInvoiceDetail({ invoice }: InvoiceDetailProps) {
       )}
 
       {/* A4 Print Template */}
-      <DocumentPrintTemplate
+      {/* A4 Print Template is disabled for Purchase Invoices */}
+      {/* <DocumentPrintTemplate
         type="INVOICE"
         number={invoice.invoice_number}
         date={invoice.created_at}
@@ -180,7 +181,7 @@ export function SupplierInvoiceDetail({ invoice }: InvoiceDetailProps) {
         totalTtc={invoice.total_ttc}
         notes={invoice.notes}
         status={invoice.status}
-      />
+      /> */}
     </div>
   )
 }

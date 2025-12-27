@@ -7,19 +7,49 @@ import { Badge } from "@/components/ui/badge"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ArrowLeft, Download, Printer, MoreVertical } from "lucide-react"
 import { formatCurrency } from "@/lib/utils"
-import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
+import { InvoicePrintTemplate } from "@/components/documents/invoice-print-template"
 import { mergeDocumentItems } from "@/lib/document-utils"
-import { useEffect } from "react"
+import { useEffect, useState, useMemo } from "react"
 
 export function InvoiceDetail({ invoice }: any) {
+  const [companyInfo, setCompanyInfo] = useState<any>(null)
   const balance = invoice.total_ttc - invoice.amount_paid
   const isPaid = invoice.status === 'paid'
 
-  const { mergedItems, conflicts } = mergeDocumentItems(invoice.items)
+  const { mergedItems, conflicts } = useMemo(() => mergeDocumentItems(invoice.items), [invoice.items])
+
+  useEffect(() => {
+    async function loadSettings() {
+      try {
+        const response = await fetch("/api/settings?category=company")
+        if (response.ok) {
+          const data = await response.json()
+          if (data.data) {
+            setCompanyInfo({
+              name: data.data.companyName,
+              sub_title: data.data.sub_title,
+              address: data.data.address,
+              phone: data.data.phone,
+              ice: data.data.taxId,
+              rc: data.data.rc,
+              patente: data.data.patente,
+              tax_id: data.data.taxId,
+              rib: data.data.rib,
+              bank: data.data.bank,
+              logo_url: data.data.logo_url,
+            })
+          }
+        }
+      } catch (error) {
+        console.error("Error loading company settings:", error)
+      }
+    }
+    loadSettings()
+  }, [])
 
   useEffect(() => {
     if (conflicts.length > 0) {
-      const conflictMsg = conflicts.map(c =>
+      const conflictMsg = conflicts.map((c: any) =>
         `- ${c.productName} est présent avec des prix différents (${c.price1} vs ${c.price2})`
       ).join('\n')
       alert(`Attention : Certains produits en doublon ont des prix différents et n'ont pas pu être fusionnés :\n\n${conflictMsg}`)
@@ -183,21 +213,23 @@ export function InvoiceDetail({ invoice }: any) {
         </Card>
       )}
 
-      {/* A4 Print Template */}
-      <DocumentPrintTemplate
-        type="INVOICE"
-        number={invoice.invoice_number}
-        date={invoice.created_at}
-        dueDate={invoice.due_date}
-        partnerName={invoice.customer_name}
-        partnerAddress={invoice.customer_address}
-        partnerPhone={invoice.customer_phone}
-        partnerEmail={invoice.customer_email}
+      <InvoicePrintTemplate
+        company={companyInfo}
+        client={{
+          name: invoice.customer_name,
+          address: invoice.customer_address,
+          phone: invoice.customer_phone,
+          ice: invoice.customer_ice,
+        }}
+        meta={{
+          number: invoice.invoice_number.toString().padStart(5, '0') + '/2025',
+          date: new Date(invoice.date || invoice.created_at).toLocaleDateString('fr-FR'),
+          time: new Date(invoice.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+        }}
         items={mergedItems}
-        totalHt={invoice.total_ht || (invoice.total_ttc / 1.2)} // Fallback if total_ht missing
+        totalHt={invoice.total_ht}
+        totalTva={invoice.total_tva}
         totalTtc={invoice.total_ttc}
-        notes={invoice.notes}
-        status={invoice.status}
       />
     </>
   )

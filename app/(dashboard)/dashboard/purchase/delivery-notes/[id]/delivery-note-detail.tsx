@@ -111,10 +111,10 @@ export function SupplierDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
               </Link>
             </Button>
           )}
-          <Button variant="outline" size="sm" onClick={() => window.print()}>
+          {/* <Button variant="outline" size="sm" onClick={() => window.print()}>
             <Printer className="h-4 w-4 mr-2" />
             Print
-          </Button>
+          </Button> */}
         </div>
       </div>
 
@@ -241,7 +241,8 @@ export function SupplierDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
       )}
 
       {/* A4 Print Template */}
-      <DocumentPrintTemplate
+      {/* A4 Print Template is disabled for Purchase Delivery Notes */}
+      {/* <DocumentPrintTemplate
         type="DELIVERY NOTE"
         number={deliveryNote.delivery_note_number}
         date={deliveryNote.created_at}
@@ -254,7 +255,7 @@ export function SupplierDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
         totalTtc={deliveryNote.total_ttc}
         notes={deliveryNote.notes}
         status={deliveryNote.status}
-      />
+      /> */}
     </div>
   )
 }

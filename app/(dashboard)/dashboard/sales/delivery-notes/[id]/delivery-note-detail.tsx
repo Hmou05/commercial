@@ -3,7 +3,9 @@
 import { ArrowLeft, FileText, Package, Pencil, Trash2, Receipt, CheckCircle, Clock, Printer } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
+import { mergeDocumentItems } from "@/lib/document-utils"
+import { useEffect, useState, useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -12,9 +14,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { formatDateTime } from "@/lib/date-utils"
 import { deleteDeliveryNote, updateDeliveryNoteStatus } from "../actions"
 import { toast } from "sonner"
-import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
-import { mergeDocumentItems } from "@/lib/document-utils"
-import { useEffect } from "react"
 
 interface DeliveryNoteDetailProps {
   deliveryNote: any
@@ -22,7 +21,36 @@ interface DeliveryNoteDetailProps {
 
 export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailProps) {
   const router = useRouter()
+  const [companyInfo, setCompanyInfo] = useState<any>(null)
   const [statusLoading, setStatusLoading] = useState(false)
+
+  const initialItems = deliveryNote.items || deliveryNote.products || []
+  const { mergedItems, conflicts } = useMemo(() => mergeDocumentItems(initialItems), [initialItems])
+
+  useEffect(() => {
+    async function loadSettings() {
+      try {
+        const response = await fetch("/api/settings?category=company")
+        if (response.ok) {
+          const data = await response.json()
+          if (data.data) {
+            setCompanyInfo({
+              name: data.data.companyName,
+              sub_title: data.data.sub_title,
+              address: data.data.address,
+              phone: data.data.phone,
+              ice: data.data.taxId,
+              rc: data.data.rc,
+              logo_url: data.data.logo_url,
+            })
+          }
+        }
+      } catch (error) {
+        console.error("Error loading company settings:", error)
+      }
+    }
+    loadSettings()
+  }, [])
 
   const handleDelete = async () => {
     if (!window.confirm("Are you sure you want to delete this delivery note?")) return
@@ -60,9 +88,6 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
         return "secondary"
     }
   }
-
-  const initialItems = deliveryNote.items || deliveryNote.products || []
-  const { mergedItems, conflicts } = mergeDocumentItems(initialItems)
 
   useEffect(() => {
     if (conflicts.length > 0) {
@@ -175,7 +200,7 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
           <CardContent className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Total Amount:</span>
-              <span className="font-bold text-lg">{Number(deliveryNote.total_ttc || 0).toFixed(2)} MAD</span>
+              <span className="font-bold text-lg">{(deliveryNote.total_ttc || 0).toLocaleString("en-US", { style: "currency", currency: "MAD" })}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Items:</span>
@@ -240,7 +265,6 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
         </Card>
       )}
 
-      {/* A4 Print Template */}
       <DocumentPrintTemplate
         type="DELIVERY NOTE"
         number={deliveryNote.delivery_note_number}
@@ -254,6 +278,7 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
         totalTtc={deliveryNote.total_ttc}
         notes={deliveryNote.notes}
         status={deliveryNote.status}
+        company={companyInfo}
       />
     </div>
   )

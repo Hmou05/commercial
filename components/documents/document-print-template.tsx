@@ -2,32 +2,36 @@
 
 import { formatCurrency } from "@/lib/utils"
 import { amountToWordsFr } from "@/lib/number-to-words-fr"
+import { PremiumHeader } from "./premium-header"
 
 interface PrintItem {
-    id: string
-    product_name: string
-    qty: number
-    price: number
-    total: number
+    id: string;
+    product_name: string;
+    qty: number;
+    price: number; // P.U. HT
+    total: number; // Total HT
+    ref?: string;
+    tax_rate?: number;
 }
 
 interface DocumentPrintTemplateProps {
     type: "INVOICE" | "DELIVERY NOTE" | "PURCHASE ORDER" | "QUOTE" | "RETURN"
-    number: string
-    date: string
-    dueDate?: string
-    partnerName: string
-    partnerAddress?: string | null
-    partnerPhone?: string | null
-    partnerEmail?: string | null
-    partnerIce?: string | null
-    items: PrintItem[]
-    totalHt: number
-    totalTtc: number
-    taxRate?: number
-    taxName?: string
-    notes?: string | null
-    status?: string
+    number: string;
+    date: string;
+    dueDate?: string;
+    partnerName: string;
+    partnerAddress?: string | null;
+    partnerPhone?: string | null;
+    partnerEmail?: string | null;
+    partnerIce?: string | null;
+    items: PrintItem[];
+    totalHt: number;
+    totalTtc: number;
+    taxRate?: number;
+    taxName?: string;
+    notes?: string | null;
+    status?: string;
+    company?: any;
 }
 
 const typeMap: Record<string, string> = {
@@ -55,61 +59,40 @@ export function DocumentPrintTemplate({
     taxName,
     notes,
     status,
+    company,
 }: DocumentPrintTemplateProps) {
     const taxAmount = totalTtc - totalHt
     const frenchType = typeMap[type] || type
 
     return (
-        <div className="print-only hidden print:flex flex-col font-sans p-10 text-black bg-white min-h-[280mm]">
-            {/* Header */}
-            <div className="flex justify-between items-start border-b-2 border-black pb-6 mb-8">
-                <div>
-                    <h1 className="text-4xl font-bold tracking-tight uppercase">{frenchType}</h1>
-                    <p className="text-xl font-medium mt-1">N° {number}</p>
-                </div>
-                <div className="text-right">
-                    <p className="font-bold text-xl">Gestion Commerciale</p>
-                    <p className="text-sm">123 Rue de l'Entreprise</p>
-                    <p className="text-sm">Casablanca, Maroc</p>
-                    <p className="text-sm">Tél: +212 5XX-XXXXXX</p>
-                </div>
-            </div>
+        <div className="print-only hidden print:flex flex-col bg-white font-sans text-black min-h-[297mm]" style={{ width: '210mm', padding: '10mm 15mm' }}>
+            {/* --- HEADER --- */}
+            <PremiumHeader
+                company={company}
+                client={{
+                    name: partnerName,
+                    address: partnerAddress || undefined,
+                    phone: partnerPhone || undefined,
+                    ice: partnerIce || undefined,
+                }}
+                partnerType={type.startsWith("PURCHASE") ? "Fournisseur" : "Client"}
+            />
 
-            {/* Bill To & Info */}
-            <div className="grid grid-cols-2 gap-8 mb-8">
-                <div>
-                    <h2 className="text-sm font-bold uppercase tracking-wider text-gray-600 mb-2">
-                        {type.startsWith("PURCHASE") ? "Fournisseur" : "Client"}
-                    </h2>
-                    <div className="space-y-1">
-                        <p className="font-bold text-lg">{partnerName}</p>
-                        {partnerAddress && <p className="text-sm whitespace-pre-wrap">{partnerAddress}</p>}
-                        {partnerPhone && <p className="text-sm">Tél: {partnerPhone}</p>}
-                        {partnerEmail && <p className="text-sm">E-mail: {partnerEmail}</p>}
-                        {partnerIce && <p className="text-sm">ICE: {partnerIce}</p>}
+            {/* --- META BAR --- */}
+            <div className="border-[1.5px] border-[#008A45] p-2.5 mb-5 flex justify-between items-center bg-[#F4FAF6]/50 rounded-sm">
+                <div className="flex gap-10">
+                    <div className="flex items-baseline gap-2">
+                        <span className="font-extrabold text-[#006837] text-[13px] tracking-tight uppercase">{frenchType} N°:</span>
+                        <span className="font-black text-[17px] tracking-tight">{number}</span>
+                    </div>
+                    <div className="flex items-baseline gap-2">
+                        <span className="font-extrabold text-[#006837] text-[13px] tracking-tight uppercase">DATE:</span>
+                        <span className="font-bold text-[17px]">{new Date(date).toLocaleDateString("fr-FR")}</span>
+                        <span className="text-[11px] text-gray-400 font-medium">({new Date().toLocaleTimeString("fr-FR", { hour: '2-digit', minute: '2-digit' })})</span>
                     </div>
                 </div>
-                <div className="flex justify-end">
-                    <table className="text-sm">
-                        <tbody>
-                            <tr>
-                                <td className="font-bold pr-4 py-1 text-gray-600 uppercase text-right">Date:</td>
-                                <td className="py-1">{new Date(date).toLocaleDateString("fr-FR")}</td>
-                            </tr>
-                            {dueDate && (
-                                <tr>
-                                    <td className="font-bold pr-4 py-1 text-gray-600 uppercase text-right">Échéance:</td>
-                                    <td className="py-1">{new Date(dueDate).toLocaleDateString("fr-FR")}</td>
-                                </tr>
-                            )}
-                            {status && (
-                                <tr>
-                                    <td className="font-bold pr-4 py-1 text-gray-600 uppercase text-right">Statut:</td>
-                                    <td className="py-1 uppercase font-bold">{status === 'paid' ? 'Payé' : status === 'unpaid' ? 'Impayé' : status}</td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
+                <div className="bg-[#008A45] text-white px-4 py-1.5 rounded-md font-black text-[14px] tracking-tight shadow-sm">
+                    Page 1/1
                 </div>
             </div>
 
@@ -117,32 +100,36 @@ export function DocumentPrintTemplate({
             <div className="mb-8 flex-1">
                 <table className="w-full text-left border-collapse">
                     <thead>
-                        <tr className="border-b-2 border-black">
-                            <th className="py-3 font-bold uppercase text-sm w-12 text-center">N°</th>
-                            <th className="py-3 font-bold uppercase text-sm">Description</th>
-                            <th className="py-3 font-bold uppercase text-sm text-right w-24">Prix HT</th>
-                            <th className="py-3 font-bold uppercase text-sm text-right w-20">Qté</th>
-                            {taxRate !== undefined && (
-                                <th className="py-3 font-bold uppercase text-sm text-right w-20">TVA</th>
-                            )}
-                            <th className="py-3 font-bold uppercase text-sm text-right w-32">Total HT</th>
+                        <tr className="bg-[#008A45] text-white">
+                            <th className="border border-[#006837] py-2 px-2 font-black uppercase text-[11px] w-[12%] text-left">Réf</th>
+                            <th className="border border-[#006837] py-2 px-2 font-black uppercase text-[11px] w-[35%] text-left">Libellé</th>
+                            <th className="border border-[#006837] py-2 px-2 font-black uppercase text-[11px] w-[10%] text-center">Qté</th>
+                            <th className="border border-[#006837] py-2 px-2 font-black uppercase text-[11px] w-[12%] text-right">P.U. HT</th>
+                            <th className="border border-[#006837] py-2 px-2 font-black uppercase text-[11px] w-[12%] text-right">P.U. TTC</th>
+                            <th className="border border-[#006837] py-2 px-2 font-black uppercase text-[11px] w-[12%] text-right">PT TTC</th>
+                            <th className="border border-[#006837] py-2 px-2 font-black uppercase text-[11px] w-[7%] text-center">TVA</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
-                        {items.map((item, index) => (
-                            <tr key={item.id} className="align-top">
-                                <td className="py-4 text-sm text-center">{index + 1}</td>
-                                <td className="py-4 font-medium">{item.product_name}</td>
-                                <td className="py-4 text-right tabular-nums">{formatCurrency(item.price).replace("MAD", "").trim()}</td>
-                                <td className="py-4 text-right tabular-nums">{item.qty}</td>
-                                {taxRate !== undefined && (
-                                    <td className="py-4 text-right tabular-nums">{taxRate}%</td>
-                                )}
-                                <td className="py-4 text-right font-bold tabular-nums">
-                                    {formatCurrency(item.total).replace("MAD", "").trim()}
-                                </td>
-                            </tr>
-                        ))}
+                        {items.map((item, index) => {
+                            const rate = item.tax_rate || 20;
+                            const priceTtc = item.price * (1 + rate / 100);
+                            const totalTtcItem = item.qty * priceTtc;
+
+                            return (
+                                <tr key={item.id} className="align-middle border-b border-[#008A45]/10 hover:bg-[#F4FAF6]/20">
+                                    <td className="border-x border-[#008A45]/20 py-2.5 px-2 text-[11px] font-medium text-gray-500">{item.ref || item.id.substring(0, 8)}</td>
+                                    <td className="border-x border-[#008A45]/20 py-2.5 px-2 text-[12px] font-bold text-gray-900">{item.product_name}</td>
+                                    <td className="border-x border-[#008A45]/20 py-2.5 px-2 text-[13px] text-center font-bold tabular-nums">{item.qty}</td>
+                                    <td className="border-x border-[#008A45]/20 py-2.5 px-2 text-[12px] text-right tabular-nums">{formatCurrency(item.price).replace("MAD", "").trim()}</td>
+                                    <td className="border-x border-[#008A45]/20 py-2.5 px-2 text-[12px] text-right tabular-nums text-gray-500">{formatCurrency(priceTtc).replace("MAD", "").trim()}</td>
+                                    <td className="border-x border-[#008A45]/20 py-2.5 px-2 text-[13px] text-right font-black tabular-nums">
+                                        {formatCurrency(totalTtcItem).replace("MAD", "").trim()}
+                                    </td>
+                                    <td className="border-x border-[#008A45]/20 py-2.5 px-2 text-[11px] text-center font-bold">{rate}%</td>
+                                </tr>
+                            );
+                        })}
                     </tbody>
                 </table>
             </div>
@@ -168,19 +155,19 @@ export function DocumentPrintTemplate({
                 <div className="flex justify-end pt-2">
                     <div className="w-80 space-y-3">
                         <div className="flex justify-between border-b pb-2">
-                            <span className="font-bold text-gray-600 uppercase text-xs">Sous-total (HT)</span>
+                            <span className="font-bold text-gray-600 uppercase text-[10px]">Total H.T.</span>
                             <span className="font-medium">{formatCurrency(totalHt)}</span>
                         </div>
                         {taxAmount > 0 && (
                             <div className="flex justify-between border-b pb-2">
-                                <span className="font-bold text-gray-600 uppercase text-xs">
-                                    {taxName ? `${taxName}${taxRate ? ` (${taxRate}%)` : ""}` : "TVA"}:
+                                <span className="font-bold text-gray-600 uppercase text-[10px]">
+                                    {taxName ? `${taxName}${taxRate ? ` (${taxRate}%)` : ""}` : "Total TVA (20%)"}:
                                 </span>
                                 <span className="font-medium">{formatCurrency(taxAmount)}</span>
                             </div>
                         )}
-                        <div className="flex justify-between bg-black text-white p-3 rounded">
-                            <span className="font-bold uppercase tracking-wider text-sm">Montant Total (TTC)</span>
+                        <div className="flex justify-between bg-[#F4FAF6] text-[#006837] p-3 border-2 border-[#008A45] rounded">
+                            <span className="font-bold uppercase tracking-wider text-sm">Net à Payer T.T.C.</span>
                             <span className="font-bold text-xl">{formatCurrency(totalTtc)}</span>
                         </div>
                     </div>

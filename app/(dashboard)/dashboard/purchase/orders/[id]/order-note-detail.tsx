@@ -73,10 +73,10 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
               Create Delivery Note
             </Link>
           </Button>
-          <Button variant="outline" size="sm" onClick={() => window.print()}>
+          {/* <Button variant="outline" size="sm" onClick={() => window.print()}>
             <Printer className="h-4 w-4 mr-2" />
             Print
-          </Button>
+          </Button> */}
         </div>
       </div>
 
@@ -206,7 +206,8 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
       )}
 
       {/* A4 Print Template */}
-      <DocumentPrintTemplate
+      {/* A4 Print Template is disabled for Purchase Orders */}
+      {/* <DocumentPrintTemplate
         type="PURCHASE ORDER"
         number={orderNote.order_number}
         date={orderNote.created_at}
@@ -219,7 +220,7 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
         totalTtc={orderNote.total_ttc}
         notes={orderNote.notes}
         status={orderNote.status}
-      />
+      /> */}
     </div>
   )
 }

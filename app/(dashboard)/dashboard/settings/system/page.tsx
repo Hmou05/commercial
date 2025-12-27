@@ -26,9 +26,12 @@ export default function SystemSettingsPage() {
 
   const [companyInfo, setCompanyInfo] = useState({
     companyName: "",
+    sub_title: "",
+    logo_url: "",
     email: "",
     phone: "",
     taxId: "",
+    rc: "",
     address: "",
     city: "",
     country: "",
@@ -170,6 +173,27 @@ export default function SystemSettingsPage() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
+                <Label htmlFor="sub-title">Activity Subtitle</Label>
+                <Input
+                  id="sub-title"
+                  placeholder="Vente et Installation..."
+                  value={companyInfo.sub_title}
+                  onChange={(e) => setCompanyInfo({ ...companyInfo, sub_title: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="logo-url">Logo URL</Label>
+                <Input
+                  id="logo-url"
+                  placeholder="https://..."
+                  value={companyInfo.logo_url}
+                  onChange={(e) => setCompanyInfo({ ...companyInfo, logo_url: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
                 <Label htmlFor="phone">Phone</Label>
                 <Input
                   id="phone"
@@ -179,12 +203,24 @@ export default function SystemSettingsPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="tax-id">Tax ID (ICE)</Label>
+                <Label htmlFor="tax-id">ICE (Tax ID)</Label>
                 <Input
                   id="tax-id"
-                  placeholder="Tax identification number"
+                  placeholder="ICE number"
                   value={companyInfo.taxId}
                   onChange={(e) => setCompanyInfo({ ...companyInfo, taxId: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="rc">RC (Registre Commerce)</Label>
+                <Input
+                  id="rc"
+                  placeholder="RC number"
+                  value={companyInfo.rc}
+                  onChange={(e) => setCompanyInfo({ ...companyInfo, rc: e.target.value })}
                 />
               </div>
             </div>

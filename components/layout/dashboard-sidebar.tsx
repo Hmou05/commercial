@@ -70,9 +70,11 @@ export function DashboardSidebar({ user }: DashboardSidebarProps) {
                   >
                     <Link
                       href={
-                        'subItems' in item && Array.isArray(item.subItems) && item.subItems.length > 0
-                          ? item.subItems[0].href
-                          : item.href
+                        isActive
+                          ? pathname
+                          : 'subItems' in item && Array.isArray(item.subItems) && item.subItems.length > 0
+                            ? item.subItems[0].href
+                            : item.href
                       }
                       className={`flex items-center gap-3 ${isCollapsed ? 'justify-center' : ''}`}
                     >

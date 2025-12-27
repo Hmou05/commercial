@@ -11,7 +11,7 @@ import type { Quote, QuoteItem } from "@/lib/types"
 import { updateQuoteStatus } from "../actions"
 import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
 import { mergeDocumentItems } from "@/lib/document-utils"
-import { useEffect } from "react"
+import { useEffect, useState, useMemo } from "react"
 
 interface QuoteWithDetails extends Quote {
   customer_name: string
@@ -40,8 +40,34 @@ const statusColors: Record<string, string> = {
 
 export function QuoteDetail({ quote, products }: QuoteDetailProps) {
   const router = useRouter()
+  const [companyInfo, setCompanyInfo] = useState<any>(null)
 
-  const { mergedItems, conflicts } = mergeDocumentItems(products)
+  const { mergedItems, conflicts } = useMemo(() => mergeDocumentItems(products), [products])
+
+  useEffect(() => {
+    async function loadSettings() {
+      try {
+        const response = await fetch("/api/settings?category=company")
+        if (response.ok) {
+          const data = await response.json()
+          if (data.data) {
+            setCompanyInfo({
+              name: data.data.companyName,
+              sub_title: data.data.sub_title,
+              address: data.data.address,
+              phone: data.data.phone,
+              ice: data.data.taxId,
+              rc: data.data.rc,
+              logo_url: data.data.logo_url,
+            })
+          }
+        }
+      } catch (error) {
+        console.error("Error loading company settings:", error)
+      }
+    }
+    loadSettings()
+  }, [])
 
   useEffect(() => {
     if (conflicts.length > 0) {
@@ -180,7 +206,7 @@ export function QuoteDetail({ quote, products }: QuoteDetailProps) {
       {/* A4 Print Template */}
       <DocumentPrintTemplate
         type="QUOTE"
-        number={quote.quote_number}
+        number={String(quote.quote_number)}
         date={quote.created_at}
         partnerName={quote.customer_name}
         partnerAddress={quote.customer_address}
@@ -194,6 +220,7 @@ export function QuoteDetail({ quote, products }: QuoteDetailProps) {
         taxName={quote.tax_name}
         notes={quote.notes}
         status={quote.status}
+        company={companyInfo}
       />
     </div>
   )
