@@ -25,3 +25,6 @@ yarn-error.log*
 next-env.d.ts
 
 /*.txt
+
+*storybook.log
+storybook-static

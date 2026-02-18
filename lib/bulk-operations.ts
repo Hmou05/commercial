@@ -1,6 +1,6 @@
 import { query } from "./db"
 
-export async function bulkUpdateStatus(table: string, ids: string[], status: string) {
+export async function bulkUpdateStatus(table: string, ids: (string | number)[], status: string) {
   try {
     const placeholders = ids.map((_, i) => `$${i + 1}`).join(",")
     await query(`UPDATE ${table} SET status = $${ids.length + 1} WHERE id IN (${placeholders})`, [...ids, status])
@@ -11,7 +11,7 @@ export async function bulkUpdateStatus(table: string, ids: string[], status: str
   }
 }
 
-export async function bulkDelete(table: string, ids: string[]) {
+export async function bulkDelete(table: string, ids: (string | number)[]) {
   try {
     const placeholders = ids.map((_, i) => `$${i + 1}`).join(",")
     await query(`DELETE FROM ${table} WHERE id IN (${placeholders})`, ids)
@@ -32,7 +32,7 @@ export async function importCSV(table: string, data: Record<string, any>[]) {
       const columns = keys.join(",")
 
       const result = await query(
-        `INSERT INTO ${table} (id, ${columns}, created_at) VALUES (gen_random_uuid(), ${placeholders}, NOW()) RETURNING id`,
+        `INSERT INTO ${table} (${columns}, created_at) VALUES (${placeholders}, NOW()) RETURNING id`,
         values,
       )
       results.push(result[0])

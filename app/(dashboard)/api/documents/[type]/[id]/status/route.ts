@@ -4,12 +4,13 @@ import { updateDocumentStatus, type DocumentType, type DocumentStatus } from "@/
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ type: string; id: string }> }) {
   const session = await getSession()
-  if (!session?.user?.id) {
+  if (!session?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
   try {
-    const { type, id: documentId } = await params
+    const { type, id: documentIdStr } = await params
+    const documentId = Number(documentIdStr)
     const { status } = await req.json()
     const documentType = type as DocumentType
 
@@ -17,9 +18,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ ty
       documentType,
       documentId,
       status as DocumentStatus,
-      session.user.id,
+      session.id,
       req.headers.get("x-forwarded-for") || undefined,
-      req.headers.get("user-agent") || undefined,
     )
 
     if (!result.success) {

@@ -1,14 +1,35 @@
 "use client"
 
+import { useState } from "react"
+import { format } from "date-fns"
+import { useRouter } from "next/navigation"
 import Link from "next/link"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "@/components/ui/data-table"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { MoreHorizontal, Plus } from "lucide-react"
+import { Eye, Pencil, Trash2, Plus } from "lucide-react"
 import type { SupplierPayment } from "@/lib/types"
 import { formatCurrency } from "@/lib/utils"
+import { toast } from "sonner"
+import { deleteSupplierPayment, updateSupplierPayment } from "./actions"
+import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 interface PaymentWithDetails extends SupplierPayment {
   invoice_number: number
@@ -21,13 +42,75 @@ interface SupplierPaymentsClientProps {
 }
 
 export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps) {
+  const router = useRouter()
+  const [deleteId, setDeleteId] = useState<number | null>(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [editDialogOpen, setEditDialogOpen] = useState(false)
+  const [editingPayment, setEditingPayment] = useState<PaymentWithDetails | null>(null)
+  const [loading, setLoading] = useState(false)
+
+  // Edit Form State
+  const [editAmount, setEditAmount] = useState("")
+  const [editMethod, setEditMethod] = useState("")
+  const [editNotes, setEditNotes] = useState("")
+  const [editDate, setEditDate] = useState("")
+
+  const handleDelete = async () => {
+    if (!deleteId) return
+
+    const result = await deleteSupplierPayment(deleteId)
+    if (result.success) {
+      toast.success("Paiement supprimé", {
+        description: "Le statut de la facture a été mis à jour."
+      })
+      router.refresh()
+    } else {
+      toast.error(result.error || "Erreur lors de la suppression")
+    }
+    setDeleteDialogOpen(false)
+    setDeleteId(null)
+  }
+
+  const handleEdit = (payment: PaymentWithDetails) => {
+    setEditingPayment(payment)
+    setEditAmount(payment.amount.toString())
+    setEditMethod(payment.method)
+    setEditNotes(payment.notes || "")
+    setEditDate(payment.created_at ? new Date(payment.created_at).toISOString().split('T')[0] : "")
+    setEditDialogOpen(true)
+  }
+
+  const handleUpdate = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editingPayment) return
+
+    setLoading(true)
+    const formData = new FormData()
+    formData.append("amount", editAmount)
+    formData.append("payment_method_id", editMethod)
+    formData.append("description", editNotes)
+    formData.append("date", editDate)
+
+    const result = await updateSupplierPayment(editingPayment.id, formData)
+
+    if (result.success) {
+      toast.success("Paiement mis à jour")
+      setEditDialogOpen(false)
+      setEditingPayment(null)
+      router.refresh()
+    } else {
+      toast.error(result.error || "Erreur lors de la mise à jour")
+    }
+    setLoading(false)
+  }
+
   const columns: ColumnDef<PaymentWithDetails>[] = [
     {
       accessorKey: "created_at",
       header: "Date",
       cell: ({ row }) => {
         const date = new Date(row.getValue("created_at"))
-        return date.toLocaleDateString()
+        return format(date, "dd/MM/yyyy")
       },
     },
     {
@@ -38,21 +121,21 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
         return (
           <Link
             href={`/dashboard/purchase/invoices/${payment.invoice_id}`}
-            className="font-mono font-medium text-blue-600 hover:underline"
+            className="font-mono font-medium text-primary hover:underline"
           >
-            SINV-{row.getValue("invoice_number")}
+            FAP-{row.getValue("invoice_number")}
           </Link>
         )
       },
     },
     {
       accessorKey: "supplier_name",
-      header: "Supplier",
+      header: "Fournisseur",
       cell: ({ row }) => <span className="font-medium">{row.getValue("supplier_name")}</span>,
     },
     {
       accessorKey: "amount",
-      header: "Amount",
+      header: "Montant",
       cell: ({ row }) => {
         const amount = Number.parseFloat(row.getValue("amount"))
         return <span className="font-mono font-medium text-orange-600">{formatCurrency(amount)}</span>
@@ -60,26 +143,44 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
     },
     {
       accessorKey: "payment_method_name",
-      header: "Method",
-      cell: ({ row }) => <Badge variant="outline">{row.getValue("payment_method_name")}</Badge>,
+      header: "Méthode",
+      cell: ({ row }) => <Badge variant="outline" className="capitalize">{row.getValue("payment_method_name")}</Badge>,
+    },
+    {
+      accessorKey: "notes",
+      header: "Référence",
+      cell: ({ row }) => <span className="text-muted-foreground text-sm">{row.getValue("notes") || "—"}</span>,
     },
     {
       id: "actions",
+      header: () => <div className="text-right">Actions</div>,
       cell: ({ row }) => {
         const payment = row.original
         return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon">
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem asChild>
-                <Link href={`/dashboard/purchase/payments/${payment.id}`}>View Details</Link>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex justify-end gap-2">
+            {/* Removed View Link */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+              onClick={() => handleEdit(payment)}
+              title="Modifier"
+            >
+              <Pencil className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+              onClick={() => {
+                setDeleteId(payment.id)
+                setDeleteDialogOpen(true)
+              }}
+              title="Supprimer"
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
         )
       },
     },
@@ -87,21 +188,84 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
 
   return (
     <>
-      <div className="flex justify-end">
-        <Button asChild>
-          <Link href="/dashboard/purchase/payments/new">
-            <Plus className="mr-2 h-4 w-4" />
-            Record Payment
-          </Link>
-        </Button>
-      </div>
-
       <DataTable
         columns={columns}
         data={payments}
         searchKey="supplier_name"
-        searchPlaceholder="Search by supplier..."
+        searchPlaceholder="Rechercher par fournisseur..."
+      >
+        <Button asChild>
+          <Link href="/dashboard/purchase/payments/new">
+            <Plus className="mr-2 h-4 w-4" />
+            Enregistrer un paiement
+          </Link>
+        </Button>
+      </DataTable>
+
+      <DeleteConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        onConfirm={handleDelete}
+        title="Supprimer ce paiement ?"
+        description="Cette action est irréversible. Le montant sera déduit du total payé de la facture."
+        confirmText="Supprimer"
+        cancelText="Annuler"
       />
+
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Modifier le paiement</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleUpdate} className="space-y-4 pt-4">
+            <div className="space-y-2">
+              <Label>Date de paiement</Label>
+              <Input
+                type="date"
+                value={editDate}
+                onChange={(e) => setEditDate(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Montant</Label>
+              <Input
+                type="number"
+                step="0.01"
+                value={editAmount}
+                onChange={(e) => setEditAmount(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Mode de paiement</Label>
+              <Select value={editMethod} onValueChange={setEditMethod} required>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cash">Espèces</SelectItem>
+                  <SelectItem value="check">Chèque</SelectItem>
+                  <SelectItem value="bank_transfer">Virement</SelectItem>
+                  <SelectItem value="card">Carte Bancaire</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Notes</Label>
+              <Textarea
+                value={editNotes}
+                onChange={(e) => setEditNotes(e.target.value)}
+                placeholder="Description, référence..."
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setEditDialogOpen(false)}>Annuler</Button>
+              <Button type="submit" disabled={loading}>{loading ? "Modification..." : "Enregistrer"}</Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </>
   )
 }

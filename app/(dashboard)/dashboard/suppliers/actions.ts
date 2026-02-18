@@ -32,7 +32,7 @@ export async function createSupplier(formData: FormData) {
   }
 }
 
-export async function updateSupplier(id: string, formData: FormData) {
+export async function updateSupplier(id: number, formData: FormData) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -62,7 +62,7 @@ export async function updateSupplier(id: string, formData: FormData) {
   }
 }
 
-export async function deleteSupplier(id: string) {
+export async function deleteSupplier(id: number) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -77,7 +77,7 @@ export async function deleteSupplier(id: string) {
       [id],
     )
 
-    return { success: true }
+    return { success: true, id, tableName: "suppliers" }
   } catch (error) {
     console.error("Delete supplier error:", error)
     return { success: false, error: "Failed to delete supplier" }

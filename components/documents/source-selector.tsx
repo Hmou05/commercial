@@ -10,7 +10,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
 
 interface SourceDocument {
-    id: string
+    id: number
     number: string
     date: string
     customer_name: string

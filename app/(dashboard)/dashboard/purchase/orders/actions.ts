@@ -5,14 +5,16 @@ import { getSession } from "@/lib/auth"
 import { revalidatePath } from "next/cache"
 
 interface CreateOrderParams {
-  supplier_id: string
+  supplier_id: number
+  order_id: number // N° Commande Fournisseur
+  date?: string
   validity_days?: number
   notes?: string
   total_ht: number
   total_ttc: number
   lines: Array<{
     order_no: number
-    product_id: string
+    product_id: number
     qte: number
     price: number
   }>
@@ -24,16 +26,16 @@ export async function createOrder(params: CreateOrderParams) {
     return { success: false, error: "Unauthorized" }
   }
 
-  const { supplier_id, validity_days = 30, notes, total_ht, total_ttc, lines } = params
+  const { supplier_id, order_id, date, validity_days = 30, notes, total_ht, total_ttc, lines } = params
 
   try {
-    const orderResult = await query<{ id: string }>(
+    const orderResult = await query<{ id: number }>(
       `INSERT INTO purchase_orders (
-        supplier_id, date, validity_days, notes, total_ht, total_ttc, status, created_by, created_at, updated_at
+        supplier_id, order_id, date, validity_days, notes, total_ht, total_ttc, status, created_by, created_at, updated_at
       )
-      VALUES ($1, NOW(), $2, $3, $4, $5, 'draft', $6, NOW(), NOW())
+      VALUES ($1, $2, $3, $4, $5, $6, $7, 'draft', $8, NOW(), NOW())
       RETURNING id`,
-      [supplier_id, validity_days, notes, total_ht, total_ttc, session.id],
+      [supplier_id, order_id, date || new Date().toISOString(), validity_days, notes, total_ht, total_ttc, session.id],
     )
 
     const orderId = orderResult[0].id
@@ -64,21 +66,21 @@ export async function createOrder(params: CreateOrderParams) {
   }
 }
 
-export async function updateOrder(id: string, params: CreateOrderParams) {
+export async function updateOrder(id: number, params: CreateOrderParams) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
   }
 
-  const { supplier_id, validity_days = 30, notes, total_ht, total_ttc, lines } = params
+  const { supplier_id, order_id, date, validity_days = 30, notes, total_ht, total_ttc, lines } = params
 
   try {
     // Update the main order
     await query(
       `UPDATE purchase_orders 
-       SET supplier_id = $1, validity_days = $2, notes = $3, total_ht = $4, total_ttc = $5, updated_by = $6, updated_at = NOW()
-       WHERE id = $7`,
-      [supplier_id, validity_days, notes, total_ht, total_ttc, session.id, id]
+       SET supplier_id = $1, order_id = $2, date = $3, validity_days = $4, notes = $5, total_ht = $6, total_ttc = $7, updated_by = $8, updated_at = NOW()
+       WHERE id = $9`,
+      [supplier_id, order_id, date || new Date().toISOString(), validity_days, notes, total_ht, total_ttc, session.id, id]
     )
 
     // Delete existing items
@@ -112,7 +114,7 @@ export async function updateOrder(id: string, params: CreateOrderParams) {
   }
 }
 
-export async function deleteOrder(id: string) {
+export async function deleteOrder(id: number) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -143,7 +145,7 @@ export async function deleteOrder(id: string) {
   }
 }
 
-export async function updateOrderStatus(id: string, status: string) {
+export async function updateOrderStatus(id: number, status: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }

@@ -39,10 +39,10 @@ export async function POST(req: NextRequest) {
       await query(
         `
         INSERT INTO notification_preference (
-          id, user_id, notification_type, 
+          user_id, notification_type, 
           in_app_enabled, desktop_enabled, sound_enabled
         )
-        VALUES (gen_random_uuid(), $1, $2, $3, $4, $5)
+        VALUES ($1, $2, $3, $4, $5)
         ON CONFLICT (user_id, notification_type) 
         DO UPDATE SET
           in_app_enabled = $3,

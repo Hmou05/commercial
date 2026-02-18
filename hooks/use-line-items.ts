@@ -4,8 +4,8 @@ import { useState, useCallback, useMemo } from "react"
 import type { Product } from "@/lib/types"
 
 export interface LineItem {
-  id: string
-  product_id: string
+  id: number | number
+  product_id: number | ""
   product_name: string
   qte: number
   price: number
@@ -28,7 +28,7 @@ export function useLineItems({ products, initialLines = [], priceField = "sell_p
     setLines((prev) => [
       ...prev,
       {
-        id: crypto.randomUUID(),
+        id: Math.random(),
         product_id: "",
         product_name: "",
         qte: 1,
@@ -41,14 +41,14 @@ export function useLineItems({ products, initialLines = [], priceField = "sell_p
     ])
   }, [])
 
-  const updateLine = (id: string, updates: Partial<LineItem>) => {
+  const updateLine = (id: number | number, updates: Partial<LineItem>) => {
     setLines((prev) =>
       prev.map((line) => {
         if (line.id === id) {
           const updatedLine = { ...line, ...updates }
 
           // Recalculate totals
-          const netAmount = updatedLine.qte * updatedLine.price
+          const netAmount = updatedLine.qte * (updatedLine.price || 0)
           const taxAmount = (netAmount * (updatedLine.tax_rate || 0)) / 100
           const totalAmount = netAmount + taxAmount
 
@@ -64,7 +64,7 @@ export function useLineItems({ products, initialLines = [], priceField = "sell_p
     )
   }
 
-  const selectProduct = (lineId: string, productId: string) => {
+  const selectProduct = (lineId: number | number, productId: number) => {
     const product = products.find((p) => p.id === productId)
     if (!product) return
 
@@ -78,7 +78,7 @@ export function useLineItems({ products, initialLines = [], priceField = "sell_p
     })
   }
 
-  const removeLine = useCallback((id: string) => {
+  const removeLine = useCallback((id: number | number) => {
     setLines((prev) => prev.filter((line) => line.id !== id))
   }, [])
 

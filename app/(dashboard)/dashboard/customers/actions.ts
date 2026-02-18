@@ -16,6 +16,7 @@ export async function createCustomer(formData: FormData) {
   const ice = (formData.get("ice") as string) || null
   const address = (formData.get("address") as string) || null
 
+
   try {
     await query(
       `
@@ -32,7 +33,7 @@ export async function createCustomer(formData: FormData) {
   }
 }
 
-export async function updateCustomer(id: string, formData: FormData) {
+export async function updateCustomer(id: number, formData: FormData) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -44,6 +45,7 @@ export async function updateCustomer(id: string, formData: FormData) {
   const email = (formData.get("email") as string) || null
   const ice = (formData.get("ice") as string) || null
   const address = (formData.get("address") as string) || null
+
 
   try {
     await query(
@@ -62,7 +64,7 @@ export async function updateCustomer(id: string, formData: FormData) {
   }
 }
 
-export async function deleteCustomer(id: string) {
+export async function deleteCustomer(id: number) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -77,7 +79,7 @@ export async function deleteCustomer(id: string) {
       [id],
     )
 
-    return { success: true }
+    return { success: true, id, tableName: "customers" }
   } catch (error) {
     console.error("Delete customer error:", error)
     return { success: false, error: "Failed to delete customer" }

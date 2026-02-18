@@ -11,19 +11,34 @@ import type { Customer, Product } from "@/lib/types"
 import { createDeliveryNote, updateDeliveryNote } from "./actions"
 import { useLineItems } from "@/hooks/use-line-items"
 import { LineItemsTable } from "@/components/documents/line-items-table"
+import { EntitySearch } from "@/components/documents/entity-search"
+import { DatePicker } from "@/components/ui/date-picker"
+import { cn } from "@/lib/utils"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 interface DeliveryNoteFormProps {
   customers: Customer[]
   products: (Product & { tax_rate: number })[]
-  warehouses: Array<{ id: string; name: string }>
+  warehouses: Array<{ id: number; name: string }>
   initialData?: any
 }
 
 export function DeliveryNoteForm({ customers, products, warehouses, initialData }: DeliveryNoteFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
-  const [customerId, setCustomerId] = useState(initialData?.customer_id || "")
-  const [warehouseId, setWarehouseId] = useState(initialData?.warehouse_id || "")
+  const [customerId, setCustomerId] = useState<number | "">(initialData?.customer_id || "")
+  const [warehouseId, setWarehouseId] = useState<number | "">(initialData?.warehouse_id || "")
+  const [date, setDate] = useState<Date | undefined>(initialData?.date ? new Date(initialData.date) : new Date())
+  const [fraudAlertOpen, setFraudAlertOpen] = useState(false)
+  const [fraudMessage, setFraudMessage] = useState("")
 
   // Calculate products with stock for the selected warehouse
   const productsWithStock = useMemo(() => {
@@ -36,7 +51,7 @@ export function DeliveryNoteForm({ customers, products, warehouses, initialData 
   const { lines, addLine, updateLine, selectProduct, removeLine, moveLine, totalAmount, isValid, getSubmitData } = useLineItems({
     products: productsWithStock,
     initialLines: initialData?.items?.map((item: any) => ({
-      id: crypto.randomUUID(),
+      id: Math.random(),
       product_id: item.product_id,
       product_name: products.find(p => p.id === item.product_id)?.name || "",
       qte: item.qty,
@@ -69,20 +84,51 @@ export function DeliveryNoteForm({ customers, products, warehouses, initialData 
       return
     }
 
+    // Fraud detection: check for duplicated products with different prices
+    const submitData = getSubmitData()
+    const productPrices = new Map<number, number>()
+    let fraudDetected = false
+
+    for (const line of submitData) {
+      const productId = Number(line.product_id)
+      if (productPrices.has(productId)) {
+        if (productPrices.get(productId) !== line.price) {
+          fraudDetected = true
+          break
+        }
+      } else {
+        productPrices.set(productId, line.price)
+      }
+    }
+
+    if (fraudDetected) {
+      setFraudMessage("Détection de fraude : un produit a des prix différents dans le même bon de livraison. Veuillez les uniformiser.")
+      setFraudAlertOpen(true)
+      return
+    }
+
     setLoading(true)
 
     const result = (initialData && initialData.id)
-      ? await updateDeliveryNote(initialData.id, {
-        customer_id: customerId,
-        warehouse_id: warehouseId,
-        lines: getSubmitData(),
+      ? await updateDeliveryNote(Number(initialData.id), {
+        customer_id: Number(customerId),
+        warehouse_id: Number(warehouseId),
+        date: date?.toISOString(),
+        lines: getSubmitData().map(line => ({
+          ...line,
+          product_id: Number(line.product_id)
+        })),
       })
       : await createDeliveryNote({
-        customer_id: customerId,
-        warehouse_id: warehouseId,
-        lines: getSubmitData(),
+        customer_id: Number(customerId),
+        warehouse_id: Number(warehouseId),
+        date: date?.toISOString(),
+        lines: getSubmitData().map(line => ({
+          ...line,
+          product_id: Number(line.product_id)
+        })),
         // Pass source quotes if this is an import
-        sourceQuoteIds: initialData?.sourceQuoteIds
+        sourceQuoteIds: initialData?.sourceQuoteIds?.map((id: any) => Number(id))
       })
 
     if (result.success) {
@@ -102,31 +148,32 @@ export function DeliveryNoteForm({ customers, products, warehouses, initialData 
           <CardTitle>{initialData ? `Modifier le Bon de Livraison - ${initialData.delivery_note_number}` : "Nouveau Bon de Livraison"}</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-2">
               <Label>Client</Label>
-              <Select value={customerId} onValueChange={setCustomerId} required>
-                <SelectTrigger>
-                  <SelectValue placeholder="Sélectionner un client" />
-                </SelectTrigger>
-                <SelectContent>
-                  {customers.map((customer) => (
-                    <SelectItem key={customer.id} value={customer.id}>
-                      {customer.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <EntitySearch
+                entities={customers}
+                value={customerId}
+                onSelect={setCustomerId}
+                placeholder="Sélectionner un client"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Date de Livraison</Label>
+              <DatePicker
+                date={date}
+                setDate={setDate}
+              />
             </div>
             <div className="space-y-2">
               <Label>Entrepôt</Label>
-              <Select value={warehouseId} onValueChange={setWarehouseId} required>
+              <Select value={warehouseId?.toString()} onValueChange={(v) => setWarehouseId(v ? Number(v) : "")} required>
                 <SelectTrigger>
                   <SelectValue placeholder="Sélectionner un entrepôt" />
                 </SelectTrigger>
                 <SelectContent>
                   {warehouses.map((warehouse) => (
-                    <SelectItem key={warehouse.id} value={warehouse.id}>
+                    <SelectItem key={warehouse.id} value={warehouse.id.toString()}>
                       {warehouse.name}
                     </SelectItem>
                   ))}
@@ -158,6 +205,20 @@ export function DeliveryNoteForm({ customers, products, warehouses, initialData 
           {loading ? (initialData ? "Mise à jour..." : "Création...") : (initialData ? "Modifier le Bon de Livraison" : "Créer le Bon de Livraison")}
         </Button>
       </div>
+
+      <AlertDialog open={fraudAlertOpen} onOpenChange={setFraudAlertOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-destructive">Alerte de Fraude Potentielle</AlertDialogTitle>
+            <AlertDialogDescription>
+              {fraudMessage}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setFraudAlertOpen(false)}>Compris</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </form>
   )
 }

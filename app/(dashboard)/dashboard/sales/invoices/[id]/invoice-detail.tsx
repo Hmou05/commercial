@@ -1,4 +1,5 @@
 "use client"
+import { format } from "date-fns"
 
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -7,12 +8,23 @@ import { Badge } from "@/components/ui/badge"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ArrowLeft, Download, Printer, MoreVertical } from "lucide-react"
 import { formatCurrency } from "@/lib/utils"
-import { InvoicePrintTemplate } from "@/components/documents/invoice-print-template"
+import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
 import { mergeDocumentItems } from "@/lib/document-utils"
 import { useEffect, useState, useMemo } from "react"
+import { generateDocumentPDF } from "@/lib/pdf-utils"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from "@/components/ui/alert-dialog"
 
 export function InvoiceDetail({ invoice }: any) {
   const [companyInfo, setCompanyInfo] = useState<any>(null)
+  const [showConflictDialog, setShowConflictDialog] = useState(false)
   const balance = invoice.total_ttc - invoice.amount_paid
   const isPaid = invoice.status === 'paid'
 
@@ -49,12 +61,13 @@ export function InvoiceDetail({ invoice }: any) {
 
   useEffect(() => {
     if (conflicts.length > 0) {
-      const conflictMsg = conflicts.map((c: any) =>
-        `- ${c.productName} est présent avec des prix différents (${c.price1} vs ${c.price2})`
-      ).join('\n')
-      alert(`Attention : Certains produits en doublon ont des prix différents et n'ont pas pu être fusionnés :\n\n${conflictMsg}`)
+      setShowConflictDialog(true)
     }
   }, [conflicts])
+
+  const conflictMsg = conflicts.map((c: any) =>
+    `- ${c.productName} (${c.price1} MAD vs ${c.price2} MAD)`
+  )
 
   return (
     <>
@@ -67,7 +80,7 @@ export function InvoiceDetail({ invoice }: any) {
           </Button>
           <div>
             <h1 className="text-2xl font-bold">{invoice.invoice_number}</h1>
-            <p className="text-sm text-muted-foreground">{new Date(invoice.created_at).toLocaleDateString()}</p>
+            <p className="text-sm text-muted-foreground">{format(new Date(invoice.created_at), "dd/MM/yyyy")}</p>
           </div>
         </div>
 
@@ -76,7 +89,25 @@ export function InvoiceDetail({ invoice }: any) {
             <Printer className="mr-2 h-4 w-4" />
             Print
           </Button>
-          <Button variant="outline" size="sm" className="hidden sm:flex">
+          <Button
+            variant="outline"
+            size="sm"
+            className="hidden sm:flex"
+            onClick={() => generateDocumentPDF({
+              type: "INVOICE",
+              number: invoice.invoice_number.toString().padStart(5, '0') + '/2025',
+              date: invoice.date || invoice.created_at,
+              partnerName: invoice.customer_name,
+              partnerAddress: invoice.customer_address,
+              partnerPhone: invoice.customer_phone,
+              partnerIce: invoice.customer_ice,
+              items: mergedItems,
+              totalHt: invoice.total_ht,
+              totalTtc: invoice.total_ttc,
+              notes: invoice.notes,
+              company: companyInfo
+            })}
+          >
             <Download className="mr-2 h-4 w-4" />
             Export PDF
           </Button>
@@ -160,12 +191,12 @@ export function InvoiceDetail({ invoice }: any) {
             </div>
             <div className="flex justify-between border-t pt-2">
               <span className="text-sm">Created</span>
-              <span className="text-sm">{new Date(invoice.created_at).toLocaleDateString()}</span>
+              <span className="text-sm">{format(new Date(invoice.created_at), "dd/MM/yyyy")}</span>
             </div>
             {invoice.due_date && (
               <div className="flex justify-between border-t pt-2">
                 <span className="text-sm">Due Date</span>
-                <span className="text-sm">{new Date(invoice.due_date).toLocaleDateString()}</span>
+                <span className="text-sm">{format(new Date(invoice.due_date), "dd/MM/yyyy")}</span>
               </div>
             )}
           </CardContent>
@@ -213,24 +244,39 @@ export function InvoiceDetail({ invoice }: any) {
         </Card>
       )}
 
-      <InvoicePrintTemplate
-        company={companyInfo}
-        client={{
-          name: invoice.customer_name,
-          address: invoice.customer_address,
-          phone: invoice.customer_phone,
-          ice: invoice.customer_ice,
-        }}
-        meta={{
-          number: invoice.invoice_number.toString().padStart(5, '0') + '/2025',
-          date: new Date(invoice.date || invoice.created_at).toLocaleDateString('fr-FR'),
-          time: new Date(invoice.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
-        }}
+      <DocumentPrintTemplate
+        type="INVOICE"
+        number={invoice.invoice_number.toString().padStart(5, '0') + '/2025'}
+        date={invoice.date || invoice.created_at}
+        partnerName={invoice.customer_name}
+        partnerAddress={invoice.customer_address}
+        partnerPhone={invoice.customer_phone}
+        partnerIce={invoice.customer_ice}
         items={mergedItems}
         totalHt={invoice.total_ht}
-        totalTva={invoice.total_tva}
         totalTtc={invoice.total_ttc}
+        notes={invoice.notes}
+        company={companyInfo}
       />
+
+      <AlertDialog open={showConflictDialog} onOpenChange={setShowConflictDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Product Conflicts Detected</AlertDialogTitle>
+            <AlertDialogDescription>
+              Some duplicate products have different prices and could not be merged automatically:
+              <ul className="mt-4 space-y-2 list-disc pl-4 text-destructive font-medium">
+                {conflictMsg.map((msg, i) => (
+                  <li key={i}>{msg}</li>
+                ))}
+              </ul>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setShowConflictDialog(false)}>OK</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   )
 }

@@ -11,15 +11,15 @@ interface InvoiceWithDetails extends PurchaseInvoice {
   balance: number
   items: PurchaseInvoiceItem[]
   payments: Array<{
-    id: string
+    id: number
     amount: number
     payment_method: string
     created_at: string
   }>
-  parent_document_data?: { type: string; id: string; number: string }
+  parent_document_data?: { type: string; id: number; number: string }
 }
 
-async function getInvoice(id: string) {
+async function getInvoice(id: number) {
   const invoice = (await query<InvoiceWithDetails>(
     `
     SELECT 
@@ -82,14 +82,15 @@ async function getInvoice(id: string) {
   return inv
 }
 
-export default async function InvoiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function InvoiceDetailPage({ params }: { params: Promise<{ id: number }> }) {
   const { id } = await params
+  const numericId = Number(id)
 
-  if (id === "new") {
+  if (id === "new" || isNaN(numericId)) {
     notFound()
   }
 
-  const invoice = await getInvoice(id)
+  const invoice = await getInvoice(numericId.toString())
 
   if (!invoice) {
     notFound()

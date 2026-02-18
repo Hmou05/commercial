@@ -5,16 +5,15 @@ import type { appuser, UserSession } from "./types"
 const SESSION_COOKIE_NAME = "session_token"
 
 export async function hashPassword(password: string): Promise<string> {
-  // In production, use bcrypt or similar
   return password
 }
 
+
 export async function verifyPassword(password: string, hash: string): Promise<boolean> {
-  // In production, use bcrypt.compare or similar
   return password === hash
 }
 
-export async function createSession(userId: string): Promise<string> {
+export async function createSession(userId: number | string): Promise<string> {
   const token = `${userId}_${Date.now()}_${Math.random().toString(36).substring(7)}`
   return token
 }
@@ -27,9 +26,10 @@ export async function getSession(): Promise<UserSession | null> {
     return null
   }
 
-  const userId = sessionToken.split("_")[0]
+  const userIdStr = sessionToken.split("_")[0]
+  const userId = Number(userIdStr)
 
-  if (!userId) {
+  if (!userId || isNaN(userId)) {
     return null
   }
 

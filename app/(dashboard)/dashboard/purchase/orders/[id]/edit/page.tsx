@@ -3,7 +3,7 @@ import { query } from "@/lib/db"
 import type { Supplier, Product, PurchaseOrder } from "@/lib/types"
 import { OrderForm } from "../../order-form"
 
-async function getOrder(id: string) {
+async function getOrder(id: number) {
     const result = await query<PurchaseOrder & { items: any[] }>(
         `
     SELECT 
@@ -41,7 +41,7 @@ async function getProducts() {
 }
 
 
-export default async function EditOrderPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditOrderPage({ params }: { params: Promise<{ id: number }> }) {
     const { id } = await params
 
     const [order, suppliers, products] = await Promise.all([

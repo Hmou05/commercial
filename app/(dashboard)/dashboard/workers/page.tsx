@@ -4,6 +4,7 @@ import { query } from "@/lib/db"
 import { getSession } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import { WorkersClient } from "./workers-client"
+import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
 
 
 
@@ -23,10 +24,7 @@ export default async function WorkersPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Workers</h1>
-        <p className="text-muted-foreground">Manage employees and their information</p>
-      </div>
+      <PageHeader title="Workers" description="Manage employees and their information" />
       <WorkersClient workers={workers} />
     </div>
   )

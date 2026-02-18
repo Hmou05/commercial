@@ -4,6 +4,7 @@ import { PromotionsClient } from "./promotions-client"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Plus } from "lucide-react"
+import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
 
 async function getPromotions() {
   try {
@@ -24,10 +25,7 @@ export default async function PromotionsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Promotions</h1>
-          <p className="text-muted-foreground">Manage discounts and promotional campaigns</p>
-        </div>
+        <PageHeader title="Promotions" description="Manage discounts and promotional campaigns" />
         <Link href="/dashboard/promotions/new">
           <Button>
             <Plus className="h-4 w-4 mr-2" />

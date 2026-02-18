@@ -13,24 +13,27 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Users, Shield, Plus, Trash2, Pencil, Search } from "lucide-react"
 import { formatDate } from "@/lib/date-utils"
 import { toast } from "sonner"
+import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog"
 
 interface UserWithRole {
-  id: string
+  id: number
+  firstName: string
+  lastName: string
   name: string
   username: string
   email: string
   role: string
-  role_name: string
-  is_active: boolean
   created_at: string
+  role_name?: string
+  is_active?: boolean
 }
 
 interface RoleWithPermissions {
-  id: string
+  id: number
   name: string
   description: string | null
   permissions: Array<{
-    id: string
+    id: number
     resource: string
     action: string
     description: string | null
@@ -49,63 +52,49 @@ export function UsersManagementClient({ users: initialUsers, roles }: Props) {
   const [isEditUserOpen, setIsEditUserOpen] = useState(false)
   const [editingUser, setEditingUser] = useState<UserWithRole | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
+  const [deleteId, setDeleteId] = useState<number | null>(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
 
   const filteredUsers = users.filter(
     (user) =>
-      user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (user.firstName + " " + user.lastName).toLowerCase().includes(searchQuery.toLowerCase()) ||
       user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
       user.username?.toLowerCase().includes(searchQuery.toLowerCase()),
   )
 
-  async function handleDeactivateUser(userId: string) {
-    if (!confirm("Are you sure you want to deactivate this user?")) return
+  async function handleDeleteUser() {
+    if (!deleteId) return
 
     try {
-      const response = await fetch(`/api/users/${userId}/deactivate`, { method: "POST" })
+      const response = await fetch(`/api/users/${deleteId}`, { method: "DELETE" })
       if (response.ok) {
-        setUsers(users.map((u) => (u.id === userId ? { ...u, is_active: false } : u)))
-        toast.success("User deactivated")
-      } else {
-        toast.error("Failed to deactivate user")
-      }
-    } catch (error) {
-      toast.error("Error deactivating user")
-    }
-  }
-
-  async function handleActivateUser(userId: string) {
-    try {
-      const response = await fetch(`/api/users/${userId}/activate`, { method: "POST" })
-      if (response.ok) {
-        setUsers(users.map((u) => (u.id === userId ? { ...u, is_active: true } : u)))
-        toast.success("User activated")
-      } else {
-        toast.error("Failed to activate user")
-      }
-    } catch (error) {
-      toast.error("Error activating user")
-    }
-  }
-
-  async function handleDeleteUser(userId: string) {
-    if (!confirm("Are you sure you want to permanently delete this user?")) return
-
-    try {
-      const response = await fetch(`/api/users/${userId}`, { method: "DELETE" })
-      if (response.ok) {
-        setUsers(users.filter((u) => u.id !== userId))
+        setUsers(users.filter((u) => u.id !== deleteId))
         toast.success("User deleted")
       } else {
         toast.error("Failed to delete user")
       }
     } catch (error) {
       toast.error("Error deleting user")
+    } finally {
+      setDeleteId(null)
     }
   }
 
   function handleEditUser(user: UserWithRole) {
     setEditingUser(user)
     setIsEditUserOpen(true)
+  }
+
+  async function handleActivateUser(id: number) {
+    try {
+      const response = await fetch(`/api/users/${id}/activate`, { method: "POST" })
+      if (response.ok) {
+        setUsers(users.map(u => u.id === id ? { ...u, is_active: true } : u))
+        toast.success("User activated")
+      }
+    } catch (error) {
+      toast.error("Error activating user")
+    }
   }
 
   return (
@@ -121,7 +110,7 @@ export function UsersManagementClient({ users: initialUsers, roles }: Props) {
               <div>
                 <CardTitle className="text-lg">{role.name}</CardTitle>
                 <p className="text-sm text-muted-foreground">
-                  {users.filter((u) => u.role === role.id).length} user(s)
+                  {users.filter((u) => u.role.toString() === role.id.toString()).length} user(s)
                 </p>
               </div>
             </CardHeader>
@@ -183,7 +172,8 @@ export function UsersManagementClient({ users: initialUsers, roles }: Props) {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
-                          name: formData.get("name"),
+                          firstName: formData.get("firstName"),
+                          lastName: formData.get("lastName"),
                           username: formData.get("username"),
                           email: formData.get("email"),
                           password: formData.get("password"),
@@ -203,36 +193,46 @@ export function UsersManagementClient({ users: initialUsers, roles }: Props) {
                     }
                   }}
                 >
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Full Name</Label>
-                    <Input id="name" name="name" required />
+                  <div className="grid grid-cols-2 gap-2" >
+                    <div className="space-y-2">
+                      <Label htmlFor="lirstName">First Name</Label>
+                      <Input id="firstName" name="firstName" required />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="lastName">Last Name</Label>
+                      <Input id="lastName" name="lastName" required />
+                    </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="username">Username</Label>
-                    <Input id="username" name="username" required />
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="username">Username</Label>
+                      <Input id="username" name="username" required />
+                    </div>
+                    <div className="space-y-2 col-span-2">
+                      <Label htmlFor="email">Email</Label>
+                      <Input id="email" name="email" type="email" required />
+                    </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Email</Label>
-                    <Input id="email" name="email" type="email" required />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="password">Password</Label>
-                    <Input id="password" name="password" type="password" required minLength={6} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="role">Role</Label>
-                    <Select name="role" required>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select role" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {roles.map((role) => (
-                          <SelectItem key={role.id} value={role.id}>
-                            {role.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="space-y-2 col-span-2">
+                      <Label htmlFor="password">Password</Label>
+                      <Input id="password" name="password" type="password" required minLength={6} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="role">Role</Label>
+                      <Select name="role" required>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select role" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {roles.map((role) => (
+                            <SelectItem key={role.id} value={role.id.toString()}>
+                              {role.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
                   <Button type="submit" className="w-full">
                     Create User
@@ -271,19 +271,38 @@ export function UsersManagementClient({ users: initialUsers, roles }: Props) {
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">{formatDate(user.created_at)}</TableCell>
                   <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => handleEditUser(user)}>
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                        onClick={() => handleEditUser(user)}
+                        title="Edit"
+                      >
                         <Pencil className="h-4 w-4" />
                       </Button>
                       {user.is_active ? (
-                        <Button variant="ghost" size="sm" onClick={() => handleDeactivateUser(user.id)}>
-                          <Trash2 className="h-4 w-4 text-orange-500" />
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                          onClick={() => {
+                            setDeleteId(user.id)
+                            setDeleteDialogOpen(true)
+                          }}
+                          title="Delete"
+                        >
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       ) : (
-                        <Button variant="ghost" size="sm" onClick={() => handleActivateUser(user.id)}>
-                          <Badge variant="outline" className="text-xs">
-                            Activate
-                          </Badge>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 px-2 text-green-600 hover:text-green-700 hover:bg-green-50"
+                          onClick={() => handleActivateUser(user.id)}
+                          title="Activate"
+                        >
+                          <span className="text-xs font-bold">ACTIVER</span>
                         </Button>
                       )}
                     </div>
@@ -346,13 +365,13 @@ export function UsersManagementClient({ users: initialUsers, roles }: Props) {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="edit-role">Role</Label>
-                <Select name="role" defaultValue={editingUser.role} required>
+                <Select name="role" defaultValue={editingUser.role.toString()} required>
                   <SelectTrigger>
                     <SelectValue placeholder="Select role" />
                   </SelectTrigger>
                   <SelectContent>
                     {roles.map((role) => (
-                      <SelectItem key={role.id} value={role.id}>
+                      <SelectItem key={role.id} value={role.id.toString()}>
                         {role.name}
                       </SelectItem>
                     ))}
@@ -366,6 +385,14 @@ export function UsersManagementClient({ users: initialUsers, roles }: Props) {
           )}
         </DialogContent>
       </Dialog>
+
+      <DeleteConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        onConfirm={handleDeleteUser}
+        title="Delete User"
+        description="Are you sure you want to permanently delete this user? This action cannot be undone."
+      />
     </div>
   )
 }

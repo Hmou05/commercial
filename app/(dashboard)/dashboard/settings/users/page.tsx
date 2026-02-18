@@ -1,8 +1,11 @@
 import { query } from "@/lib/db"
 import { UsersManagementClient } from "./users-management-client"
+import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
 
 interface UserWithRole {
-  id: string
+  id: number
+  firstName: string
+  lastName: string
   name: string
   username: string
   email: string
@@ -13,11 +16,11 @@ interface UserWithRole {
 }
 
 interface RoleWithPermissions {
-  id: string
+  id: number
   name: string
   description: string | null
   permissions: Array<{
-    id: string
+    id: number
     resource: string
     action: string
     description: string | null
@@ -26,7 +29,7 @@ interface RoleWithPermissions {
 
 async function getUsers() {
   return await query<UserWithRole>(`
-    SELECT id, username as name, username, email, role, is_active, created_at, role as role_name
+    SELECT id, first_name as firstName, last_name as lastName, first_name || ' ' || last_name as name, username, email, role, is_active, created_at, role as role_name
     FROM appuser
     ORDER BY created_at DESC
   `)
@@ -35,9 +38,9 @@ async function getUsers() {
 async function getRoles() {
   // Return static roles since Role table doesn't exist in schema
   const roles = [
-    { id: "ADMIN", name: "Administrator", description: "Full access to all resources" },
-    { id: "MANAGER", name: "Manager", description: "Can manage most resources" },
-    { id: "USER", name: "User", description: "Standard user access" },
+    { id: 1, name: "Administrator", description: "Full access to all resources" },
+    { id: 2, name: "Manager", description: "Can manage most resources" },
+    { id: 3, name: "User", description: "Standard user access" },
   ]
 
   const rolesWithPermissions: RoleWithPermissions[] = roles.map(role => ({
@@ -53,10 +56,7 @@ export default async function UsersManagementPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">User Management</h1>
-        <p className="text-muted-foreground">Manage users, roles, and permissions</p>
-      </div>
+      <PageHeader title="User Management" description="Manage users, roles, and permissions" />
       <UsersManagementClient users={users} roles={roles} />
     </div>
   )

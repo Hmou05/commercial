@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { ArrowLeft, Loader2 } from "lucide-react"
 import Link from "next/link"
+import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import { useSettings } from "@/app/providers/settings-context"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,6 +25,7 @@ export default function SystemSettingsPage() {
   const [isSaving, setIsSaving] = useState(false)
   const [alertOpen, setAlertOpen] = useState(false)
   const [alertContent, setAlertContent] = useState({ title: "", description: "" })
+  const { refreshSettings } = useSettings()
 
   const [companyInfo, setCompanyInfo] = useState({
     companyName: "",
@@ -47,6 +50,29 @@ export default function SystemSettingsPage() {
   useEffect(() => {
     loadSettings()
   }, [])
+
+  async function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      showAlert("Error", "Please select a valid image file (PNG, JPG, SVG)")
+      return
+    }
+
+    // Validate size (limit to 2MB for Base64 storage)
+    if (file.size > 2 * 1024 * 1024) {
+      showAlert("Error", "Image size should be less than 2MB")
+      return
+    }
+
+    const reader = new FileReader()
+    reader.onload = (event) => {
+      setCompanyInfo({ ...companyInfo, logo_url: event.target?.result as string })
+    }
+    reader.readAsDataURL(file)
+  }
 
   async function loadSettings() {
     try {
@@ -87,6 +113,7 @@ export default function SystemSettingsPage() {
 
       if (response.ok) {
         showAlert("Success", "Company information saved successfully")
+        await refreshSettings()
       } else {
         showAlert("Error", "Failed to save company information")
       }
@@ -109,6 +136,7 @@ export default function SystemSettingsPage() {
 
       if (response.ok) {
         showAlert("Success", "Business settings saved successfully")
+        await refreshSettings()
       } else {
         showAlert("Error", "Failed to save business settings")
       }
@@ -123,7 +151,7 @@ export default function SystemSettingsPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        <Loader2 className="h-8 w-8 text-muted-foreground" />
       </div>
     )
   }
@@ -136,10 +164,7 @@ export default function SystemSettingsPage() {
             <ArrowLeft className="h-4 w-4" />
           </Link>
         </Button>
-        <div>
-          <h1 className="text-2xl font-bold">System Settings</h1>
-          <p className="text-muted-foreground">Configure your company and system information</p>
-        </div>
+        <PageHeader title="System Settings" description="Configure your company and system information" />
       </div>
 
       <Card>
@@ -181,14 +206,58 @@ export default function SystemSettingsPage() {
                   onChange={(e) => setCompanyInfo({ ...companyInfo, sub_title: e.target.value })}
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="logo-url">Logo URL</Label>
-                <Input
-                  id="logo-url"
-                  placeholder="https://..."
-                  value={companyInfo.logo_url}
-                  onChange={(e) => setCompanyInfo({ ...companyInfo, logo_url: e.target.value })}
-                />
+              <div className="space-y-4">
+                <Label htmlFor="logo-upload">Logo de l'entreprise</Label>
+                <div className="flex items-center gap-6">
+                  {companyInfo.logo_url ? (
+                    <div className="relative group h-24 w-24 border-2 border-emerald-100 rounded-xl bg-white flex items-center justify-center overflow-hidden shadow-sm">
+                      <img
+                        src={companyInfo.logo_url}
+                        alt="Logo Preview"
+                        className="max-h-full max-w-full object-contain p-2"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = 'https://placehold.co/100x100?text=No+Logo';
+                        }}
+                      />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="h-7 text-[10px]"
+                          onClick={() => setCompanyInfo({ ...companyInfo, logo_url: '' })}
+                        >
+                          Retirer
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="h-24 w-24 border-2 border-dashed border-emerald-100 rounded-xl bg-emerald-50/30 flex items-center justify-center text-[10px] text-emerald-600/50 text-center px-4 font-medium uppercase tracking-wider leading-relaxed">
+                      Aucun Logo
+                    </div>
+                  )}
+
+                  <div className="flex-1 space-y-3">
+                    <div className="flex flex-col gap-2">
+                      <Input
+                        id="logo-upload"
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleLogoUpload}
+                      />
+                      <Button
+                        variant="outline"
+                        className="w-full border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 transition-all font-bold"
+                        onClick={() => document.getElementById('logo-upload')?.click()}
+                      >
+                        {companyInfo.logo_url ? "Remplacer le Logo" : "Choisir un Fichier"}
+                      </Button>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground italic px-1">
+                      Sélectionnez une image (PNG, JPG, SVG). Taille max: 2Mo.
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
 

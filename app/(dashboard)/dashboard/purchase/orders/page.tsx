@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import type { PurchaseOrder } from "@/lib/types"
 import { OrdersClient } from "./orders-client"
+import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
 
 interface OrderWithSupplier extends PurchaseOrder {
   supplier_name: string
@@ -21,10 +22,7 @@ export default async function OrdersPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Purchase Orders</h1>
-        <p className="text-muted-foreground">Manage orders to suppliers</p>
-      </div>
+      <PageHeader title="Purchase Orders" description="Manage orders to suppliers" />
       <OrdersClient orders={orders} />
     </div>
   )

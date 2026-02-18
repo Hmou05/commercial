@@ -13,6 +13,9 @@ import type { Supplier, Product, PurchaseOrder } from "@/lib/types"
 import { createOrder, updateOrder } from "./actions"
 import { useLineItems } from "@/hooks/use-line-items"
 import { LineItemsTable } from "@/components/documents/line-items-table"
+import { EntitySearch } from "@/components/documents/entity-search"
+import { DatePicker } from "@/components/ui/date-picker"
+import { cn } from "@/lib/utils"
 
 interface OrderFormProps {
   suppliers: Supplier[]
@@ -23,7 +26,9 @@ interface OrderFormProps {
 export function OrderForm({ suppliers, products, initialData }: OrderFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
-  const [supplierId, setSupplierId] = useState(initialData?.supplier_id || "")
+  const [supplierId, setSupplierId] = useState<number | "">(initialData?.supplier_id || "")
+  const [orderId, setOrderId] = useState(initialData?.order_id || "")
+  const [date, setDate] = useState<Date | undefined>(initialData?.date ? new Date(initialData.date) : new Date())
   const [validityDays, setValidityDays] = useState(initialData?.validity_days || 30)
   const [notes, setNotes] = useState(initialData?.notes || "")
 
@@ -31,7 +36,7 @@ export function OrderForm({ suppliers, products, initialData }: OrderFormProps) 
     const product = products.find(p => p.id === item.product_id)
     const tax_rate = product?.tax_rate || 0
     return {
-      id: item.id,
+      id: item.id || Math.random(),
       product_id: item.product_id,
       product_name: product?.name || "",
       qte: Number(item.qty),
@@ -69,16 +74,21 @@ export function OrderForm({ suppliers, products, initialData }: OrderFormProps) 
     setLoading(true)
 
     const data = {
-      supplier_id: supplierId,
+      supplier_id: Number(supplierId),
+      order_id: orderId,
+      date: date?.toISOString(),
       validity_days: validityDays,
       notes,
       total_ht: totalHt,
       total_ttc: totalTtc,
-      lines: getSubmitData(),
+      lines: getSubmitData().map(line => ({
+        ...line,
+        product_id: Number(line.product_id)
+      })),
     }
 
     const result = initialData
-      ? await updateOrder(initialData.id, data)
+      ? await updateOrder(Number(initialData.id), data)
       : await createOrder(data)
 
     if (result.success) {
@@ -100,20 +110,32 @@ export function OrderForm({ suppliers, products, initialData }: OrderFormProps) 
             <CardTitle>Fournisseur & Logistique</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label>Fournisseur</Label>
-              <Select value={supplierId} onValueChange={setSupplierId} required>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select supplier" />
-                </SelectTrigger>
-                <SelectContent>
-                  {suppliers.map((supplier) => (
-                    <SelectItem key={supplier.id} value={supplier.id}>
-                      {supplier.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>Fournisseur</Label>
+                <EntitySearch
+                  entities={suppliers}
+                  value={supplierId}
+                  onSelect={setSupplierId}
+                  placeholder="Sélectionner un fournisseur"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>N° Commande Fournisseur</Label>
+                <Input
+                  placeholder="Ex: BC-2023-001"
+                  value={orderId}
+                  onChange={(e) => setOrderId(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Date de Commande</Label>
+                <DatePicker
+                  date={date}
+                  setDate={setDate}
+                />
+              </div>
             </div>
           </CardContent>
         </Card>

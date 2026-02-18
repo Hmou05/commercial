@@ -7,10 +7,20 @@ import { DocumentPrintTemplate } from "@/components/documents/document-print-tem
 import { mergeDocumentItems } from "@/lib/document-utils"
 import { useEffect, useState, useMemo } from "react"
 import { Button } from "@/components/ui/button"
+import { generateDocumentPDF } from "@/lib/pdf-utils"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from "@/components/ui/alert-dialog"
 import { formatDateTime } from "@/lib/date-utils"
 import { deleteDeliveryNote, updateDeliveryNoteStatus } from "../actions"
 import { toast } from "sonner"
@@ -23,6 +33,7 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
   const router = useRouter()
   const [companyInfo, setCompanyInfo] = useState<any>(null)
   const [statusLoading, setStatusLoading] = useState(false)
+  const [showConflictDialog, setShowConflictDialog] = useState(false)
 
   const initialItems = deliveryNote.items || deliveryNote.products || []
   const { mergedItems, conflicts } = useMemo(() => mergeDocumentItems(initialItems), [initialItems])
@@ -91,12 +102,13 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
 
   useEffect(() => {
     if (conflicts.length > 0) {
-      const conflictMsg = conflicts.map(c =>
-        `- ${c.productName} est présent avec des prix différents (${c.price1} vs ${c.price2})`
-      ).join('\n')
-      alert(`Attention : Certains produits en doublon ont des prix différents et n'ont pas pu être fusionnés :\n\n${conflictMsg}`)
+      setShowConflictDialog(true)
     }
   }, [conflicts])
+
+  const conflictMsg = conflicts.map(c =>
+    `- ${c.productName} (${c.price1} MAD vs ${c.price2} MAD)`
+  )
 
   return (
     <div className="space-y-6">
@@ -157,7 +169,25 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
             <Trash2 className="h-4 w-4 mr-2" />
             Delete
           </Button>
-          <Button variant="outline" size="sm">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => generateDocumentPDF({
+              type: "DELIVERY NOTE",
+              number: deliveryNote.delivery_note_number,
+              date: deliveryNote.created_at,
+              partnerName: deliveryNote.customer_name,
+              partnerAddress: deliveryNote.customer_address,
+              partnerPhone: deliveryNote.customer_phone,
+              partnerEmail: deliveryNote.customer_email,
+              partnerIce: deliveryNote.customer_ice,
+              items: mergedItems,
+              totalHt: deliveryNote.total_ht || (deliveryNote.total_ttc / 1.2),
+              totalTtc: deliveryNote.total_ttc,
+              notes: deliveryNote.notes,
+              company: companyInfo
+            })}
+          >
             <FileText className="h-4 w-4 mr-2" />
             Export PDF
           </Button>
@@ -273,6 +303,7 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
         partnerAddress={deliveryNote.customer_address}
         partnerPhone={deliveryNote.customer_phone}
         partnerEmail={deliveryNote.customer_email}
+        partnerIce={deliveryNote.customer_ice}
         items={mergedItems}
         totalHt={deliveryNote.total_ht || (deliveryNote.total_ttc / 1.2)}
         totalTtc={deliveryNote.total_ttc}
@@ -280,6 +311,25 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
         status={deliveryNote.status}
         company={companyInfo}
       />
+
+      <AlertDialog open={showConflictDialog} onOpenChange={setShowConflictDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Product Conflicts Detected</AlertDialogTitle>
+            <AlertDialogDescription>
+              Some duplicate products have different prices and could not be merged automatically:
+              <ul className="mt-4 space-y-2 list-disc pl-4 text-destructive font-medium">
+                {conflictMsg.map((msg, i) => (
+                  <li key={i}>{msg}</li>
+                ))}
+              </ul>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setShowConflictDialog(false)}>OK</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

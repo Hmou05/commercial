@@ -1,241 +1,273 @@
 "use client"
 
-import { Check, CreditCard, Banknote, Landmark, Calendar, User, FileText, ArrowLeft } from "lucide-react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { ArrowLeft, Printer, Download } from "lucide-react"
 import { formatCurrency } from "@/lib/utils"
+import { useEffect, useState, useRef } from "react"
+import { amountToWordsFr } from "@/lib/number-to-words-fr"
+import html2canvas from "html2canvas"
+import jsPDF from "jspdf"
 
 interface PaymentDetailClientProps {
     payment: any
 }
 
 export function PaymentDetailClient({ payment }: PaymentDetailClientProps) {
-    const isCheque = payment.method?.toLowerCase() === "cheque"
-    const isCash = payment.method?.toLowerCase() === "cash"
-    const isCard = payment.method?.toLowerCase() === "card"
-    const isTransfer = payment.method?.toLowerCase() === "bank"
+    const [companyInfo, setCompanyInfo] = useState<any>(null)
+    const componentRef = useRef<HTMLDivElement>(null)
+
+    useEffect(() => {
+        async function loadSettings() {
+            try {
+                const response = await fetch("/api/settings?category=company")
+                if (response.ok) {
+                    const data = await response.json()
+                    if (data.data) {
+                        setCompanyInfo({
+                            name: data.data.companyName,
+                            address: data.data.address,
+                            phone: data.data.phone,
+                            ice: data.data.taxId, // Assuming taxId maps to ICE based on usage
+                            rc: data.data.rc,
+                            patente: data.data.patente,
+                            logo_url: data.data.logo_url,
+                            city: data.data.city || "BIOUGRA"
+                        })
+                    }
+                }
+            } catch (error) {
+                console.error("Error loading company settings:", error)
+            }
+        }
+        loadSettings()
+    }, [])
+
+    const handlePrint = () => {
+        window.print()
+    }
+
+    const handleDownload = async () => {
+        if (!componentRef.current) return
+
+        try {
+            const canvas = await html2canvas(componentRef.current, {
+                scale: 2,
+                logging: false,
+                useCORS: true
+            })
+            const imgData = canvas.toDataURL("image/png")
+            const pdf = new jsPDF({
+                orientation: "portrait",
+                unit: "mm",
+                format: "a4"
+            })
+            const imgProps = pdf.getImageProperties(imgData)
+            const pdfWidth = pdf.internal.pageSize.getWidth()
+            const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width
+            pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight)
+            pdf.save(`RECU-PAIEMENT-${payment.id}.pdf`)
+        } catch (error) {
+            console.error("Error generating PDF:", error)
+        }
+    }
 
     return (
-        <div className="space-y-6">
-            <div className="flex items-center gap-4 animate-in fade-in slide-in-from-left-4 duration-500">
-                <Button variant="ghost" size="icon" asChild>
-                    <Link href="/dashboard/sales/payments">
-                        <ArrowLeft className="h-4 w-4" />
-                    </Link>
-                </Button>
-                <div>
-                    <h1 className="text-2xl font-bold">Payment Details</h1>
-                    <p className="text-muted-foreground">
-                        Received on {new Date(payment.created_at).toLocaleDateString()}
-                    </p>
+        <div className="space-y-6 bg-slate-50 min-h-screen p-4 md:p-8">
+            <div className="flex items-center justify-between no-print max-w-[210mm] mx-auto">
+                <div className="flex items-center gap-4">
+                    <Button variant="ghost" size="icon" asChild>
+                        <Link href="/dashboard/sales/payments">
+                            <ArrowLeft className="h-4 w-4" />
+                        </Link>
+                    </Button>
+                    <h1 className="text-xl font-bold">Détails du paiement</h1>
+                </div>
+                <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={handlePrint}>
+                        <Printer className="mr-2 h-4 w-4" />
+                        Imprimer
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={handleDownload}>
+                        <Download className="mr-2 h-4 w-4" />
+                        Télécharger
+                    </Button>
                 </div>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-2">
-                {/* Payment visualization */}
-                <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
-                    {isCheque ? (
-                        <div
-                            className="relative w-full aspect-[21/9] bg-[#f9f7dc] border-2 border-amber-200 rounded-lg p-6 shadow-xl flex flex-col justify-between overflow-hidden transition-all duration-1000 ease-out transform"
-                        >
-                            {/* Decorative patterns */}
-                            <div className="absolute top-0 right-0 w-32 h-32 bg-amber-100 opacity-20 rounded-full -mr-16 -mt-16" />
-                            <div className="absolute bottom-4 left-1/4 w-1/2 h-[1px] bg-amber-300 opacity-50" />
+            {/* A4 Paper Container */}
+            <div className="flex justify-center">
+                <div
+                    ref={componentRef}
+                    className="bg-white text-black font-serif shadow-2xl mx-auto print:shadow-none print:m-0 print:w-full"
+                    style={{
+                        width: '210mm',
+                        minHeight: '297mm',
+                        padding: '10mm 15mm',
+                        boxSizing: 'border-box',
+                        position: 'relative'
+                    }}
+                >
+                    {/* Header */}
+                    <div className="flex flex-col items-center mb-8">
+                        <div className="flex items-center gap-4 mb-2">
+                            {companyInfo?.logo_url && (
+                                <img src={companyInfo.logo_url} alt="Logo" className="h-20 object-contain" />
+                            )}
+                            <div className="text-center">
+                                <h1 className="text-3xl font-black uppercase tracking-wider">
+                                    {companyInfo?.name || "STE HAMMOU GREEN IRRIGATION"}
+                                </h1>
+                                <p className="text-sm font-bold uppercase tracking-widest text-[#008A45]">
+                                    Vente et Installation des Equipements d'Irrigation
+                                </p>
+                            </div>
+                        </div>
+                        <div className="w-full h-0.5 bg-black mt-2"></div>
+                    </div>
 
-                            <div className="flex justify-between items-start">
-                                <div className="space-y-1">
-                                    <h3 className="text-sm font-serif italic text-amber-800 uppercase tracking-widest">Bank Cheque</h3>
-                                    <p className="text-[10px] text-amber-700 font-mono">{payment.notes || "CHQ-XXXXXXXX"}</p>
+                    {/* Receipt Title & Number */}
+                    <div className="flex justify-between items-start mb-8">
+                        <div className="border-[1.5px] border-black rounded-xl p-4 w-[45%]">
+                            <h2 className="text-xl font-black uppercase text-center border-b border-black pb-2 mb-2 bg-gray-50 rounded-t-lg -mt-4 -mx-4 pt-4">
+                                REÇU DE PAIEMENT
+                            </h2>
+                            <div className="space-y-2 text-sm">
+                                <div className="flex justify-between">
+                                    <span className="font-bold">N° Reçu :</span>
+                                    <span className="font-mono font-medium">{String(payment.id).padStart(6, '0')}</span>
                                 </div>
-                                <div className="text-right">
-                                    <p className="text-[10px] text-amber-700 uppercase font-bold">Date</p>
-                                    <p className="text-sm font-serif border-b border-amber-400 min-w-[100px]">
-                                        {new Date(payment.created_at).toLocaleDateString()}
-                                    </p>
+                                <div className="flex justify-between">
+                                    <span className="font-bold">Date :</span>
+                                    <span>{new Date(payment.created_at).toLocaleDateString("fr-FR")}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="font-bold">Heure :</span>
+                                    <span>{new Date(payment.created_at).toLocaleTimeString("fr-FR", { hour: '2-digit', minute: '2-digit' })}</span>
                                 </div>
                             </div>
+                        </div>
 
-                            <div className="flex items-center gap-4 mt-4">
-                                <span className="text-xs uppercase font-bold text-amber-800">Pay to the order of</span>
-                                <span className="flex-1 border-b border-dotted border-amber-900 pb-1 text-lg font-serif italic">
-                                    Commercial Management System
+                        <div className="border-[1.5px] border-black rounded-xl p-4 w-[45%]">
+                            <h3 className="text-sm font-black uppercase text-center border-b border-black pb-1 mb-2">
+                                CLIENT
+                            </h3>
+                            <div className="space-y-1 text-sm">
+                                <p className="font-bold uppercase text-lg">{payment.customer_name}</p>
+                                <p><span className="font-medium">Tél:</span> {payment.customer_email || "N/A"}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Payment Details Body */}
+                    <div className="border border-black mb-8">
+                        <div className="bg-gray-100 border-b border-black p-2 text-center font-bold uppercase text-sm">
+                            Détails du Règlement
+                        </div>
+                        <div className="p-4 space-y-6">
+
+                            {/* Amounts */}
+                            <div className="flex items-center justify-between border-b border-dotted border-gray-400 pb-4">
+                                <span className="text-sm font-bold uppercase">Montant Payé</span>
+                                <span className="text-2xl font-black font-mono">
+                                    {formatCurrency(payment.amount)}
                                 </span>
                             </div>
 
-                            <div className="flex justify-between items-end gap-2 mt-4">
-                                <div className="flex-1">
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-[10px] uppercase font-bold text-amber-800 whitespace-nowrap">Amount in words</span>
-                                        <span className="flex-1 border-b border-amber-400 italic text-sm text-amber-900">
-                                            {payment.amount.toLocaleString()} MAD Total
-                                        </span>
-                                    </div>
-                                </div>
-                                <div className="bg-white border-2 border-amber-300 px-4 py-2 rounded font-mono font-bold text-lg shadow-inner">
-                                    {formatCurrency(payment.amount)}
-                                </div>
-                            </div>
-
-                            <div className="flex justify-between items-end mt-4">
-                                <div className="font-mono text-[11px] text-amber-800 tracking-[0.2em]">
-                                    ⑈ 123456789 ⑈ 0000000000 ⑈ 000
-                                </div>
-                                <div className="text-center">
-                                    <p className="text-[8px] uppercase text-amber-700 mb-1">Signature</p>
-                                    <div className="w-24 border-b border-amber-800 h-6 italic text-sm font-serif pt-1">
-                                        {payment.customer_name}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    ) : (
-                        <div
-                            className="relative w-full aspect-[21/9] bg-gradient-to-br from-slate-900 to-slate-800 rounded-xl p-6 shadow-2xl overflow-hidden border border-slate-700 transition-all duration-500"
-                        >
-                            {/* Card Decoration */}
-                            <div className="absolute -top-10 -right-10 w-40 h-40 bg-blue-500/10 rounded-full blur-3xl animate-pulse" />
-                            <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-purple-500/10 rounded-full blur-3xl animate-pulse" />
-
-                            <div className="h-full flex flex-col justify-between relative z-10">
-                                <div className="flex justify-between items-center">
-                                    <div className="h-10 w-14 bg-slate-700/50 rounded flex items-center justify-center border border-slate-600 backdrop-blur-sm">
-                                        {isCash ? <Banknote className="text-green-400 h-6 w-6" /> :
-                                            isCard ? <CreditCard className="text-blue-400 h-6 w-6" /> :
-                                                <Landmark className="text-purple-400 h-6 w-6" />}
-                                    </div>
-                                    <h2 className="text-slate-400 uppercase tracking-[0.3em] text-[10px] font-bold">
-                                        DIGITAL TRANSACTION
-                                    </h2>
-                                </div>
-
-                                <div className="space-y-1">
-                                    <p className="text-slate-500 text-[10px] uppercase font-bold tracking-widest">Transaction Amount</p>
-                                    <div className="flex items-baseline gap-2">
-                                        <span className="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-400">
-                                            {payment.amount.toLocaleString()}
-                                        </span>
-                                        <span className="text-slate-400 font-medium">MAD</span>
-                                    </div>
-                                </div>
-
-                                <div className="flex justify-between items-end">
-                                    <div className="space-y-1">
-                                        <p className="text-slate-500 text-[8px] uppercase font-bold">Processed By</p>
-                                        <p className="text-white text-xs font-mono tracking-wider">{payment.created_by_name || "SYSTEM"}</p>
-                                    </div>
-                                    <div className="text-right space-y-1">
-                                        <p className="text-slate-500 text-[8px] uppercase font-bold">Payment Method</p>
-                                        <p className="text-white text-xs font-bold uppercase tracking-widest">
-                                            {isCash ? "CASH FLOW" : isCard ? "CREDIT CARD" : "BANK TRANSFER"}
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Transaction Animation overlay */}
-                            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent skew-x-12 translate-x-[-200%] animate-[shimmer_3s_infinite]" />
-                        </div>
-                    )}
-
-                    <Card className="bg-slate-50/50 border-slate-200">
-                        <CardHeader className="pb-2">
-                            <CardTitle className="text-sm text-slate-500 uppercase tracking-wider">Transaction Summary</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="p-3 bg-white rounded-lg border border-slate-100 shadow-sm">
-                                    <p className="text-[10px] text-slate-400 uppercase font-bold mb-1">Status</p>
-                                    <div className="flex items-center gap-2 text-green-600">
-                                        <Check className="h-4 w-4" />
-                                        <span className="font-bold">COMPLETED</span>
-                                    </div>
-                                </div>
-                                <div className="p-3 bg-white rounded-lg border border-slate-100 shadow-sm">
-                                    <p className="text-[10px] text-slate-400 uppercase font-bold mb-1">Reference</p>
-                                    <span className="font-mono text-xs font-medium">{payment.id.slice(0, 8).toUpperCase()}</span>
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
-                </div>
-
-                {/* Info detail cards */}
-                <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-700">
-                    <Card className="overflow-hidden border-slate-200 shadow-lg">
-                        <CardHeader className="bg-slate-50 border-b border-slate-200">
-                            <CardTitle className="text-base flex items-center gap-2">
-                                <User className="h-4 w-4 text-slate-500" />
-                                Entity Information
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="pt-6 space-y-4">
-                            <div className="grid grid-cols-[100px_1fr] items-center gap-4">
-                                <span className="text-slate-400 text-sm font-medium">Customer</span>
-                                <span className="font-semibold text-slate-900">{payment.customer_name}</span>
-                            </div>
-                            <div className="grid grid-cols-[100px_1fr] items-center gap-4">
-                                <span className="text-slate-400 text-sm font-medium">Email</span>
-                                <span className="text-sm text-slate-600">{payment.customer_email || "N/A"}</span>
-                            </div>
-                            <div className="grid grid-cols-[100px_1fr] items-start gap-4 pt-2 border-t border-slate-100">
-                                <span className="text-slate-400 text-sm font-medium pt-1">Reference</span>
-                                <p className="text-sm text-slate-600 leading-relaxed italic border-l-2 border-amber-200 pl-3">
-                                    {payment.notes || "No additional notes provided for this transaction."}
+                            {/* Amount in Words */}
+                            <div className="space-y-2 pb-4 border-b border-dotted border-gray-400">
+                                <span className="text-xs font-bold uppercase text-gray-500">La somme de (en toutes lettres)</span>
+                                <p className="text-lg font-bold italic uppercase indent-4">
+                                    {amountToWordsFr(payment.amount)} Dirhams
                                 </p>
                             </div>
-                        </CardContent>
-                    </Card>
 
-                    <Card className="overflow-hidden border-slate-200 shadow-lg">
-                        <CardHeader className="bg-slate-50 border-b border-slate-200">
-                            <CardTitle className="text-base flex items-center gap-2">
-                                <FileText className="h-4 w-4 text-slate-500" />
-                                Linked Invoice
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="pt-6 space-y-4">
-                            <div className="flex justify-between items-center">
-                                <div className="space-y-1">
-                                    <p className="text-[10px] text-slate-400 uppercase font-bold">Invoice Ref</p>
-                                    <Link
-                                        href={`/dashboard/sales/invoices/${payment.invoice_id}`}
-                                        className="text-lg font-bold text-blue-600 hover:text-blue-800 transition-colors"
-                                    >
-                                        INV-{payment.invoice_number}
-                                    </Link>
-                                </div>
-                                <div className="text-right space-y-1">
-                                    <p className="text-[10px] text-slate-400 uppercase font-bold">Total Amount</p>
-                                    <p className="text-lg font-bold text-slate-900">{formatCurrency(payment.invoice_total)}</p>
-                                </div>
-                            </div>
-
-                            <div className="pt-4 space-y-2">
-                                <div className="flex justify-between text-xs">
-                                    <span className="text-slate-500">Invoice Progress</span>
-                                    <span className="text-slate-900 font-medium">
-                                        {Math.min(100, Math.round((Number(payment.invoice_paid) / Number(payment.invoice_total)) * 100))}% Paid
+                            {/* Payment Method */}
+                            <div className="grid grid-cols-2 gap-4 pb-4 border-b border-dotted border-gray-400">
+                                <div>
+                                    <span className="text-xs font-bold uppercase text-gray-500 block mb-1">Mode de Paiement</span>
+                                    <span className="font-medium uppercase border border-black px-2 py-1 rounded inline-block">
+                                        {payment.method === 'card' ? 'Carte Bancaire' :
+                                            payment.method === 'check' || payment.method === 'cheque' ? 'Chèque' :
+                                                payment.method === 'bank_transfer' || payment.method === 'bank' ? 'Virement' :
+                                                    'Espèces'}
                                     </span>
                                 </div>
-                                <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                                    <div
-                                        className="h-full bg-blue-500 rounded-full transition-all duration-1000 ease-out"
-                                        style={{ width: `${Math.min(100, (Number(payment.invoice_paid) / Number(payment.invoice_total)) * 100)}%` }}
-                                    />
+                                {payment.invoice_number && (
+                                    <div className="text-right">
+                                        <span className="text-xs font-bold uppercase text-gray-500 block mb-1">Concerne la Facture</span>
+                                        <Link href={`/dashboard/sales/invoices/${payment.invoice_id}`} className="font-medium hover:underline text-blue-600 print:text-black print:no-underline">
+                                            FA-{payment.invoice_number}
+                                        </Link>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Reference / Notes */}
+                            {payment.notes && (
+                                <div>
+                                    <span className="text-xs font-bold uppercase text-gray-500 block mb-1">Notes / Référence</span>
+                                    <p className="text-sm italic p-2 bg-gray-50 border border-gray-200 rounded">
+                                        {payment.notes}
+                                    </p>
+                                </div>
+                            )}
+
+                            {/* Invoice Status Snapshot */}
+                            <div className="bg-gray-50 p-3 rounded border border-gray-200 mt-4">
+                                <div className="flex justify-between text-xs mb-1">
+                                    <span>Total Facture:</span>
+                                    <span className="font-medium">{formatCurrency(payment.invoice_total)}</span>
+                                </div>
+                                <div className="flex justify-between text-xs mb-1">
+                                    <span>Total Payé (à date):</span>
+                                    <span className="font-medium">{formatCurrency(payment.invoice_paid)}</span>
                                 </div>
                             </div>
-                        </CardContent>
-                    </Card>
+                        </div>
+                    </div>
+
+                    {/* Signatures */}
+                    <div className="grid grid-cols-2 gap-12 mt-12 mb-12">
+                        <div className="text-center">
+                            <div className="mb-2 text-xs font-bold uppercase underline">Le Client</div>
+                            <div className="h-24 border border-black rounded-lg"></div>
+                        </div>
+                        <div className="text-center">
+                            <div className="mb-2 text-xs font-bold uppercase underline">Cachet & Signature</div>
+                            <div className="h-24 border border-black rounded-lg relative">
+                                {/* Optional: Stamp placeholder or image if available */}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Footer */}
+                    <div className="absolute bottom-10 left-0 right-0 px-12 text-center">
+                        <div className="w-full h-px bg-black mb-2"></div>
+                        <p className="text-[9px] font-bold uppercase">
+                            {companyInfo?.name} - {companyInfo?.address} - {companyInfo?.city}
+                        </p>
+                        <p className="text-[8px] font-medium text-gray-600 uppercase mt-1">
+                            RC: {companyInfo?.rc} - ICE: {companyInfo?.ice} - PATENTE: {companyInfo?.patente} - TÉL: {companyInfo?.phone}
+                        </p>
+                    </div>
                 </div>
             </div>
 
             <style jsx global>{`
-        @keyframes shimmer {
-          0% { transform: translateX(-150%) skewX(12deg); }
-          100% { transform: translateX(250%) skewX(12deg); }
-        }
-      `}</style>
+                @media print {
+                    @page {
+                        size: A4;
+                        margin: 0;
+                    }
+                    body {
+                        background: white;
+                    }
+                    .no-print {
+                        display: none !important;
+                    }
+                }
+            `}</style>
         </div>
     )
 }

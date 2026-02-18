@@ -26,9 +26,9 @@ export type DocumentStatus =
  */
 export async function updateDocumentStatus(
   documentType: DocumentType,
-  documentId: string,
+  documentId: number,
   newStatus: DocumentStatus,
-  userId: string,
+  userId: number,
   ipAddress?: string,
 ): Promise<{ success: boolean; error?: string }> {
   try {
@@ -127,9 +127,9 @@ function validateStatusTransition(
  */
 async function handleStatusChange(
   documentType: DocumentType,
-  documentId: string,
+  documentId: number,
   newStatus: DocumentStatus,
-  userId: string,
+  userId: number,
 ): Promise<void> {
   try {
     // Basic side effects
@@ -144,7 +144,7 @@ async function handleStatusChange(
  */
 export async function getDocumentStatusHistory(
   documentType: DocumentType,
-  documentId: string,
+  documentId: number,
 ): Promise<
   Array<{
     status: string
@@ -194,7 +194,7 @@ export async function updateOverdueInvoices(): Promise<number> {
 /**
  * Auto-update invoice status to paid when fully paid
  */
-export async function checkAndUpdatePaidStatus(invoiceId: string, invoiceType: "sales" | "purchase"): Promise<void> {
+export async function checkAndUpdatePaidStatus(invoiceId: number, invoiceType: "sales" | "purchase"): Promise<void> {
   try {
     const tableName = invoiceType === "sales" ? "sales_invoices" : "purchase_invoices"
     const paymentTable = invoiceType === "sales" ? "customer_payments" : "supplier_payments"

@@ -3,7 +3,8 @@ import { query } from "@/lib/db"
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { id } = await params
+    const { id: idStr } = await params
+    const id = Number(idStr)
 
     await query(`UPDATE appuser SET is_active = false WHERE id = $1`, [id])
 

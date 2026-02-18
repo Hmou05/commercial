@@ -9,9 +9,9 @@ import { formatAuditChange } from "@/lib/audit-utils"
 import { ExportButton } from "@/components/export/export-button"
 
 interface AuditLog {
-  id: string
+  id: number
   table_name: string
-  record_id: string
+  record_id: number
   operation: "INSERT" | "UPDATE" | "DELETE"
   old_values?: Record<string, any>
   new_values?: Record<string, any>
@@ -38,7 +38,7 @@ export function AuditLogClient({ initialLogs }: AuditLogClientProps) {
   const filteredLogs = logs.filter((log) => {
     const matchesSearch =
       log.table_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      log.record_id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      log.record_id ||
       log.changed_by_name.toLowerCase().includes(searchQuery.toLowerCase())
 
     const matchesTable = filterTable === "all" || log.table_name === filterTable
@@ -106,7 +106,7 @@ export function AuditLogClient({ initialLogs }: AuditLogClientProps) {
               </TableCell>
               <TableCell className="font-medium text-sm">{log.changed_by_name || "System"}</TableCell>
               <TableCell className="text-sm">{log.table_name}</TableCell>
-              <TableCell className="text-sm font-mono text-muted-foreground">{log.record_id.slice(0, 8)}...</TableCell>
+              <TableCell className="text-sm font-mono text-muted-foreground">{log.record_id}...</TableCell>
               <TableCell>
                 <Badge
                   variant={

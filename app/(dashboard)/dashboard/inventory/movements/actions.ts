@@ -9,7 +9,7 @@ export async function getProductsWithStock() {
   if (!session) return []
 
   return await query<{
-    id: string
+    id: number
     name: string
     category_name: string | null
     total_stock: number
@@ -18,31 +18,29 @@ export async function getProductsWithStock() {
     sell_price: number
   }>(`
     SELECT 
-      p.id,
-      p.name,
-      c.name as category_name,
-      COALESCE(SUM(s.qty), 0) as total_stock,
-      p.buy_price_ht,
-      p.buy_price_ttc,
-      p.sell_price
-    FROM products p
-    LEFT JOIN categories c ON p.category_id = c.id
-    LEFT JOIN stock s ON p.id = s.product_id
-    GROUP BY p.id, p.name, c.name, p.buy_price_ht, p.buy_price_ttc, p.sell_price
-    ORDER BY p.name
+      id,
+      name,
+      category_name,
+      total_stock,
+      buy_price_ht,
+      buy_price_ttc,
+      sell_price
+    FROM v_products
+    WHERE product_type != 'service'
+    ORDER BY name
   `)
 }
 
 // Get supplier movements (purchases) for a product
-export async function getSupplierMovements(productId: string) {
+export async function getSupplierMovements(productId: number) {
   const session = await getSession()
   if (!session) return []
 
   return await query<{
-    id: string
-    delivery_note_id: string
+    id: number
+    delivery_note_id: number
     delivery_note_number: number
-    supplier_id: string
+    supplier_id: number
     supplier_name: string
     qty: number
     price: number
@@ -68,15 +66,15 @@ export async function getSupplierMovements(productId: string) {
 }
 
 // Get customer movements (sales) for a product
-export async function getCustomerMovements(productId: string) {
+export async function getCustomerMovements(productId: number) {
   const session = await getSession()
   if (!session) return []
 
   return await query<{
-    id: string
-    delivery_note_id: string
+    id: number
+    delivery_note_id: number
     delivery_note_number: number
-    customer_id: string
+    customer_id: number
     customer_name: string
     qty: number
     price: number

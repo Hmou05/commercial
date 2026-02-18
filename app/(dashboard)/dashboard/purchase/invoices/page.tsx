@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import type { PurchaseInvoice } from "@/lib/types"
 import { SupplierInvoicesClient } from "./invoices-client"
+import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
 
 interface InvoiceWithDetails extends PurchaseInvoice {
   supplier_name: string
@@ -34,10 +35,7 @@ export default async function SupplierInvoicesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Supplier Invoices</h1>
-        <p className="text-muted-foreground">Manage purchase invoices and track payments</p>
-      </div>
+      <PageHeader title="Factures Fournisseurs" description="Gérer les factures d'achat et suivre les paiements" />
       <SupplierInvoicesClient invoices={invoices} />
     </div>
   )

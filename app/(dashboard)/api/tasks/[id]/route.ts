@@ -9,7 +9,8 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const { id } = await params
+    const { id: idStr } = await params
+    const id = Number(idStr)
     const body = await request.json()
     const { title, description, priority, status, assigned_to, due_date, task_type } = body
 
@@ -38,14 +39,15 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: number }> }) {
   try {
     const session = await getUserSession()
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const { id } = await params
+    const { id: idStr } = await params
+    const id = Number(idStr)
 
     await query(
       `DELETE FROM tasks WHERE id = $1`,

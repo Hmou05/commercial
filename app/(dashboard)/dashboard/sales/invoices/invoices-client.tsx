@@ -1,5 +1,7 @@
 "use client"
 import { useRouter } from "next/navigation"
+import { format } from "date-fns"
+import { useAutoRefresh } from "@/app/providers/settings-context"
 import Link from "next/link"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "@/components/ui/data-table"
@@ -10,50 +12,63 @@ import { MoreHorizontal, Plus, Eye, CreditCard, Pencil, Trash2 } from "lucide-re
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "sonner"
 import { deleteInvoice } from "./actions"
+import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog"
+import { useState } from "react"
 import type { SalesInvoice } from "@/lib/types"
 
-interface InvoiceWithDetails extends SalesInvoice {
-  customer_name: string
-  payment_count?: number
-  has_dn?: boolean
-}
-
 interface InvoicesClientProps {
-  invoices: InvoiceWithDetails[]
+  invoices: SalesInvoice[]
 }
 
 export function InvoicesClient({ invoices }: InvoicesClientProps) {
   const router = useRouter()
+  useAutoRefresh()
+  const [deleteId, setDeleteId] = useState<number | null>(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
 
-  const columns: ColumnDef<InvoiceWithDetails>[] = [
+  const handleDelete = async () => {
+    if (!deleteId) return
+    const result = await deleteInvoice(deleteId)
+    if (result.success) {
+      toast.success("Facture supprimée")
+      router.refresh()
+    } else {
+      toast.error(result.error || "Échec de la suppression de la facture")
+    }
+    setDeleteId(null)
+  }
+
+  const columns: ColumnDef<SalesInvoice>[] = [
     {
       accessorKey: "invoice_number",
-      header: "Invoice #",
-      cell: ({ row }) => <span className="font-mono font-medium">{row.getValue("invoice_number")}</span>,
+      header: "N° Facture",
+      cell: ({ row }) => <span className="font-mono font-medium">FA-{row.getValue("invoice_number")}</span>,
     },
     {
       accessorKey: "customer_name",
-      header: "Customer",
+      header: "Client",
       cell: ({ row }) => <span className="font-medium">{row.getValue("customer_name")}</span>,
     },
     {
       accessorKey: "total_ttc",
-      header: "Amount",
+      header: "Montant",
       cell: ({ row }) => {
         const amount = Number.parseFloat(row.getValue("total_ttc"))
-        return amount.toLocaleString("en-US", { style: "currency", currency: "MAD" })
+        return amount.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })
       },
     },
     {
       id: "balance",
-      header: "Balance",
+      header: "Solde",
       cell: ({ row }) => {
         const total = row.original.total_ttc
         const paid = row.original.amount_paid
-        const balance = total - paid
+        // Fix floating point errors and handle negative zero
+        const balance = Math.round((total - paid) * 100) / 100
+
         return (
           <span className={balance > 0 ? "text-destructive font-medium" : "text-green-600"}>
-            {balance.toLocaleString("en-US", { style: "currency", currency: "MAD" })}
+            {balance.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
           </span>
         )
       },
@@ -83,57 +98,56 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
       header: "Date",
       cell: ({ row }) => {
         const date = new Date(row.getValue("created_at"))
-        return date.toLocaleDateString()
+        return format(date, "dd/MM/yyyy")
       },
     },
     {
       id: "actions",
+      header: () => <div className="text-right">Actions</div>,
       cell: ({ row }) => {
         const invoice = row.original
         const isEditDisabled = Number(invoice.payment_count) > 0
         const isDeleteDisabled = Number(invoice.payment_count) > 0
 
-        const handleDelete = async () => {
-          if (confirm("Are you sure you want to delete this invoice?")) {
-            const result = await deleteInvoice(invoice.id)
-            if (result.success) {
-              toast.success("Invoice deleted")
-            } else {
-              toast.error(result.error || "Failed to delete invoice")
-            }
-          }
-        }
-
         return (
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" asChild title="View">
-              <Link href={`/dashboard/sales/invoices/${invoice.id}`}>
+          <div className="flex justify-end gap-2">
+            <Link href={`/dashboard/sales/invoices/${invoice.id}`}>
+              <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted" title="Voir">
                 <Eye className="h-4 w-4" />
-              </Link>
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              asChild={!isEditDisabled}
-              disabled={isEditDisabled}
-              title={isEditDisabled ? "Cannot edit invoice with payments" : "Edit"}
-              className="text-blue-600 hover:text-blue-800 hover:bg-blue-50"
-            >
-              {isEditDisabled ? (
-                <Pencil className="h-4 w-4 opacity-50" />
-              ) : (
-                <Link href={`/dashboard/sales/invoices/${invoice.id}/edit`}>
+              </Button>
+            </Link>
+            {isEditDisabled ? (
+              <Button
+                variant="ghost"
+                size="icon"
+                disabled
+                className="h-8 w-8 text-gray-400 opacity-50"
+                title="Modification impossible (paiements existants)"
+              >
+                <Pencil className="h-4 w-4" />
+              </Button>
+            ) : (
+              <Link href={`/dashboard/sales/invoices/${invoice.id}/edit`}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                  title="Modifier"
+                >
                   <Pencil className="h-4 w-4" />
-                </Link>
-              )}
-            </Button>
+                </Button>
+              </Link>
+            )}
             <Button
               variant="ghost"
               size="icon"
-              title={isDeleteDisabled ? "Cannot delete invoice with payments" : "Delete"}
-              className="text-red-500 hover:text-red-700 hover:bg-red-50"
-              onClick={handleDelete}
+              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+              onClick={() => {
+                setDeleteId(invoice.id)
+                setDeleteDialogOpen(true)
+              }}
               disabled={isDeleteDisabled}
+              title={isDeleteDisabled ? "Suppression impossible (paiements existants)" : "Supprimer"}
             >
               <Trash2 className={`h-4 w-4 ${isDeleteDisabled ? "opacity-50" : ""}`} />
             </Button>
@@ -146,20 +160,14 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
   return (
     <>
       <Tabs defaultValue="all" className="space-y-4">
-        <div className="flex justify-between items-center">
-          <TabsList>
-            <TabsTrigger value="all">All</TabsTrigger>
-            <TabsTrigger value="unpaid">Unpaid</TabsTrigger>
-            <TabsTrigger value="partial">Partial</TabsTrigger>
-            <TabsTrigger value="paid">Paid</TabsTrigger>
-            <TabsTrigger value="draft">Draft</TabsTrigger>
+        <div className="mb-4">
+          <TabsList className="h-10 w-fit">
+            <TabsTrigger value="all">Tous</TabsTrigger>
+            <TabsTrigger value="unpaid">Non payés</TabsTrigger>
+            <TabsTrigger value="partial">Partiels</TabsTrigger>
+            <TabsTrigger value="paid">Payés</TabsTrigger>
+            <TabsTrigger value="draft">Brouillons</TabsTrigger>
           </TabsList>
-          <Button asChild>
-            <Link href="/dashboard/sales/invoices/new">
-              <Plus className="mr-2 h-4 w-4" />
-              New Invoice
-            </Link>
-          </Button>
         </div>
 
         <TabsContent value="all" className="space-y-4">
@@ -167,42 +175,97 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
             columns={columns}
             data={invoices}
             searchKey="customer_name"
-            searchPlaceholder="Search by customer..."
-          />
+            searchPlaceholder="Rechercher par client..."
+            filters={[
+              {
+                columnId: "customer_name",
+                title: "Client",
+                options: Array.from(new Set(invoices.map((i) => i.customer_name))).map((name) => ({
+                  label: name,
+                  value: name,
+                })),
+              },
+            ]}
+          >
+            <Button asChild size="sm">
+              <Link href="/dashboard/sales/invoices/new">
+                <Plus className="mr-2 h-4 w-4" />
+                Nouvelle Facture
+              </Link>
+            </Button>
+          </DataTable>
         </TabsContent>
         <TabsContent value="unpaid" className="space-y-4">
           <DataTable
             columns={columns}
             data={invoices.filter((i) => i.status === "unpaid")}
             searchKey="customer_name"
-            searchPlaceholder="Search by customer..."
-          />
+            searchPlaceholder="Rechercher par client..."
+          >
+            <Button asChild size="sm">
+              <Link href="/dashboard/sales/invoices/new">
+                <Plus className="mr-2 h-4 w-4" />
+                Nouvelle Facture
+              </Link>
+            </Button>
+          </DataTable>
         </TabsContent>
         <TabsContent value="partial" className="space-y-4">
           <DataTable
             columns={columns}
             data={invoices.filter((i) => i.status === "partial")}
             searchKey="customer_name"
-            searchPlaceholder="Search by customer..."
-          />
+            searchPlaceholder="Rechercher par client..."
+          >
+            <Button asChild size="sm">
+              <Link href="/dashboard/sales/invoices/new">
+                <Plus className="mr-2 h-4 w-4" />
+                Nouvelle Facture
+              </Link>
+            </Button>
+          </DataTable>
         </TabsContent>
         <TabsContent value="paid" className="space-y-4">
           <DataTable
             columns={columns}
             data={invoices.filter((i) => i.status === "paid")}
             searchKey="customer_name"
-            searchPlaceholder="Search by customer..."
-          />
+            searchPlaceholder="Rechercher par client..."
+          >
+            <Button asChild size="sm">
+              <Link href="/dashboard/sales/invoices/new">
+                <Plus className="mr-2 h-4 w-4" />
+                Nouvelle Facture
+              </Link>
+            </Button>
+          </DataTable>
         </TabsContent>
         <TabsContent value="draft" className="space-y-4">
           <DataTable
             columns={columns}
             data={invoices.filter((i) => i.status === "draft")}
             searchKey="customer_name"
-            searchPlaceholder="Search by customer..."
-          />
+            searchPlaceholder="Rechercher par client..."
+          >
+            <Button asChild size="sm">
+              <Link href="/dashboard/sales/invoices/new">
+                <Plus className="mr-2 h-4 w-4" />
+                Nouvelle Facture
+              </Link>
+            </Button>
+          </DataTable>
         </TabsContent>
       </Tabs>
+
+      <DeleteConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        onConfirm={handleDelete}
+        title="Supprimer la facture"
+        description="Êtes-vous sûr de vouloir supprimer cette facture ? Cette action ne peut pas être annulée."
+        confirmText="Supprimer"
+        cancelText="Annuler"
+      />
     </>
   )
 }

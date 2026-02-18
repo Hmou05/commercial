@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import type { Quote, Customer, Product } from "@/lib/types"
-import { QuotesClient } from "./quotes-client" // This import will likely need to be updated or removed if QuoteForm/QuoteList are new components.
+import { QuotesClient } from "./quotes-client"
+import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
 
 interface QuoteWithCustomer extends Quote {
   customer_name: string
@@ -45,10 +46,7 @@ export default async function QuotesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Quotes</h1>
-        <p className="text-muted-foreground">Create and manage customer quotations</p>
-      </div>
+      <PageHeader title="Quotes" description="Create and manage customer quotations" />
       <QuotesClient quotes={quotes} customers={customers} products={products} taxes={taxes} />
     </div>
   )

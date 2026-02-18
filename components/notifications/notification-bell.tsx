@@ -9,16 +9,16 @@ import { formatDateTime } from "@/lib/date-utils"
 import { playSoundAlert } from "@/lib/notification-channels"
 
 interface Notification {
-  id: string
+  id: number
   title: string
   message?: string
   notification_type?:
-    | "PAYMENT_DUE"
-    | "LOW_STOCK"
-    | "INVOICE_REMINDER"
-    | "TASK_ASSIGNED"
-    | "DOCUMENT_APPROVED"
-    | "SYSTEM_ALERT"
+  | "PAYMENT_DUE"
+  | "LOW_STOCK"
+  | "INVOICE_REMINDER"
+  | "TASK_ASSIGNED"
+  | "DOCUMENT_APPROVED"
+  | "SYSTEM_ALERT"
   related_entity_type?: string
   related_entity_id?: string
   is_read: boolean
@@ -66,7 +66,7 @@ export function NotificationBell() {
     }
   }
 
-  const handleMarkAsRead = async (notificationId: string) => {
+  const handleMarkAsRead = async (notificationid: number) => {
     try {
       await fetch(`/api/notifications/${notificationId}`, {
         method: "PATCH",
@@ -95,7 +95,7 @@ export function NotificationBell() {
     }
   }
 
-  const handleClear = async (notificationId: string) => {
+  const handleClear = async (notificationid: number) => {
     try {
       await fetch(`/api/notifications/${notificationId}`, {
         method: "DELETE",
@@ -175,9 +175,8 @@ export function NotificationBell() {
               {notifications.map((notification) => (
                 <div
                   key={notification.id}
-                  className={`p-3 rounded-lg border transition-colors ${
-                    notification.is_read ? "bg-background border-border" : "bg-accent/50 border-primary/20 shadow-sm"
-                  }`}
+                  className={`p-3 rounded-lg border transition-colors ${notification.is_read ? "bg-background border-border" : "bg-accent/50 border-primary/20 shadow-sm"
+                    }`}
                 >
                   <div className="flex items-start gap-3">
                     <div className="mt-0.5">{getNotificationIcon(notification.notification_type)}</div>

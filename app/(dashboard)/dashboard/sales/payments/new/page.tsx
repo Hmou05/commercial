@@ -36,8 +36,8 @@ export default async function NewPaymentPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Record Payment</h1>
-        <p className="text-muted-foreground">Record a payment for a customer invoice</p>
+        <h1 className="text-2xl font-semibold">Enregistrer un paiement</h1>
+        <p className="text-muted-foreground">Enregistrer un paiement pour une facture client</p>
       </div>
       <PaymentForm invoices={invoices} paymentMethods={paymentMethods} preselectedInvoiceId={preselectedInvoice} />
     </div>

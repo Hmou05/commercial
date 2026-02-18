@@ -3,8 +3,8 @@ import { query } from "@/lib/db"
 import { InvoiceForm } from "../../invoice-form"
 import type { Customer, Product } from "@/lib/types"
 
-async function getInvoice(id: string) {
-    const invoice = await query<any>(`
+async function getInvoice(id: number) {
+  const invoice = await query<any>(`
     SELECT 
       si.*,
       json_agg(
@@ -29,15 +29,15 @@ async function getInvoice(id: string) {
     GROUP BY si.id
   `, [id])
 
-    return invoice[0] || null
+  return invoice[0] || null
 }
 
 async function getCustomers() {
-    return await query<Customer>(`SELECT * FROM customers ORDER BY name`)
+  return await query<Customer>(`SELECT * FROM customers ORDER BY name`)
 }
 
 async function getProducts() {
-    return await query<Product & { tax_rate: number; warehouse_stocks: any[] }>(`
+  return await query<Product & { tax_rate: number; warehouse_stocks: any[] }>(`
     SELECT p.*, t.rate as tax_rate, 
            COALESCE((
                SELECT json_agg(json_build_object('warehouse_id', warehouse_id, 'qty', qty))
@@ -50,14 +50,14 @@ async function getProducts() {
 }
 
 async function getValidatedDeliveryNotes() {
-    // For edit mode, we might want to include the DNs already linked to this invoice, 
-    // plus any available ones? 
-    // Or just the ones linked.
-    // If we want to allow ADDING more DNs, we need all valid ones.
-    // But logic usually restricts changing source once created. 
-    // For now, let's fetch all 'validated' ones to match 'New' page logic, 
-    // but typically you shouldn't unlink DNs easily involved in stock calcs.
-    return await query<any>(`
+  // For edit mode, we might want to include the DNs already linked to this invoice, 
+  // plus any available ones? 
+  // Or just the ones linked.
+  // If we want to allow ADDING more DNs, we need all valid ones.
+  // But logic usually restricts changing source once created. 
+  // For now, let's fetch all 'validated' ones to match 'New' page logic, 
+  // but typically you shouldn't unlink DNs easily involved in stock calcs.
+  return await query<any>(`
       SELECT * FROM sales_delivery_notes 
       WHERE status = 'validated' 
       ORDER BY date DESC
@@ -65,43 +65,43 @@ async function getValidatedDeliveryNotes() {
 }
 
 async function getWarehouses() {
-    return await query<any>(`SELECT * FROM warehouses ORDER BY name`)
+  return await query<any>(`SELECT * FROM warehouses ORDER BY name`)
 }
 
-export default async function EditInvoicePage({ params }: { params: Promise<{ id: string }> }) {
-    const { id } = await params
+export default async function EditInvoicePage({ params }: { params: Promise<{ id: number }> }) {
+  const { id } = await params
 
-    const [invoice, customers, products, validatedDeliveryNotes, warehouses] = await Promise.all([
-        getInvoice(id),
-        getCustomers(),
-        getProducts(),
-        getValidatedDeliveryNotes(),
-        getWarehouses(),
-    ])
+  const [invoice, customers, products, validatedDeliveryNotes, warehouses] = await Promise.all([
+    getInvoice(id),
+    getCustomers(),
+    getProducts(),
+    getValidatedDeliveryNotes(),
+    getWarehouses(),
+  ])
 
-    if (!invoice) {
-        notFound()
-    }
+  if (!invoice) {
+    notFound()
+  }
 
-    // Transform invoice data to match IntialData expected by Form
-    const initialData = {
-        ...invoice,
-        sourceDeliveryNoteIds: invoice.source_dn_ids || [],
-    }
+  // Transform invoice data to match IntialData expected by Form
+  const initialData = {
+    ...invoice,
+    sourceDeliveryNoteIds: invoice.source_dn_ids || [],
+  }
 
-    return (
-        <div className="space-y-6">
-            <div>
-                <h1 className="text-2xl font-semibold">Edit Invoice</h1>
-                <p className="text-muted-foreground">Manage invoice details</p>
-            </div>
-            <InvoiceForm
-                customers={customers}
-                products={products}
-                validatedDeliveryNotes={validatedDeliveryNotes}
-                initialData={initialData}
-                warehouses={warehouses}
-            />
-        </div>
-    )
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">Edit Invoice</h1>
+        <p className="text-muted-foreground">Manage invoice details</p>
+      </div>
+      <InvoiceForm
+        customers={customers}
+        products={products}
+        validatedDeliveryNotes={validatedDeliveryNotes}
+        initialData={initialData}
+        warehouses={warehouses}
+      />
+    </div>
+  )
 }

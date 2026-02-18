@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache"
 
 interface LineItem {
   order_no: number
-  product_id: string
+  product_id: number
   qte: number
   price: number
   net_amount: number
@@ -15,10 +15,11 @@ interface LineItem {
 }
 
 export async function createDeliveryNote(data: {
-  customer_id: string
-  warehouse_id: string
+  customer_id: number
+  warehouse_id: number
   lines: LineItem[]
-  sourceQuoteIds?: string[]
+  date?: string
+  sourceQuoteIds?: number[]
 }) {
   const session = await getSession()
   if (!session) {
@@ -31,11 +32,11 @@ export async function createDeliveryNote(data: {
     const tva = data.lines.reduce((sum, line) => sum + line.tax_amount, 0)
     const total_ttc = total_ht + tva
 
-    const noteResult = await query<{ id: string }>(
+    const noteResult = await query<{ id: number }>(
       `INSERT INTO sales_delivery_notes (customer_id, warehouse_id, date, total_ht, tva, total_ttc, status, created_by, created_at, updated_at)
-       VALUES ($1, $2, NOW(), $3, $4, $5, 'draft', $6, NOW(), NOW())
+       VALUES ($1, $2, $3, $4, $5, $6, 'draft', $7, NOW(), NOW())
        RETURNING id`,
-      [data.customer_id, data.warehouse_id || null, total_ht, tva, total_ttc, session.id],
+      [data.customer_id, data.warehouse_id || null, data.date || new Date().toISOString(), total_ht, tva, total_ttc, session.id],
     )
 
     const noteId = noteResult[0].id
@@ -72,14 +73,18 @@ export async function createDeliveryNote(data: {
     return { success: true, deliveryNoteId: noteId }
   } catch (error: any) {
     console.error("Error creating delivery note:", error)
-    return { success: false, error: error.message || "Failed to create delivery note" }
+    const message = error.message?.includes("Insufficient stock")
+      ? error.message.replace("Database query error: ", "")
+      : (error.message || "Failed to create delivery note")
+    return { success: false, error: message }
   }
 }
 
-export async function updateDeliveryNote(id: string, data: {
-  customer_id: string
-  warehouse_id: string
+export async function updateDeliveryNote(id: number, data: {
+  customer_id: number
+  warehouse_id: number
   lines: LineItem[]
+  date?: string
 }) {
   const session = await getSession()
   if (!session) {
@@ -111,9 +116,9 @@ export async function updateDeliveryNote(id: string, data: {
 
     await query(
       `UPDATE sales_delivery_notes 
-       SET customer_id = $1, warehouse_id = $2, total_ht = $3, tva = $4, total_ttc = $5, updated_at = NOW()
-       WHERE id = $6`,
-      [data.customer_id, data.warehouse_id, total_ht, tva, total_ttc, id],
+       SET customer_id = $1, warehouse_id = $2, date = $3, total_ht = $4, tva = $5, total_ttc = $6, updated_at = NOW()
+       WHERE id = $7`,
+      [data.customer_id, data.warehouse_id, data.date || new Date().toISOString(), total_ht, tva, total_ttc, id],
     )
 
     // Delete old items
@@ -141,11 +146,14 @@ export async function updateDeliveryNote(id: string, data: {
     return { success: true }
   } catch (error: any) {
     console.error("Error updating delivery note:", error)
-    return { success: false, error: error.message || "Failed to update delivery note" }
+    const message = error.message?.includes("Insufficient stock")
+      ? error.message.replace("Database query error: ", "")
+      : (error.message || "Failed to update delivery note")
+    return { success: false, error: message }
   }
 }
 
-export async function deleteDeliveryNote(id: string) {
+export async function deleteDeliveryNote(id: number) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -180,7 +188,7 @@ export async function deleteDeliveryNote(id: string) {
   }
 }
 
-export async function updateDeliveryNoteStatus(id: string, status: 'draft' | 'validated') {
+export async function updateDeliveryNoteStatus(id: number, status: 'draft' | 'validated') {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -207,3 +215,60 @@ export async function updateDeliveryNoteStatus(id: string, status: 'draft' | 'va
 }
 
 // End of actions
+
+export async function createDeliveryNoteFromQuote(
+  quoteId: number,
+  notes: string = "",
+  selectedLineItems?: number[]
+) {
+  const session = await getSession()
+  if (!session) return { success: false, error: "Unauthorized" }
+
+  try {
+    // 1. Fetch Quote
+    const quoteRes = await queryOne<any>("SELECT * FROM quotes WHERE id = $1", [quoteId])
+    if (!quoteRes) throw new Error("Quote not found")
+
+    // 2. Create Delivery Note
+    const dnRes = await query<{ id: number }>(
+      `INSERT INTO sales_delivery_notes (
+        customer_id, date, status, total_ht, tva, total_ttc, notes, created_by
+      ) VALUES ($1, NOW(), 'draft', 0, 0, 0, $2, $3) RETURNING id`,
+      [quoteRes.customer_id, notes || `Created from Quote #${quoteRes.quote_number}`, session.id]
+    )
+    const dnId = dnRes[0].id
+
+    // 3. Copy items
+    await query(
+      `INSERT INTO sales_delivery_note_items (delivery_note_id, product_id, qty, price, total, order_no)
+       SELECT $1, product_id, qty, price, total, order_no
+       FROM quote_items
+       WHERE quote_id = $2 ${selectedLineItems ? "AND id = ANY($3)" : ""}`,
+      selectedLineItems ? [dnId, quoteId, selectedLineItems] : [dnId, quoteId]
+    )
+
+    // 4. Update DN totals
+    await query(
+      `UPDATE sales_delivery_notes 
+       SET 
+         total_ht = (SELECT COALESCE(SUM(total), 0) FROM sales_delivery_note_items WHERE delivery_note_id = $1),
+         total_ttc = (SELECT COALESCE(SUM(total), 0) FROM sales_delivery_note_items WHERE delivery_note_id = $1), -- Simplified for now
+         tva = 0
+       WHERE id = $1`,
+      [dnId]
+    )
+
+    // 5. Link documents
+    await query(
+      `INSERT INTO document_relationships (parent_document_id, parent_document_type, child_document_id, child_document_type)
+       VALUES ($1, 'quotes', $2, 'sales_delivery_notes')`,
+      [quoteId, dnId]
+    )
+
+    revalidatePath("/dashboard/sales/delivery-notes")
+    return { success: true, id: dnId }
+  } catch (error: any) {
+    console.error("Error creating DN from Quote:", error)
+    return { success: false, error: error.message || "Failed to convert quote" }
+  }
+}

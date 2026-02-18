@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import type { Customer } from "@/lib/types"
 import { CustomersClient } from "./customers-client"
+import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
 
 async function getCustomers() {
   const customers = await query<Customer>(`
@@ -17,12 +18,7 @@ export default async function CustomersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">Customers</h1>
-          <p className="text-muted-foreground">Manage your customer database</p>
-        </div>
-      </div>
+      <PageHeader title="Customers" description="Manage your customer database" />
       <CustomersClient customers={customers} />
     </div>
   )

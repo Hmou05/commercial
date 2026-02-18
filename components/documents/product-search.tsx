@@ -20,9 +20,9 @@ import {
 import type { Product } from "@/lib/types"
 
 interface ProductSearchProps {
-    products: Product[]
-    onSelect: (productId: string) => void
-    value?: string
+    products: any[]
+    onSelect: (productId: number) => void
+    value?: number | ""
     placeholder?: string
     disabled?: boolean
 }
@@ -83,9 +83,9 @@ export function ProductSearch({ products, onSelect, value, placeholder = "Search
                             {filteredProducts.map((product) => (
                                 <CommandItem
                                     key={product.id}
-                                    value={product.id}
+                                    value={product.name}
                                     onSelect={() => {
-                                        onSelect(product.id)
+                                        onSelect(Number(product.id))
                                         setOpen(false)
                                         setSearchQuery("")
                                     }}

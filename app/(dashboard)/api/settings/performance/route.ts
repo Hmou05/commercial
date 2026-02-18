@@ -4,7 +4,7 @@ import { query } from "@/lib/db"
 
 export async function POST(req: NextRequest) {
   const session = await getSession()
-  if (!session?.user?.id) {
+  if (!session?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
@@ -15,15 +15,15 @@ export async function POST(req: NextRequest) {
     await query(
       `
       INSERT INTO UserSettings (
-        id, user_id, data_refresh_interval, updated_at
+        user_id, data_refresh_interval, updated_at
       )
-      VALUES (gen_random_uuid(), $1, $2, NOW())
+      VALUES ($1, $2, NOW())
       ON CONFLICT (user_id)
       DO UPDATE SET 
         data_refresh_interval = $2,
         updated_at = NOW()
       `,
-      [session.user.id, settings.dataRefreshInterval],
+      [session.id, settings.dataRefreshInterval],
     )
 
     return NextResponse.json({ success: true })

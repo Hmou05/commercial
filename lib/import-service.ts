@@ -23,7 +23,7 @@ export async function parseCSV(csvContent: string): Promise<any[]> {
 
 export async function importProducts(
   products: any[],
-  userId: string,
+  userId: number,
 ): Promise<{ success: boolean; imported: number; failed: number; errors: string[] }> {
   let imported = 0
   let failed = 0
@@ -54,7 +54,7 @@ export async function importProducts(
 
 export async function importCustomers(
   customers: any[],
-  userId: string,
+  userId: number,
 ): Promise<{ success: boolean; imported: number; failed: number; errors: string[] }> {
   let imported = 0
   let failed = 0
@@ -94,7 +94,7 @@ export async function importCustomers(
 
 export async function importSuppliers(
   suppliers: any[],
-  userId: string,
+  userId: number,
 ): Promise<{ success: boolean; imported: number; failed: number; errors: string[] }> {
   let imported = 0
   let failed = 0

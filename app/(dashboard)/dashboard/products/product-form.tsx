@@ -10,9 +10,9 @@ import type { Product, Tax } from "@/lib/types"
 import { createProduct, updateProduct } from "./actions"
 
 interface ProductFormProps {
-  product: Product | null
+  product: (Product & { simple_product_name?: string, simple_product_price?: number, units_per_box?: number }) | null
   taxes: Tax[]
-  categories: Array<{ id: string; name: string }>
+  categories: Array<{ id: number; name: string }>
   onSuccess: () => void
 }
 
@@ -22,8 +22,8 @@ export function ProductForm({ product, taxes, categories, onSuccess }: ProductFo
   const [loading, setLoading] = useState(false)
 
   // Form Logic State
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | undefined>(product?.category_id || undefined)
-  const [selectedTaxId, setSelectedTaxId] = useState<string | undefined>(product?.tax_id || undefined)
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | undefined>(product?.category_id?.toString() || undefined)
+  const [selectedTaxId, setSelectedTaxId] = useState<string | undefined>(product?.tax_id?.toString() || undefined)
   const [pricingMethod, setPricingMethod] = useState<string>(product?.pricing || "fixed")
 
   // Price States for Calculation
@@ -39,12 +39,19 @@ export function ProductForm({ product, taxes, categories, onSuccess }: ProductFo
   // Filter out Service category for Product Form
   const productCategories = categories.filter(c => c.name !== "Service")
 
-  // Auto-calculate logic
+  // Auto-calculate logic (fix tax rate finding since IDs are strings in state but numbers in checks)
+  const getTaxRate = (taxIdString?: string) => {
+    if (!taxIdString) return 0
+    // tax.id is number, so we compare with converted string
+    const tax = taxes.find(t => t.id.toString() === taxIdString)
+    return tax ? tax.rate : 0
+  }
+
   const handleBuyPriceHtChange = (val: string) => {
     setBuyPriceHt(val)
     if (!val) return
 
-    const tax = taxes.find(t => t.id === selectedTaxId)?.rate || 0
+    const tax = getTaxRate(selectedTaxId)
     const ht = parseFloat(val)
     const ttc = ht * (1 + tax / 100)
     setBuyPriceTw(ttc.toFixed(2))
@@ -54,7 +61,7 @@ export function ProductForm({ product, taxes, categories, onSuccess }: ProductFo
     setBuyPriceTw(val)
     if (!val) return
 
-    const tax = taxes.find(t => t.id === selectedTaxId)?.rate || 0
+    const tax = getTaxRate(selectedTaxId)
     const ttc = parseFloat(val)
     const ht = ttc / (1 + tax / 100)
     setBuyPriceHt(ht.toFixed(2))
@@ -94,6 +101,14 @@ export function ProductForm({ product, taxes, categories, onSuccess }: ProductFo
           <Input id="name" name="name" defaultValue={product?.name} required />
         </div>
 
+        <div className="col-span-2 space-y-2">
+          <Label htmlFor="image">Product Image</Label>
+          <Input id="image" name="image" type="file" accept="image/*" />
+          {product?.image_data && (
+            <div className="text-sm text-muted-foreground">Current image will be replaced if you upload a new one</div>
+          )}
+        </div>
+
         <div className="space-y-2">
           <Label htmlFor="category_id">Category *</Label>
           <Select
@@ -107,7 +122,7 @@ export function ProductForm({ product, taxes, categories, onSuccess }: ProductFo
             </SelectTrigger>
             <SelectContent>
               {productCategories.map((category) => (
-                <SelectItem key={category.id} value={category.id}>
+                <SelectItem key={category.id} value={category.id.toString()}>
                   {category.name}
                 </SelectItem>
               ))}
@@ -128,7 +143,7 @@ export function ProductForm({ product, taxes, categories, onSuccess }: ProductFo
             </SelectTrigger>
             <SelectContent>
               {taxes.map((tax) => (
-                <SelectItem key={tax.id} value={tax.id}>
+                <SelectItem key={tax.id} value={tax.id.toString()}>
                   {tax.rate}%
                 </SelectItem>
               ))}
@@ -194,8 +209,14 @@ export function ProductForm({ product, taxes, categories, onSuccess }: ProductFo
             min="0"
             value={sellPrice}
             onChange={(e) => setSellPrice(e.target.value)}
+            disabled={product?.product_type === 'box'}
             required
           />
+          {product?.product_type === 'box' && (
+            <div className="text-[10px] text-muted-foreground mt-1">
+              Price for Box (Calculated: {product.simple_product_price} x {product.units_per_box})
+            </div>
+          )}
         </div>
 
         {pricingMethod === "percentage" && (

@@ -1,11 +1,12 @@
 import { query } from "@/lib/db"
 import { ProductCategoriesClient } from "./categories-client"
+import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
 
 interface ProductCategory {
-  id: string
+  id: number
   name: string
   description: string | null
-  parent_category_id: string | null
+  parent_category_id: number | null
   created_at: string
   product_count: number
 }
@@ -29,10 +30,7 @@ export default async function ProductCategoriesPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">Product Categories</h1>
-          <p className="text-muted-foreground">Organize your products into categories</p>
-        </div>
+        <PageHeader title="Product Categories" description="Organize your products into categories" />
       </div>
       <ProductCategoriesClient categories={categories} />
     </div>

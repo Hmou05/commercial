@@ -10,7 +10,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
 
   try {
-    const { id: notificationId } = await params
+    const { id: notificationIdStr } = await params
+    const notificationId = Number(notificationIdStr)
     const body = await request.json()
     const { is_read } = body
 
@@ -28,7 +29,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: number }> }) {
   const session = await getSession()
 
   if (!session) {
@@ -36,7 +37,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   }
 
   try {
-    const { id: notificationId } = await params
+    const { id: notificationIdStr } = await params
+    const notificationId = Number(notificationIdStr)
 
     await query(
       `DELETE FROM notification

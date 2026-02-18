@@ -3,7 +3,7 @@ import { query } from "./db"
 export interface AuditEntry {
   id: number
   table_name: string
-  record_id: string
+  record_id: number
   operation: "INSERT" | "UPDATE" | "DELETE"
   old_values?: Record<string, any>
   new_values?: Record<string, any>
@@ -15,9 +15,9 @@ export interface AuditEntry {
 
 export async function logAuditEntry(
   tableName: string,
-  recordId: string,
+  recordId: number,
   operation: "INSERT" | "UPDATE" | "DELETE",
-  userId: string,
+  userId: number,
   newValues?: Record<string, any>,
   oldValues?: Record<string, any>,
   ipAddress?: string,

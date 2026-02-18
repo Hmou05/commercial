@@ -4,14 +4,14 @@ import { redirect } from "next/navigation"
 import SupplierReturnForm from "./supplier-return-form"
 
 async function getSuppliers() {
-  const suppliers = await query<{ id: string; name: string }>(
+  const suppliers = await query<{ id: number; name: string }>(
     `SELECT id, name FROM suppliers ORDER BY name`,
   )
   return suppliers
 }
 
 async function getProducts() {
-  const products = (await query<{ id: string; name: string; price_ttc: number }>(
+  const products = (await query<{ id: number; name: string; price_ttc: number }>(
     `SELECT id, name, buy_price_ttc FROM products ORDER BY name`,
   )) as any[]
   return products

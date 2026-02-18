@@ -9,7 +9,7 @@ export interface TariffPrice {
   validUntil?: string | null
 }
 
-export async function getProductPrices(productId: string): Promise<TariffPrice[]> {
+export async function getProductPrices(productId: number): Promise<TariffPrice[]> {
   try {
     const result = (await query(
       `SELECT 
@@ -44,7 +44,7 @@ export async function getProductPrices(productId: string): Promise<TariffPrice[]
 }
 
 export async function saveProductPrices(
-  productId: string,
+  productId: number,
   prices: Array<{ tariffName: string; price: number; tax_id?: string }>,
 ): Promise<{ success: boolean; error?: string }> {
   try {

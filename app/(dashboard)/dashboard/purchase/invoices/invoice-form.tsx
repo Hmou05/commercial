@@ -14,11 +14,23 @@ import { LineItemsTable } from "@/components/documents/line-items-table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Checkbox } from "@/components/ui/checkbox"
 import { formatCurrency, cn } from "@/lib/utils"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { EntitySearch } from "@/components/documents/entity-search"
+import { DatePicker } from "@/components/ui/date-picker"
+import { format } from "date-fns"
 
 interface DeliveryNote {
-  id: string
+  id: number
   delivery_note_number: number
-  supplier_id: string
+  supplier_id: number
   date: string
   total_ttc: number
   products: any[]
@@ -34,10 +46,14 @@ interface SupplierInvoiceFormProps {
 export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], warehouses }: SupplierInvoiceFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
-  const [supplierId, setSupplierId] = useState("")
+  const [supplierId, setSupplierId] = useState<number | "">("")
+  const [invoiceId, setInvoiceId] = useState("")
   const [mode, setMode] = useState<"manual" | "from_dn">("manual")
-  const [selectedDNs, setSelectedDNs] = useState<string[]>([])
-  const [warehouseId, setWarehouseId] = useState("")
+  const [selectedDNs, setSelectedDNs] = useState<number[]>([])
+  const [warehouseId, setWarehouseId] = useState<number | "">("")
+  const [date, setDate] = useState<Date | undefined>(new Date())
+  const [fraudAlertOpen, setFraudAlertOpen] = useState(false)
+  const [fraudMessage, setFraudMessage] = useState("")
 
   // Calculate products with stock for the selected warehouse
   const productsWithStock = useMemo(() => {
@@ -82,6 +98,11 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
       return
     }
 
+    if (!invoiceId) {
+      toast.error("Veuillez saisir le N° de facture du fournisseur")
+      return
+    }
+
     setLoading(true)
 
     let result
@@ -93,11 +114,36 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
         return
       }
 
+      // Fraud detection: check for duplicated products with different prices
+      const submitData = getSubmitData()
+      const productPrices = new Map<number, number>()
+      let fraudDetected = false
+
+      for (const line of submitData) {
+        const productId = Number(line.product_id)
+        if (productPrices.has(productId)) {
+          if (productPrices.get(productId) !== line.price) {
+            fraudDetected = true
+            break
+          }
+        } else {
+          productPrices.set(productId, line.price)
+        }
+      }
+
+      if (fraudDetected) {
+        setFraudMessage("Détection de fraude : un produit a des prix différents dans la même facture. Veuillez les uniformiser.")
+        setFraudAlertOpen(true)
+        setLoading(false)
+        return
+      }
+
       result = await createSupplierInvoice({
-        supplier_id: supplierId,
-        warehouse_id: warehouseId,
-        lines: getSubmitData().map(line => ({
-          product_id: line.product_id,
+        supplier_id: Number(supplierId),
+        invoice_id: invoiceId,
+        warehouse_id: Number(warehouseId),
+        lines: submitData.map(line => ({
+          product_id: Number(line.product_id),
           qte: line.qte,
           price: line.price,
           net_amount: line.net_amount,
@@ -113,7 +159,30 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
         return
       }
 
-      result = await createSupplierInvoiceFromDN(selectedDNs, warehouseId)
+      // Fraud detection for multi-DN import
+      const productPrices = new Map<number, number>()
+      let fraudDetected = false
+
+      for (const prod of selectedDNsProducts) {
+        const productId = Number(prod.product_id)
+        if (productPrices.has(productId)) {
+          if (productPrices.get(productId) !== prod.price) {
+            fraudDetected = true
+            break
+          }
+        } else {
+          productPrices.set(productId, prod.price)
+        }
+      }
+
+      if (fraudDetected) {
+        setFraudMessage("Détection de fraude : un produit a des prix différents dans les bons de réception sélectionnés. Veuillez corriger les BL d'abord.")
+        setFraudAlertOpen(true)
+        setLoading(false)
+        return
+      }
+
+      result = await createSupplierInvoiceFromDN(selectedDNs.map(id => Number(id)), invoiceId, Number(warehouseId))
     }
 
     if (result.success) {
@@ -133,34 +202,47 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
           <CardTitle>Détails de la Facture</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-2">
               <Label>Fournisseur</Label>
-              <Select value={supplierId} onValueChange={(val) => {
-                setSupplierId(val)
-                setSelectedDNs([]) // Reset selection when supplier changes
-              }} required disabled={mode === "from_dn" && selectedDNs.length > 0}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Sélectionner un fournisseur" />
-                </SelectTrigger>
-                <SelectContent>
-                  {suppliers.map((supplier) => (
-                    <SelectItem key={supplier.id} value={supplier.id}>
-                      {supplier.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <EntitySearch
+                entities={suppliers}
+                value={supplierId}
+                onSelect={(val) => {
+                  setSupplierId(val)
+                  setSelectedDNs([])
+                }}
+                placeholder="Sélectionner un fournisseur"
+                disabled={mode === "from_dn" && selectedDNs.length > 0}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Date de Facture</Label>
+              <DatePicker
+                date={date}
+                setDate={setDate}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>N° Facture Fournisseur</Label>
+              <input
+                type="text"
+                placeholder="Ex: F-2023-001"
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                value={invoiceId}
+                onChange={(e) => setInvoiceId(e.target.value)}
+                required
+              />
             </div>
             <div className="space-y-2">
               <Label>Entrepôt (Requis pour mise à jour stock direct)</Label>
-              <Select value={warehouseId} onValueChange={setWarehouseId} required={mode === "manual"}>
+              <Select value={warehouseId?.toString()} onValueChange={(v) => setWarehouseId(v ? Number(v) : "")} required={mode === "manual"}>
                 <SelectTrigger>
                   <SelectValue placeholder="Sélectionner un entrepôt" />
                 </SelectTrigger>
                 <SelectContent>
                   {warehouses.map((w) => (
-                    <SelectItem key={w.id} value={w.id}>
+                    <SelectItem key={w.id} value={w.id.toString()}>
                       {w.name}
                     </SelectItem>
                   ))}
@@ -172,7 +254,7 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
       </Card>
 
       <Tabs value={mode} onValueChange={(v) => setMode(v as any)} className="space-y-6">
-        <TabsList>
+        <TabsList className="h-10 w-fit">
           <TabsTrigger value="manual">Saisie Manuelle</TabsTrigger>
           <TabsTrigger value="from_dn">Depuis Bons de Livraison</TabsTrigger>
         </TabsList>
@@ -311,6 +393,20 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
           {loading ? "Création..." : "Créer la Facture"}
         </Button>
       </div>
+
+      <AlertDialog open={fraudAlertOpen} onOpenChange={setFraudAlertOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-destructive">Alerte de Fraude Potentielle</AlertDialogTitle>
+            <AlertDialogDescription>
+              {fraudMessage}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setFraudAlertOpen(false)}>Compris</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </form>
   )
 }

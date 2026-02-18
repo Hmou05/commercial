@@ -11,10 +11,10 @@ import { ArrowUpDown } from "lucide-react"
 import { StockAdjustmentForm } from "./stock-adjustment-form"
 
 interface StockItem {
-  id: string
-  product_id: string
+  id: number
+  product_id: number
   product_name: string
-  warehouse_id: string
+  warehouse_id: number
   warehouse_name: string
   qty: number
   stock_alert: number

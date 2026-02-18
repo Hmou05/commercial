@@ -9,25 +9,31 @@ export async function createPayment(formData: FormData) {
     return { success: false, error: "Unauthorized" }
   }
 
-  const invoice_id = formData.get("invoice_id") as string
-  const method = (formData.get("payment_method_id") as string).toLowerCase() as any
+  const invoice_id = Number(formData.get("invoice_id"))
+  const method_val = formData.get("payment_method_id") as string
   const amount = Number.parseFloat(formData.get("amount") as string)
   const notes = (formData.get("description") as string) || null
 
+  if (!invoice_id || !method_val || isNaN(amount)) {
+    return { success: false, error: "Données de paiement incomplètes" }
+  }
+
+  const method = method_val.toLowerCase() as any
+
   try {
     // Get customer_id from invoice
-    const invoice = await queryOne<{ customer_id: string }>(`SELECT customer_id FROM sales_invoices WHERE id = $1`, [invoice_id])
+    const invoice = await queryOne<{ customer_id: number }>(`SELECT customer_id FROM sales_invoices WHERE id = $1`, [invoice_id])
     if (!invoice) {
-      return { success: false, error: "Invoice not found" }
+      return { success: false, error: "Facture non trouvée" }
     }
 
     // Create payment
     await query(
       `
-      INSERT INTO customer_payments (invoice_id, method, amount, notes)
-      VALUES ($1, $2, $3, $4)
+      INSERT INTO customer_payments (invoice_id, method, amount, notes, created_at, created_by, updated_at)
+      VALUES ($1, $2::payment_method, $3, $4, NOW(), $5, NOW())
     `,
-      [invoice_id, method, amount, notes],
+      [invoice_id, method, amount, notes, session.id],
     )
 
     // Note: The database trigger 'trg_customer_payment_status' will automatically:
@@ -37,6 +43,59 @@ export async function createPayment(formData: FormData) {
     return { success: true }
   } catch (error) {
     console.error("Create payment error:", error)
-    return { success: false, error: "Failed to record payment" }
+    return { success: false, error: "Échec de l'enregistrement du paiement" }
+  }
+}
+
+export async function deletePayment(id: number) {
+  const session = await getSession()
+  if (!session) {
+    return { success: false, error: "Unauthorized" }
+  }
+
+  try {
+    await query("DELETE FROM customer_payments WHERE id = $1", [id])
+    return { success: true }
+  } catch (error) {
+    console.error("Delete payment error:", error)
+    return { success: false, error: "Échec de la suppression du paiement" }
+  }
+}
+
+export async function updatePayment(id: number, formData: FormData) {
+  const session = await getSession()
+  if (!session) {
+    return { success: false, error: "Unauthorized" }
+  }
+
+  const method_val = formData.get("payment_method_id") as string
+  const amount = Number.parseFloat(formData.get("amount") as string)
+  const notes = (formData.get("description") as string) || null
+  const dateStr = formData.get("date") as string
+
+  if (!method_val || isNaN(amount)) {
+    return { success: false, error: "Données de paiement incomplètes" }
+  }
+
+  const method = method_val.toLowerCase() as any
+
+  try {
+    await query(
+      `
+      UPDATE customer_payments 
+      SET method = $2::payment_method, 
+          amount = $3, 
+          notes = $4,
+          created_at = COALESCE($5::timestamp, created_at),
+          updated_at = NOW()
+      WHERE id = $1
+      `,
+      [id, method, amount, notes, dateStr || null],
+    )
+
+    return { success: true }
+  } catch (error) {
+    console.error("Update payment error:", error)
+    return { success: false, error: "Échec de la mise à jour du paiement" }
   }
 }

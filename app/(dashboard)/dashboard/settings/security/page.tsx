@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ArrowLeft, Lock, Shield, Key, Clock, Loader2 } from "lucide-react"
 import Link from "next/link"
+import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
 import { Badge } from "@/components/ui/badge"
+import { useSettings } from "@/app/providers/settings-context"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,6 +29,7 @@ export default function SecuritySettingsPage() {
   const [isSaving, setIsSaving] = useState(false)
   const [alertOpen, setAlertOpen] = useState(false)
   const [alertContent, setAlertContent] = useState({ title: "", description: "" })
+  const { refreshSettings } = useSettings()
 
   const [securitySettings, setSecuritySettings] = useState({
     twoFactorEnabled: false,
@@ -111,6 +114,7 @@ export default function SecuritySettingsPage() {
 
       if (response.ok) {
         showAlert("Success", "Security settings saved successfully")
+        await refreshSettings()
       } else {
         showAlert("Error", "Failed to save security settings")
       }
@@ -125,7 +129,7 @@ export default function SecuritySettingsPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        <Loader2 className="h-8 w-8 text-muted-foreground" />
       </div>
     )
   }
@@ -138,10 +142,7 @@ export default function SecuritySettingsPage() {
             <ArrowLeft className="h-4 w-4" />
           </Link>
         </Button>
-        <div>
-          <h1 className="text-2xl font-bold">Security Settings</h1>
-          <p className="text-muted-foreground">Manage your account security and password</p>
-        </div>
+        <PageHeader title="Security Settings" description="Manage your account security and password" />
       </div>
 
       <Card>

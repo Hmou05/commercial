@@ -28,7 +28,7 @@ export async function createWarehouse(formData: FormData) {
   }
 }
 
-export async function updateWarehouse(id: string, formData: FormData) {
+export async function updateWarehouse(id: number, formData: FormData) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -54,7 +54,7 @@ export async function updateWarehouse(id: string, formData: FormData) {
   }
 }
 
-export async function deleteWarehouse(id: string) {
+export async function deleteWarehouse(id: number) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }

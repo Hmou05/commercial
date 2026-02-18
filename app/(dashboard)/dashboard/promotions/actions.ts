@@ -13,19 +13,18 @@ export async function createPromotion(data: {
   min_quantity?: number
   valid_from: Date
   valid_until: Date
-  products: string[]
+  products: number[]
 }) {
   const session = await getSession()
-  if (!session?.user?.id) throw new Error("Unauthorized")
+  if (!session?.id) throw new Error("Unauthorized")
 
-  const promotionId = crypto.randomUUID()
-  await query(
+  const result = await query<{ id: number }>(
     `
-    INSERT INTO Promotion (id, name, description, discount_type, discount_value, min_amount, min_quantity, valid_from, valid_until, is_active, created_by, created_at)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true, $10, NOW())
+    INSERT INTO Promotion (name, description, discount_type, discount_value, min_amount, min_quantity, valid_from, valid_until, is_active, created_by, created_at)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true, $9, NOW())
+    RETURNING id
   `,
     [
-      promotionId,
       data.name,
       data.description,
       data.discount_type,
@@ -34,13 +33,13 @@ export async function createPromotion(data: {
       data.min_quantity,
       data.valid_from,
       data.valid_until,
-      session.user.id,
+      session.id,
     ],
   )
+  const promotionId = result[0].id
 
   for (const productId of data.products) {
-    await query(`INSERT INTO PromotionProduct (id, promotion_id, product_id) VALUES ($1, $2, $3)`, [
-      crypto.randomUUID(),
+    await query(`INSERT INTO PromotionProduct (promotion_id, product_id) VALUES ($1, $2)`, [
       promotionId,
       productId,
     ])
@@ -50,9 +49,9 @@ export async function createPromotion(data: {
   return { success: true, id: promotionId }
 }
 
-export async function updatePromotion(id: string, data: Partial<any>) {
+export async function updatePromotion(id: number, data: Partial<any>) {
   const session = await getSession()
-  if (!session?.user?.id) throw new Error("Unauthorized")
+  if (!session?.id) throw new Error("Unauthorized")
 
   await query(
     `
@@ -73,13 +72,26 @@ export async function updatePromotion(id: string, data: Partial<any>) {
     ],
   )
 
+  if (data.products) {
+    // Delete existing products
+    await query(`DELETE FROM PromotionProduct WHERE promotion_id = $1`, [id])
+
+    // Insert new products
+    for (const productId of data.products) {
+      await query(`INSERT INTO PromotionProduct (promotion_id, product_id) VALUES ($1, $2)`, [
+        id,
+        productId,
+      ])
+    }
+  }
+
   revalidatePath("/dashboard/promotions")
   return { success: true }
 }
 
-export async function deletePromotion(id: string) {
+export async function deletePromotion(id: number) {
   const session = await getSession()
-  if (!session?.user?.id) throw new Error("Unauthorized")
+  if (!session?.id) throw new Error("Unauthorized")
 
   await query(`DELETE FROM Promotion WHERE id = $1`, [id])
   revalidatePath("/dashboard/promotions")

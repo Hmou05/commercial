@@ -9,13 +9,26 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatDateTime } from "@/lib/date-utils"
 import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
 import { mergeDocumentItems } from "@/lib/document-utils"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
+import { generateDocumentPDF } from "@/lib/pdf-utils"
+import { Download } from "lucide-react"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from "@/components/ui/alert-dialog"
 
 interface OrderNoteDetailProps {
   orderNote: any
 }
 
 export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
+  const [companyInfo, setCompanyInfo] = useState<any>(null)
+  const [showConflictDialog, setShowConflictDialog] = useState(false)
   const getStatusColor = (status: string) => {
     switch (status?.toLowerCase()) {
       case "draft":
@@ -37,13 +50,39 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
   const { mergedItems, conflicts } = mergeDocumentItems(initialItems)
 
   useEffect(() => {
+    async function loadSettings() {
+      try {
+        const response = await fetch("/api/settings?category=company")
+        if (response.ok) {
+          const data = await response.json()
+          if (data.data) {
+            setCompanyInfo({
+              name: data.data.companyName,
+              sub_title: data.data.sub_title,
+              address: data.data.address,
+              phone: data.data.phone,
+              ice: data.data.taxId,
+              rc: data.data.rc,
+              logo_url: data.data.logo_url,
+            })
+          }
+        }
+      } catch (error) {
+        console.error("Error loading company settings:", error)
+      }
+    }
+    loadSettings()
+  }, [])
+
+  useEffect(() => {
     if (conflicts.length > 0) {
-      const conflictMsg = conflicts.map(c =>
-        `- ${c.productName} est présent avec des prix différents (${c.price1} vs ${c.price2})`
-      ).join('\n')
-      alert(`Attention : Certains produits en doublon ont des prix différents et n'ont pas pu être fusionnés :\n\n${conflictMsg}`)
+      setShowConflictDialog(true)
     }
   }, [conflicts])
+
+  const conflictMsg = conflicts.map(c =>
+    `- ${c.productName} (${c.price1} MAD vs ${c.price2} MAD)`
+  )
 
   return (
     <div className="space-y-6">
@@ -73,10 +112,31 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
               Create Delivery Note
             </Link>
           </Button>
-          {/* <Button variant="outline" size="sm" onClick={() => window.print()}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => generateDocumentPDF({
+              type: "PURCHASE ORDER",
+              number: orderNote.order_number,
+              date: orderNote.created_at,
+              partnerName: orderNote.supplier_name,
+              partnerAddress: orderNote.supplier_address,
+              partnerPhone: orderNote.supplier_phone,
+              partnerEmail: orderNote.supplier_email,
+              items: mergedItems,
+              totalHt: orderNote.total_ht || (orderNote.total_ttc / 1.2),
+              totalTtc: orderNote.total_ttc,
+              notes: orderNote.notes,
+              company: companyInfo
+            })}
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Export PDF
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => window.print()}>
             <Printer className="h-4 w-4 mr-2" />
             Print
-          </Button> */}
+          </Button>
         </div>
       </div>
 
@@ -207,7 +267,7 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
 
       {/* A4 Print Template */}
       {/* A4 Print Template is disabled for Purchase Orders */}
-      {/* <DocumentPrintTemplate
+      <DocumentPrintTemplate
         type="PURCHASE ORDER"
         number={orderNote.order_number}
         date={orderNote.created_at}
@@ -220,7 +280,27 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
         totalTtc={orderNote.total_ttc}
         notes={orderNote.notes}
         status={orderNote.status}
-      /> */}
+        company={companyInfo}
+      />
+
+      <AlertDialog open={showConflictDialog} onOpenChange={setShowConflictDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Product Conflicts Detected</AlertDialogTitle>
+            <AlertDialogDescription>
+              Some duplicate products have different prices and could not be merged automatically:
+              <ul className="mt-4 space-y-2 list-disc pl-4 text-destructive font-medium">
+                {conflictMsg.map((msg, i) => (
+                  <li key={i}>{msg}</li>
+                ))}
+              </ul>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setShowConflictDialog(false)}>OK</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

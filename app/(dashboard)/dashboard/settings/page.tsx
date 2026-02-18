@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import Link from "next/link"
 import { Settings, CreditCard, Bell, Lock, Zap, BarChart3, BookPlus } from "lucide-react"
+import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
 
 export default async function SettingsPage() {
   const session = await getSession()
@@ -55,10 +56,7 @@ export default async function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-        <p className="text-muted-foreground">Manage system configuration and preferences</p>
-      </div>
+      <PageHeader title="Settings" description="Manage system configuration and preferences" />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {settingsCategories.map((category) => {

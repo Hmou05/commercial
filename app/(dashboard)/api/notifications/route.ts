@@ -59,10 +59,10 @@ export async function POST(request: NextRequest) {
     await query(
       `
       INSERT INTO notification (
-        id, user_id, title, message, notification_type,
+        user_id, title, message, notification_type,
         related_entity_type, related_entity_id, is_read, created_at
       ) VALUES (
-        gen_random_uuid(), $1, $2, $3, $4, $5, $6, false, NOW()
+        $1, $2, $3, $4, $5, $6, false, NOW()
       )
     `,
       [session.id, title, message, notification_type, related_entity_type, related_entity_id],

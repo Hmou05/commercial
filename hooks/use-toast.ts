@@ -9,7 +9,7 @@ const TOAST_LIMIT = 1
 const TOAST_REMOVE_DELAY = 1000000
 
 type ToasterToast = ToastProps & {
-  id: string
+  id: number
   title?: React.ReactNode
   description?: React.ReactNode
   action?: ToastActionElement
@@ -55,7 +55,7 @@ interface State {
 
 const toastTimeouts = new Map<string, ReturnType<typeof setTimeout>>()
 
-const addToRemoveQueue = (toastId: string) => {
+const addToRemoveQueue = (toastId: number) => {
   if (toastTimeouts.has(toastId)) {
     return
   }

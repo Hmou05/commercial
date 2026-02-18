@@ -7,7 +7,7 @@ export type NotificationType =
   | "LOW_STOCK"
   | "PAYMENT_RECEIVED"
 
-export async function schedulePaymentReminders(userId: string) {
+export async function schedulePaymentReminders(userId: number) {
   try {
     const userPrefs = await query<{
       notification_payment_reminder_days_before: number
@@ -31,7 +31,7 @@ export async function schedulePaymentReminders(userId: string) {
     const daysAfter = userPrefs[0].notification_payment_reminder_days_after || 3
 
     const upcomingInvoices = await query<{
-      id: string
+      id: number
       invoice_number: number
       due_date: string
       customer_name: string
@@ -98,7 +98,7 @@ export async function schedulePaymentReminders(userId: string) {
   }
 }
 
-export async function scheduleEndOfMonthReminders(userId: string) {
+export async function scheduleEndOfMonthReminders(userId: number) {
   try {
     const userPrefs = await query<{ notification_end_of_month_enabled: boolean }>(
       `
@@ -153,13 +153,13 @@ export async function scheduleEndOfMonthReminders(userId: string) {
 export async function processScheduledNotifications() {
   try {
     const notifications = await query<{
-      id: string
-      user_id: string
+      id: number
+      user_id: number
       notification_type: NotificationType
       title: string
       message: string
       related_entity_type: string
-      related_entity_id: string
+      related_entity_id: number
     }>(`
       SELECT 
         sn.id,

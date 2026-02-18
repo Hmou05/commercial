@@ -6,8 +6,8 @@ import { AlertCircle } from "lucide-react"
 import { getAvailableStock } from "@/lib/stock-reservation-service"
 
 interface StockReservationIndicatorProps {
-  productId: string
-  warehouseId: string
+  productId: number
+  warehouseId: number
   totalStock: number
 }
 

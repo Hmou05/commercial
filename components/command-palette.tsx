@@ -25,7 +25,7 @@ import {
 } from "lucide-react"
 
 interface SearchResult {
-  id: string
+  id: number
   type: string
   title: string
   subtitle?: string

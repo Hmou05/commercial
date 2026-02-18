@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Trash2, Download } from "lucide-react"
 import { exportToCSV } from "@/lib/bulk-operations"
+import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog"
 
 export function BulkActionsBar({
   selectedIds,
@@ -25,11 +26,15 @@ export function BulkActionsBar({
   data: any[]
 }) {
   const [loading, setLoading] = useState(false)
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
 
   if (selectedIds.length === 0) return null
 
-  const handleDelete = async () => {
-    if (!confirm(`Delete ${selectedIds.length} items?`)) return
+  const handleDelete = () => {
+    setDeleteConfirmOpen(true)
+  }
+
+  const onConfirmDelete = async () => {
     setLoading(true)
     try {
       await onDelete(selectedIds)
@@ -80,6 +85,14 @@ export function BulkActionsBar({
       <Button size="sm" variant="ghost" onClick={onClearSelection}>
         Clear
       </Button>
+
+      <DeleteConfirmDialog
+        open={deleteConfirmOpen}
+        onOpenChange={setDeleteConfirmOpen}
+        onConfirm={onConfirmDelete}
+        title={`Delete ${selectedIds.length} items`}
+        description={`Are you sure you want to delete ${selectedIds.length} items? This action cannot be undone.`}
+      />
     </div>
   )
 }

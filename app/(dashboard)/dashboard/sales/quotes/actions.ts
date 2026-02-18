@@ -5,16 +5,17 @@ import { getSession } from "@/lib/auth"
 import { revalidatePath } from "next/cache"
 
 interface CreateQuoteParams {
-  customer_id: string
+  customer_id: number
   lines: Array<{
     order_no: number
-    product_id: string
+    product_id: number
     qte: number
     price: number
     net_amount: number
     tax_amount: number
     total_amount: number
   }>
+  date?: string
 }
 
 export async function createQuote(params: CreateQuoteParams) {
@@ -23,7 +24,7 @@ export async function createQuote(params: CreateQuoteParams) {
     return { success: false, error: "Unauthorized" }
   }
 
-  const { customer_id, lines } = params
+  const { customer_id, date, lines } = params
 
   try {
     // Calculate totals from line items
@@ -31,11 +32,11 @@ export async function createQuote(params: CreateQuoteParams) {
     const total_tva = lines.reduce((sum, line) => sum + line.tax_amount, 0)
     const total_ttc = total_ht + total_tva
 
-    const quoteResult = await query<{ id: string }>(
+    const quoteResult = await query<{ id: number }>(
       `INSERT INTO quotes (customer_id, date, total_ht, tva, total_ttc, status, created_by, created_at, updated_at)
-      VALUES ($1, NOW(), $2, NULL, $3, 'draft', $4, NOW(), NOW())
+      VALUES ($1, $2, $3, NULL, $4, 'draft', $5, NOW(), NOW())
       RETURNING id`,
-      [customer_id, total_ht, total_ttc, session.id],
+      [customer_id, date || new Date().toISOString(), total_ht, total_ttc, session.id],
     )
 
     const quoteId = quoteResult[0].id
@@ -65,7 +66,7 @@ export async function createQuote(params: CreateQuoteParams) {
   }
 }
 
-export async function deleteQuote(id: string) {
+export async function deleteQuote(id: number) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -100,7 +101,7 @@ export async function deleteQuote(id: string) {
   }
 }
 
-export async function updateQuoteStatus(id: string, status: string) {
+export async function updateQuoteStatus(id: number, status: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }

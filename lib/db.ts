@@ -1,4 +1,4 @@
-import { Pool, PoolClient, types } from "pg";
+import { Pool, types } from "pg";
 
 // Force NUMERIC/DECIMAL types to be parsed as numbers (floats)
 // OID 1700 is for NUMERIC
@@ -17,7 +17,7 @@ function getPool() {
   }
 
   if (!pool) {
-    const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.POSTGRES_PRISMA_URL
+    const databaseUrl = process.env.DATABASE_URL
     if (!databaseUrl) {
       throw new Error(
         "Database URL environment variable is not set. Please set DATABASE_URL, POSTGRES_URL, or POSTGRES_PRISMA_URL",

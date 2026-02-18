@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import type { Supplier } from "@/lib/types"
 import { SuppliersClient } from "./suppliers-client"
+import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
 
 async function getSuppliers() {
   const suppliers = await query<Supplier>(`
@@ -17,12 +18,7 @@ export default async function SuppliersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">Suppliers</h1>
-          <p className="text-muted-foreground">Manage your supplier database</p>
-        </div>
-      </div>
+      <PageHeader title="Suppliers" description="Manage your supplier database" />
       <SuppliersClient suppliers={suppliers} />
     </div>
   )
