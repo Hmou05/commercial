@@ -22,6 +22,7 @@ import { toast } from "sonner"
 import type { Customer } from "@/lib/types"
 import { CustomerForm } from "./customer-form"
 import { deleteCustomer } from "./actions"
+import { undoDelete } from "@/lib/undo-actions"
 import { ExportButton } from "@/components/export/export-button"
 
 interface CustomersClientProps {
@@ -103,10 +104,25 @@ export function CustomersClient({ customers }: CustomersClientProps) {
 
     const result = await deleteCustomer(selectedCustomer.id)
     if (result.success) {
-      toast.success("Customer deleted successfully")
+      const { id, tableName } = result as { id: number, tableName: string }
+      toast.success("Client supprimé", {
+        action: {
+          label: "Annuler",
+          onClick: async () => {
+            const undoResult = await undoDelete(tableName, id)
+            if (undoResult.success) {
+              toast.success("Client restauré")
+              router.refresh()
+            } else {
+              toast.error(undoResult.error || "Échec de la restauration")
+            }
+          }
+        },
+        duration: 5000
+      })
       router.refresh()
     } else {
-      toast.error(result.error || "Failed to delete customer")
+      toast.error(result.error || "Erreur lors de la suppression")
     }
     setDeleteDialogOpen(false)
     setSelectedCustomer(null)
@@ -114,7 +130,7 @@ export function CustomersClient({ customers }: CustomersClientProps) {
 
   return (
     <>
-      <div className="flex justify-between items-center">
+      <DataTable columns={columns} data={customers} searchKey="name" searchPlaceholder="Search customers...">
         <Button
           onClick={() => {
             setSelectedCustomer(null)
@@ -125,9 +141,7 @@ export function CustomersClient({ customers }: CustomersClientProps) {
           Add Customer
         </Button>
         <ExportButton data={customers} filename="customers" dateFields={["created_at", "updated_at"]} />
-      </div>
-
-      <DataTable columns={columns} data={customers} searchKey="name" searchPlaceholder="Search customers..." />
+      </DataTable>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-2xl">

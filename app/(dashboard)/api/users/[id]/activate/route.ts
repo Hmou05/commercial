@@ -9,7 +9,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const { id } = await params
+    const { id: idStr } = await params
+    const id = Number(idStr)
 
     await query(`UPDATE appuser SET is_active = true WHERE id = $1`, [id])
 

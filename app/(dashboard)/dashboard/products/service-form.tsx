@@ -6,12 +6,12 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
 import type { Product, Tax } from "@/lib/types"
-import { createProduct, updateProduct } from "./actions"
+import { createService, updateService } from "./actions"
 
 interface ServiceFormProps {
     service: Product | null
     taxes: Tax[]
-    categories: Array<{ id: string; name: string }>
+    categories: Array<{ id: number; name: string }>
     onSuccess: () => void
 }
 
@@ -30,26 +30,20 @@ export function ServiceForm({ service, taxes, categories, onSuccess }: ServiceFo
         // Find 'Service' category
         const serviceCategory = categories.find(c => c.name === "Service")
         if (serviceCategory) {
-            formData.set("category_id", serviceCategory.id)
+            formData.set("category_id", serviceCategory.id.toString())
         }
 
-        // Handle tax (optional for service, but DB might require it, so maybe 0%)
-        // If user didn't pick one (UI hidden), we might need a default. 
-        // Usually services have tax, but user earlier said "tax to 0%".
-        // We will follow: if service, find 0% tax or default.
-        // For now, let's hardcode finding a 0% tax or use the first available if not found, 
-        // or just let the backend handle null/updating constraint.
-        // Re-reading user request: "hide Tax (set to 0%)"
-        const zeroTax = taxes.find(t => t.rate === 0)
-        if (zeroTax) {
-            formData.set("tax_id", zeroTax.id)
+        // Force 20% tax rate as per requirement
+        const tax20 = taxes.find(t => t.rate === 20)
+        if (tax20) {
+            formData.set("tax_id", tax20.id.toString())
         } else if (taxes.length > 0) {
-            // Fallback if 0% is missing, maybe just use the first one but that violates "0%" request.
-            // Ideally user has 0% tax created as per schema insert.
-            formData.set("tax_id", taxes[0].id)
+            // If 20% is not found, fallback to first tax, but warn in console
+            console.warn("20% tax rate not found in database")
+            formData.set("tax_id", taxes[0].id.toString())
         }
 
-        const result = service ? await updateProduct(service.id, formData) : await createProduct(formData)
+        const result = service ? await updateService(service.id, formData) : await createService(formData)
 
         if (result.success) {
             toast.success(service ? "Service updated successfully" : "Service created successfully")

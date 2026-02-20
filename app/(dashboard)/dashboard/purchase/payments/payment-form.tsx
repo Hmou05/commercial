@@ -19,16 +19,33 @@ interface InvoiceOption extends PurchaseInvoice {
 interface SupplierPaymentFormProps {
   invoices: InvoiceOption[]
   paymentMethods: PaymentMethod[]
-  preselectedInvoiceId?: string
+  preselectedInvoiceId?: number
 }
 
 export function SupplierPaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: SupplierPaymentFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
-  const [invoiceId, setInvoiceId] = useState(preselectedInvoiceId || "")
+  const [supplierId, setSupplierId] = useState<number | "">("")
+  const [invoiceId, setInvoiceId] = useState<number | "">(preselectedInvoiceId ? Number(preselectedInvoiceId) : "")
   const [amount, setAmount] = useState("")
   const [paymentMethodId, setPaymentMethodId] = useState("")
 
+  // Get unique suppliers from invoices
+  const uniqueSuppliers = Array.from(
+    new Map(invoices.map((i) => [i.supplier_id, { id: i.supplier_id, name: i.supplier_name }])).values(),
+  ).sort((a, b) => a.name.localeCompare(b.name))
+
+  // Set initial supplier if invoice is preselected
+  useEffect(() => {
+    if (preselectedInvoiceId) {
+      const inv = invoices.find((i) => i.id === Number(preselectedInvoiceId))
+      if (inv) {
+        setSupplierId(inv.supplier_id)
+      }
+    }
+  }, [preselectedInvoiceId, invoices])
+
+  const filteredInvoices = supplierId ? invoices.filter((i) => i.supplier_id === supplierId) : []
   const selectedInvoice = invoices.find((i) => i.id === invoiceId)
   const balance = selectedInvoice ? selectedInvoice.total_ttc - selectedInvoice.amount_paid : 0
 
@@ -40,13 +57,13 @@ export function SupplierPaymentForm({ invoices, paymentMethods, preselectedInvoi
 
   async function handleSubmit(formData: FormData) {
     if (!paymentMethodId) {
-      toast.error("Please select a payment method")
+      toast.error("Veuillez sélectionner un mode de paiement")
       return
     }
 
     const amountValue = Number.parseFloat(amount)
     if (amountValue <= 0 || amountValue > balance) {
-      toast.error("Invalid payment amount")
+      toast.error("Montant du paiement invalide")
       return
     }
 
@@ -55,10 +72,10 @@ export function SupplierPaymentForm({ invoices, paymentMethods, preselectedInvoi
     const result = await createSupplierPayment(formData)
 
     if (result.success) {
-      toast.success("Payment recorded successfully")
+      toast.success("Paiement enregistré avec succès")
       router.push("/dashboard/purchase/payments")
     } else {
-      toast.error(result.error || "Failed to record payment")
+      toast.error(result.error || "Échec de l'enregistrement du paiement")
     }
 
     setLoading(false)
@@ -67,25 +84,55 @@ export function SupplierPaymentForm({ invoices, paymentMethods, preselectedInvoi
   return (
     <Card className="max-w-xl">
       <CardHeader>
-        <CardTitle>Payment Details</CardTitle>
+        <CardTitle>Détails du paiement</CardTitle>
       </CardHeader>
       <CardContent>
         <form action={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label>Invoice</Label>
-            <Select name="invoice_id" value={invoiceId} onValueChange={setInvoiceId} required>
+            <Label>Fournisseur</Label>
+            <Select
+              value={supplierId?.toString()}
+              onValueChange={(v) => {
+                setSupplierId(v ? Number(v) : "")
+                setInvoiceId("")
+                setAmount("")
+              }}
+              required
+            >
               <SelectTrigger>
-                <SelectValue placeholder="Select invoice" />
+                <SelectValue placeholder="Sélectionner un fournisseur" />
               </SelectTrigger>
               <SelectContent>
-                {invoices.map((invoice) => (
-                  <SelectItem key={invoice.id} value={invoice.id}>
-                    SINV-{invoice.invoice_number} - {invoice.supplier_name} (
-                    {(invoice.total_ttc - invoice.amount_paid).toLocaleString("en-US", {
+                {uniqueSuppliers.map((supplier) => (
+                  <SelectItem key={supplier.id} value={supplier.id.toString()}>
+                    {supplier.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Facture</Label>
+            <input type="hidden" name="invoice_id" value={invoiceId?.toString()} />
+            <Select
+              value={invoiceId?.toString()}
+              onValueChange={(v) => setInvoiceId(v ? Number(v) : "")}
+              required
+              disabled={!supplierId}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder={supplierId ? "Sélectionner une facture" : "Sélectionnez d'abord un fournisseur"} />
+              </SelectTrigger>
+              <SelectContent>
+                {filteredInvoices.map((invoice) => (
+                  <SelectItem key={invoice.id} value={invoice.id.toString()}>
+                    FAP-{invoice.invoice_number} (
+                    {(invoice.total_ttc - invoice.amount_paid).toLocaleString("fr-FR", {
                       style: "currency",
                       currency: "MAD",
                     })}{" "}
-                    due)
+                    dû)
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -101,22 +148,22 @@ export function SupplierPaymentForm({ invoices, paymentMethods, preselectedInvoi
                 </span>
               </p>
               <p className="text-sm">
-                <span className="text-muted-foreground">Paid:</span>{" "}
+                <span className="text-muted-foreground">Payé:</span>{" "}
                 <span className="font-medium">
-                  {selectedInvoice.amount_paid.toLocaleString("en-US", { style: "currency", currency: "MAD" })}
+                  {selectedInvoice.amount_paid.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
                 </span>
               </p>
               <p className="text-sm">
-                <span className="text-muted-foreground">Balance:</span>{" "}
+                <span className="text-muted-foreground">Solde:</span>{" "}
                 <span className="font-medium text-orange-600">
-                  {balance.toLocaleString("en-US", { style: "currency", currency: "MAD" })}
+                  {balance.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
                 </span>
               </p>
             </div>
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="amount">Amount</Label>
+            <Label htmlFor="amount">Montant</Label>
             <Input
               id="amount"
               name="amount"
@@ -129,15 +176,16 @@ export function SupplierPaymentForm({ invoices, paymentMethods, preselectedInvoi
               required
             />
             {amount && (Number.parseFloat(amount) > balance || Number.parseFloat(amount) <= 0) && (
-              <p className="text-sm text-destructive">Amount must be between 0.01 and {balance.toFixed(2)}</p>
+              <p className="text-sm text-destructive">Le montant doit être compris entre 0,01 et {balance.toFixed(2)}</p>
             )}
           </div>
 
           <div className="space-y-2">
-            <Label>Payment Method</Label>
-            <Select name="payment_method_id" value={paymentMethodId} onValueChange={setPaymentMethodId} required>
+            <Label>Mode de paiement</Label>
+            <input type="hidden" name="payment_method_id" value={paymentMethodId} />
+            <Select value={paymentMethodId} onValueChange={setPaymentMethodId} required>
               <SelectTrigger>
-                <SelectValue placeholder="Select method" />
+                <SelectValue placeholder="Sélectionner un mode" />
               </SelectTrigger>
               <SelectContent>
                 {paymentMethods.map((method) => (
@@ -150,16 +198,16 @@ export function SupplierPaymentForm({ invoices, paymentMethods, preselectedInvoi
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">Description (optional)</Label>
-            <Textarea id="description" name="description" placeholder="Payment notes..." rows={3} />
+            <Label htmlFor="description">Description (optionnel)</Label>
+            <Textarea id="description" name="description" placeholder="Notes de paiement..." rows={3} />
           </div>
 
           <div className="flex justify-end gap-4 pt-4">
             <Button type="button" variant="outline" onClick={() => router.back()}>
-              Cancel
+              Annuler
             </Button>
             <Button type="submit" disabled={loading || !invoiceId || !paymentMethodId}>
-              {loading ? "Recording..." : "Record Payment"}
+              {loading ? "Enregistrement..." : "Enregistrer le paiement"}
             </Button>
           </div>
         </form>

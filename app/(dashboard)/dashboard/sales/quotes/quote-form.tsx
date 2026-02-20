@@ -11,6 +11,9 @@ import type { Customer, Product } from "@/lib/types"
 import { createQuote } from "./actions"
 import { useLineItems } from "@/hooks/use-line-items"
 import { LineItemsTable } from "@/components/documents/line-items-table"
+import { EntitySearch } from "@/components/documents/entity-search"
+import { DatePicker } from "@/components/ui/date-picker"
+import { cn } from "@/lib/utils"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Plus } from "lucide-react"
 
@@ -24,7 +27,8 @@ export function QuoteForm({ customers, products }: QuoteFormProps) {
   const [loading, setLoading] = useState(false)
 
   // Form State
-  const [selectedCustomer, setSelectedCustomer] = useState<string>("")
+  const [customerId, setCustomerId] = useState<number | "">("")
+  const [date, setDate] = useState<Date | undefined>(new Date())
 
   const {
     lines,
@@ -37,8 +41,8 @@ export function QuoteForm({ customers, products }: QuoteFormProps) {
   } = useLineItems({
     products,
     initialLines: [{
-      id: crypto.randomUUID(),
-      product_id: "",
+      id: Math.random(),
+      product_id: "" as any,
       product_name: "",
       qte: 1,
       price: 0,
@@ -50,7 +54,7 @@ export function QuoteForm({ customers, products }: QuoteFormProps) {
   })
 
   function handleAddLine() {
-    if (!selectedCustomer) {
+    if (!customerId) {
       toast.error("Please select a customer first")
       return
     }
@@ -62,8 +66,20 @@ export function QuoteForm({ customers, products }: QuoteFormProps) {
   const totalTva = totals.totalTax
   const totalTtc = totals.totalTtc
 
+  function getSubmitData() {
+    return lines.map((l, index) => ({
+      order_no: index + 1,
+      product_id: Number(l.product_id),
+      qte: l.qte,
+      price: l.price,
+      net_amount: l.net_amount,
+      tax_amount: l.tax_amount,
+      total_amount: l.total_amount
+    }))
+  }
+
   async function handleSubmit() {
-    if (!selectedCustomer) {
+    if (!customerId) {
       toast.error("Please select a customer")
       return
     }
@@ -76,16 +92,9 @@ export function QuoteForm({ customers, products }: QuoteFormProps) {
     setLoading(true)
 
     const result = await createQuote({
-      customer_id: selectedCustomer,
-      lines: lines.map((l, index) => ({
-        order_no: index + 1,
-        product_id: l.product_id,
-        qte: l.qte,
-        price: l.price,
-        net_amount: l.net_amount,
-        tax_amount: l.tax_amount,
-        total_amount: l.total_amount
-      }))
+      customer_id: Number(customerId),
+      date: date?.toISOString(),
+      lines: getSubmitData(),
     })
 
     if (result.success) {
@@ -107,20 +116,23 @@ export function QuoteForm({ customers, products }: QuoteFormProps) {
             <CardTitle>Détails du Devis</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="max-w-sm space-y-2">
-              <Label>Client</Label>
-              <Select value={selectedCustomer} onValueChange={setSelectedCustomer} required>
-                <SelectTrigger>
-                  <SelectValue placeholder="Sélectionner un client" />
-                </SelectTrigger>
-                <SelectContent>
-                  {customers.map((customer) => (
-                    <SelectItem key={customer.id} value={customer.id}>
-                      {customer.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Client</Label>
+                <EntitySearch
+                  entities={customers}
+                  value={customerId}
+                  onSelect={setCustomerId}
+                  placeholder="Sélectionner un client"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Date du Devis</Label>
+                <DatePicker
+                  date={date}
+                  setDate={setDate}
+                />
+              </div>
             </div>
           </CardContent>
         </Card>

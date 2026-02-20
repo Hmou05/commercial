@@ -25,7 +25,7 @@ export function PaymentMethodsClient({ initialMethods }: { initialMethods: any[]
     setMethods([
       ...methods,
       {
-        id: crypto.randomUUID(),
+        id: Math.random(),
         name: formData.name,
         number: formData.number,
         created_at: new Date(),
@@ -35,7 +35,7 @@ export function PaymentMethodsClient({ initialMethods }: { initialMethods: any[]
     setOpen(false)
   }
 
-  const handleDelete = (id: string) => {
+  const handleDelete = (id: number) => {
     setMethods(methods.filter((m) => m.id !== id))
   }
 

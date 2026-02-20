@@ -11,7 +11,7 @@ import { TaskDialog } from "./task-dialog"
 import type { Task } from "@/lib/types"
 
 interface TaskManagementClientProps {
-  userId: string
+  userId: number
 }
 
 export function TaskManagementClient({ userId }: TaskManagementClientProps) {

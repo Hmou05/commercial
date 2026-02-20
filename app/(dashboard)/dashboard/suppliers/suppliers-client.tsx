@@ -22,6 +22,7 @@ import { toast } from "sonner"
 import type { Supplier } from "@/lib/types"
 import { SupplierForm } from "./supplier-form"
 import { deleteSupplier } from "./actions"
+import { undoDelete } from "@/lib/undo-actions"
 
 interface SuppliersClientProps {
   suppliers: Supplier[]
@@ -102,10 +103,25 @@ export function SuppliersClient({ suppliers }: SuppliersClientProps) {
 
     const result = await deleteSupplier(selectedSupplier.id)
     if (result.success) {
-      toast.success("Supplier deleted successfully")
+      const { id, tableName } = result as { id: number, tableName: string }
+      toast.success("Fournisseur supprimé", {
+        action: {
+          label: "Annuler",
+          onClick: async () => {
+            const undoResult = await undoDelete(tableName, id)
+            if (undoResult.success) {
+              toast.success("Fournisseur restauré")
+              router.refresh()
+            } else {
+              toast.error(undoResult.error || "Échec de la restauration")
+            }
+          }
+        },
+        duration: 5000
+      })
       router.refresh()
     } else {
-      toast.error(result.error || "Failed to delete supplier")
+      toast.error(result.error || "Erreur lors de la suppression")
     }
     setDeleteDialogOpen(false)
     setSelectedSupplier(null)
@@ -113,7 +129,7 @@ export function SuppliersClient({ suppliers }: SuppliersClientProps) {
 
   return (
     <>
-      <div className="flex justify-end">
+      <DataTable columns={columns} data={suppliers} searchKey="name" searchPlaceholder="Search suppliers...">
         <Button
           onClick={() => {
             setSelectedSupplier(null)
@@ -123,9 +139,7 @@ export function SuppliersClient({ suppliers }: SuppliersClientProps) {
           <Plus className="mr-2 h-4 w-4" />
           Add Supplier
         </Button>
-      </div>
-
-      <DataTable columns={columns} data={suppliers} searchKey="name" searchPlaceholder="Search suppliers..." />
+      </DataTable>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-2xl">

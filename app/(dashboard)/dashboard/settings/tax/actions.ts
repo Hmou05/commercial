@@ -8,7 +8,7 @@ export async function createTax(data: { name: string; rate: number }) {
   const session = await getSession()
   if (!session) throw new Error("Unauthorized")
 
-  const result = await query<{ id: string }>(
+  const result = await query<{ id: number }>(
     `INSERT INTO tax (name, rate) VALUES ($1, $2) RETURNING id`,
     [data.name, data.rate],
   )
@@ -17,7 +17,7 @@ export async function createTax(data: { name: string; rate: number }) {
   return { success: true, id: result[0].id }
 }
 
-export async function updateTax(id: string, data: { name: string; rate: number }) {
+export async function updateTax(id: number, data: { name: string; rate: number }) {
   const session = await getSession()
   if (!session) throw new Error("Unauthorized")
 
@@ -27,7 +27,7 @@ export async function updateTax(id: string, data: { name: string; rate: number }
   return { success: true }
 }
 
-export async function deleteTax(id: string) {
+export async function deleteTax(id: number) {
   const session = await getSession()
   if (!session) throw new Error("Unauthorized")
 

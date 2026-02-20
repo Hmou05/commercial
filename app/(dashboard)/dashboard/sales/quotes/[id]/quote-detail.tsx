@@ -1,17 +1,29 @@
 "use client"
 
 import { useRouter } from "next/navigation"
+import { format } from "date-fns"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ArrowLeft, Printer, FileBox } from "lucide-react"
 import { toast } from "sonner"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from "@/components/ui/alert-dialog"
 import type { Quote, QuoteItem } from "@/lib/types"
 import { updateQuoteStatus } from "../actions"
 import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
 import { mergeDocumentItems } from "@/lib/document-utils"
-import { useEffect } from "react"
+import { useEffect, useState, useMemo } from "react"
+import { generateDocumentPDF } from "@/lib/pdf-utils"
+import { Download } from "lucide-react"
 
 interface QuoteWithDetails extends Quote {
   customer_name: string
@@ -40,17 +52,45 @@ const statusColors: Record<string, string> = {
 
 export function QuoteDetail({ quote, products }: QuoteDetailProps) {
   const router = useRouter()
+  const [companyInfo, setCompanyInfo] = useState<any>(null)
+  const [showConflictDialog, setShowConflictDialog] = useState(false)
 
-  const { mergedItems, conflicts } = mergeDocumentItems(products)
+  const { mergedItems, conflicts } = useMemo(() => mergeDocumentItems(products), [products])
+
+  useEffect(() => {
+    async function loadSettings() {
+      try {
+        const response = await fetch("/api/settings?category=company")
+        if (response.ok) {
+          const data = await response.json()
+          if (data.data) {
+            setCompanyInfo({
+              name: data.data.companyName,
+              sub_title: data.data.sub_title,
+              address: data.data.address,
+              phone: data.data.phone,
+              ice: data.data.taxId,
+              rc: data.data.rc,
+              logo_url: data.data.logo_url,
+            })
+          }
+        }
+      } catch (error) {
+        console.error("Error loading company settings:", error)
+      }
+    }
+    loadSettings()
+  }, [])
 
   useEffect(() => {
     if (conflicts.length > 0) {
-      const conflictMsg = conflicts.map(c =>
-        `- ${c.productName} est présent avec des prix différents (${c.price1} vs ${c.price2})`
-      ).join('\n')
-      alert(`Attention : Certains produits en doublon ont des prix différents et n'ont pas pu être fusionnés :\n\n${conflictMsg}`)
+      setShowConflictDialog(true)
     }
   }, [conflicts])
+
+  const conflictMsg = conflicts.map(c =>
+    `- ${c.productName} (${c.price1} MAD vs ${c.price2} MAD)`
+  )
 
   async function handleStatusChange(status: string) {
     const result = await updateQuoteStatus(quote.id, status)
@@ -71,13 +111,35 @@ export function QuoteDetail({ quote, products }: QuoteDetailProps) {
           </Button>
           <div>
             <h1 className="text-2xl font-semibold">{quote.quote_number}</h1>
-            <p className="text-muted-foreground">Created on {new Date(quote.created_at).toLocaleDateString()}</p>
+            <p className="text-muted-foreground">Created on {format(new Date(quote.created_at), "dd/MM/yyyy")}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <Badge className={statusColors[quote.status]} variant="secondary">
             {quote.status.toUpperCase()}
           </Badge>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => generateDocumentPDF({
+              type: "QUOTE",
+              number: String(quote.quote_number),
+              date: quote.created_at,
+              partnerName: quote.customer_name,
+              partnerAddress: quote.customer_address,
+              partnerPhone: quote.customer_phone,
+              partnerEmail: quote.customer_email,
+              partnerIce: quote.customer_ice,
+              items: mergedItems,
+              totalHt: quote.total_ht,
+              totalTtc: quote.total_ttc,
+              notes: quote.notes,
+              company: companyInfo
+            })}
+          >
+            <Download className="mr-2 h-4 w-4" />
+            Export PDF
+          </Button>
           <Button variant="outline" size="sm" onClick={() => window.print()}>
             <Printer className="mr-2 h-4 w-4" />
             Print
@@ -180,7 +242,7 @@ export function QuoteDetail({ quote, products }: QuoteDetailProps) {
       {/* A4 Print Template */}
       <DocumentPrintTemplate
         type="QUOTE"
-        number={quote.quote_number}
+        number={String(quote.quote_number)}
         date={quote.created_at}
         partnerName={quote.customer_name}
         partnerAddress={quote.customer_address}
@@ -194,7 +256,27 @@ export function QuoteDetail({ quote, products }: QuoteDetailProps) {
         taxName={quote.tax_name}
         notes={quote.notes}
         status={quote.status}
+        company={companyInfo}
       />
+
+      <AlertDialog open={showConflictDialog} onOpenChange={setShowConflictDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Product Conflicts Detected</AlertDialogTitle>
+            <AlertDialogDescription>
+              Some duplicate products have different prices and could not be merged automatically:
+              <ul className="mt-4 space-y-2 list-disc pl-4 text-destructive font-medium">
+                {conflictMsg.map((msg, i) => (
+                  <li key={i}>{msg}</li>
+                ))}
+              </ul>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setShowConflictDialog(false)}>OK</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

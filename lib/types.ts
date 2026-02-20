@@ -10,18 +10,19 @@ export type StockMovementType = "in" | "out"
 export type StockMovementSource = "sale" | "purchase" | "manual"
 export type PaymentMethod = "cash" | "card" | "bank" | "cheque"
 export type PricingType = "fixed" | "percentage"
+export type ProductType = "simple" | "composed" | "service" | "box"
 
 // ===== BASE TYPES =====
 export interface BaseEntity {
-  id: string
+  id: number
   created_at: string
   updated_at?: string | null
 }
 
 
 export interface AuditableEntity extends BaseEntity {
-  created_by: string
-  updated_by?: string | null
+  created_by: number
+  updated_by?: number | null
 }
 
 // ===== USER =====
@@ -36,7 +37,7 @@ export interface appuser extends BaseEntity {
 }
 
 export interface UserSession {
-  id: string
+  id: number
   name: string
   first_name?: string
   last_name?: string
@@ -48,6 +49,7 @@ export interface UserSession {
 export interface Customer extends AuditableEntity {
   name: string
   type: PartnerType
+  balance: number
   ice?: string | null
   phone?: string | null
   email?: string | null
@@ -57,6 +59,7 @@ export interface Customer extends AuditableEntity {
 export interface Supplier extends AuditableEntity {
   name: string
   type: PartnerType
+  balance: number
   ice?: string | null
   phone?: string | null
   email?: string | null
@@ -88,26 +91,54 @@ export interface Warehouse extends AuditableEntity {
 }
 
 export interface Product extends AuditableEntity {
-  category_id?: string | null
+  category_id?: number | null
   name: string
+  barcode?: string | null
+  image_url?: string | null
+  image_data?: string | null
+  product_type: ProductType
   buy_price_ht: number
   buy_price_ttc: number
   pricing: PricingType
   percentage?: number
   sell_price: number
-  tax_id?: string | null
+  tax_id?: number | null
   stock_alert: number
+  installation_cost: number
+  stock?: number
+  units_per_box?: number
   // Joins
   category_name?: string
   tax_name?: string
   tax_rate?: number
-  stock?: number
+  total_stock?: number
+  components?: ProductComponent[]
+}
+
+export interface ProductComponent {
+  id: number
+  kit_product_id: number
+  component_product_id: number
+  quantity: number
+  // Joins
+  component_name?: string
+  component_price?: number
+  component_tax_rate?: number
+}
+
+export interface Box extends AuditableEntity {
+  simple_product_id: number
+  box_product_id: number
+  quantity: number
+  // Joins
+  simple_product_name?: string
+  box_product_name?: string
 }
 
 
 export interface Stock {
-  warehouse_id: string
-  product_id: string
+  warehouse_id: number
+  product_id: number
   qty: number
   // Joins
   product_name?: string
@@ -115,13 +146,13 @@ export interface Stock {
 }
 
 export interface StockMovement {
-  id: string
-  warehouse_id: string
-  product_id: string
+  id: number
+  warehouse_id: number
+  product_id: number
   qty: number
   type: StockMovementType
   source: StockMovementSource
-  reference_id?: string | null
+  reference_id?: number | null
   created_at: string
   // Joins
   product_name?: string
@@ -130,13 +161,13 @@ export interface StockMovement {
 
 // ===== SALES DOCUMENTS =====
 export interface Quote extends AuditableEntity {
-  customer_id: string
+  customer_id: number
   quote_number: number
   date: string
   validity_days: number
   notes?: string | null
   total_ht: number
-  tva: string
+  tva: number
   total_ttc: number
   status: SalesQuoteStatus
   // Joins
@@ -144,8 +175,8 @@ export interface Quote extends AuditableEntity {
 }
 
 export interface SalesDeliveryNote extends AuditableEntity {
-  customer_id: string
-  warehouse_id: string
+  customer_id: number
+  warehouse_id: number
   delivery_note_number: string
   date: string
   total_ht: number
@@ -153,13 +184,14 @@ export interface SalesDeliveryNote extends AuditableEntity {
   total_ttc: number
   notes?: string | null
   status: 'draft' | 'validated' | 'cancelled'
+  invoiced?: boolean
   // Joins
   customer_name?: string
   warehouse_name?: string
 }
 
 export interface SalesInvoice extends AuditableEntity {
-  customer_id: string
+  customer_id: number
   invoice_number: number
   date: string
   due_date?: string | null
@@ -170,13 +202,15 @@ export interface SalesInvoice extends AuditableEntity {
   amount_paid: number
   status: InvoiceStatus
   // Joins
-  customer_name?: string
+  customer_name: string
+  payment_count: number
+  has_dn: boolean
 }
 
 export interface SalesReturn extends AuditableEntity {
   return_number: string
-  customer_id: string
-  warehouse_id: string
+  customer_id: number
+  warehouse_id: number
   status: 'draft' | 'validated'
   total_ht: number
   total_tva: number
@@ -189,8 +223,9 @@ export interface SalesReturn extends AuditableEntity {
 
 // ===== PURCHASE DOCUMENTS =====
 export interface PurchaseOrder extends AuditableEntity {
-  order_number: string
-  supplier_id: string
+  order_number: string // Database generated number
+  order_id: number // Supplier reference number (user provided)
+  supplier_id: number
   date: string
   validity_days: number
   notes?: string | null
@@ -203,12 +238,14 @@ export interface PurchaseOrder extends AuditableEntity {
 
 export interface PurchaseDeliveryNote extends AuditableEntity {
   delivery_number: string
-  supplier_id: string
-  warehouse_id: string
+  delivery_note_id: number
+  supplier_id: number
+  warehouse_id: number
   status: 'draft' | 'validated'
   total_ht: number
   total_ttc: number
   notes?: string | null
+  invoiced?: boolean
   // Joins
   supplier_name?: string
   warehouse_name?: string
@@ -216,7 +253,8 @@ export interface PurchaseDeliveryNote extends AuditableEntity {
 
 export interface PurchaseInvoice extends AuditableEntity {
   invoice_number: string
-  supplier_id: string
+  invoice_id: number
+  supplier_id: number
   notes?: string | null
   total_ht: number
   total_ttc: number
@@ -228,8 +266,8 @@ export interface PurchaseInvoice extends AuditableEntity {
 
 export interface PurchaseReturn extends AuditableEntity {
   return_number: string
-  supplier_id: string
-  warehouse_id: string
+  supplier_id: number
+  warehouse_id: number
   status: 'draft' | 'validated'
   total_ht: number
   total_ttc: number
@@ -241,8 +279,8 @@ export interface PurchaseReturn extends AuditableEntity {
 
 // ===== DOCUMENT LINE ITEMS =====
 export interface BaseDocumentItem {
-  id: string
-  product_id: string
+  id: number
+  product_id: number
   qty: number
   price: number
   total: number
@@ -253,35 +291,35 @@ export interface BaseDocumentItem {
 
 
 export interface QuoteItem extends BaseDocumentItem {
-  quote_id: string
+  quote_id: number
 }
 
 export interface SalesDeliveryNoteItem extends BaseDocumentItem {
-  delivery_note_id: string
+  delivery_note_id: number
 }
 
 export interface SalesInvoiceItem extends BaseDocumentItem {
-  invoice_id: string
+  invoice_id: number
 }
 
 export interface SalesReturnItem extends BaseDocumentItem {
-  return_id: string
+  return_id: number
 }
 
 export interface PurchaseOrderItem extends BaseDocumentItem {
-  order_id: string
+  order_id: number
 }
 
 export interface PurchaseDeliveryNoteItem extends BaseDocumentItem {
-  delivery_note_id: string
+  delivery_note_id: number
 }
 
 export interface PurchaseInvoiceItem extends BaseDocumentItem {
-  invoice_id: string
+  invoice_id: number
 }
 
 export interface InvoiceLineItem {
-  product_id: string
+  product_id: number
   qty: number
   price: number
   tax_rate?: number
@@ -289,16 +327,17 @@ export interface InvoiceLineItem {
 }
 
 export interface PurchaseReturnItem extends BaseDocumentItem {
-  return_id: string
+  return_id: number
 }
 
 // ===== PAYMENTS =====
 export interface CustomerPayment {
-  id: string
-  customer_id: string
-  invoice_id: string
+  id: number
+  customer_id: number
+  invoice_id: number
   amount: number
   method: PaymentMethod
+  notes?: string | null
   created_at: string
   // Joins
   customer_name?: string
@@ -306,11 +345,12 @@ export interface CustomerPayment {
 }
 
 export interface SupplierPayment {
-  id: string
-  supplier_id: string
-  invoice_id: string
+  id: number
+  supplier_id: number
+  invoice_id: number
   amount: number
   method: PaymentMethod
+  notes?: string | null
   created_at: string
   // Joins
   supplier_name?: string
@@ -321,11 +361,11 @@ export interface SupplierPayment {
 export interface AuditLog {
   id: number
   table_name: string
-  record_id: string
+  record_id: number
   operation: "INSERT" | "UPDATE" | "DELETE"
   old_values?: any
   new_values?: any
-  changed_by?: string | null
+  changed_by?: number | null
   ip_address?: string | null
   changed_at: string
   // Joins
@@ -346,6 +386,27 @@ export interface DashboardStats {
 }
 
 // ===== API RESPONSE TYPES =====
+export interface Notification extends BaseEntity {
+  user_id: number
+  title: string
+  message?: string | null
+  notification_type?: string | null
+  related_entity_type?: string | null
+  related_entity_id?: number | null
+  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'
+  is_read: boolean
+}
+
+export interface NotificationPreference extends BaseEntity {
+  user_id: number
+  notification_type: string
+  in_app_enabled: boolean
+  desktop_enabled: boolean
+  sound_enabled: boolean
+  email_enabled?: boolean
+  whatsapp_enabled?: boolean
+}
+
 export interface ApiResponse<T> {
   data?: T
   error?: string
@@ -359,3 +420,6 @@ export interface PaginatedResponse<T> {
   pageSize: number
   totalPages: number
 }
+
+
+

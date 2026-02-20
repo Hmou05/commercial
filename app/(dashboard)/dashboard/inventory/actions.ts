@@ -5,8 +5,8 @@ import { getSession } from "@/lib/auth"
 import { revalidatePath } from "next/cache"
 
 interface AdjustStockParams {
-  productId: string
-  warehouseId: string
+  productId: number
+  warehouseId: number
   quantity: number
   reason: "in" | "out"
   source?: "manual" | "sale" | "purchase" | "return" | "initial"
@@ -61,6 +61,7 @@ export async function adjustStock(params: AdjustStockParams) {
     )
 
     revalidatePath("/dashboard/inventory")
+    revalidatePath("/dashboard/products")
     return { success: true }
   } catch (error) {
     console.error("Adjust stock error:", error)
@@ -74,8 +75,8 @@ export async function initializeStock(formData: FormData) {
     return { success: false, error: "Unauthorized" }
   }
 
-  const productId = formData.get("product_id") as string
-  const warehouseId = formData.get("warehouse_id") as string
+  const productId = Number(formData.get("product_id"))
+  const warehouseId = Number(formData.get("warehouse_id"))
   const quantity = Number.parseFloat(formData.get("quantity") as string)
 
   try {
@@ -99,6 +100,7 @@ export async function initializeStock(formData: FormData) {
     )
 
     revalidatePath("/dashboard/inventory")
+    revalidatePath("/dashboard/products")
     return { success: true }
   } catch (error) {
     console.error("Initialize stock error:", error)

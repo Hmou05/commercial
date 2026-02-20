@@ -8,10 +8,14 @@ import { Package, Truck, ShoppingCart, ArrowDown, ArrowUp } from "lucide-react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { getSupplierMovements, getCustomerMovements } from "./actions"
 import { formatDate } from "@/lib/date-utils"
+import { useHeader } from "@/app/providers/header-context"
+import { useEffect } from "react"
+import { Input } from "@/components/ui/input"
+import { Search } from "lucide-react"
 import Link from "next/link"
 
 interface Product {
-    id: string
+    id: number
     name: string
     category_name: string | null
     total_stock: number
@@ -21,10 +25,10 @@ interface Product {
 }
 
 interface SupplierMovement {
-    id: string
-    delivery_note_id: string
+    id: number
+    delivery_note_id: number
     delivery_note_number: number
-    supplier_id: string
+    supplier_id: number
     supplier_name: string
     qty: number
     price: number
@@ -33,10 +37,10 @@ interface SupplierMovement {
 }
 
 interface CustomerMovement {
-    id: string
-    delivery_note_id: string
+    id: number
+    delivery_note_id: number
     delivery_note_number: number
-    customer_id: string
+    customer_id: number
     customer_name: string
     qty: number
     price: number
@@ -49,10 +53,20 @@ interface MovementsClientProps {
 }
 
 export function MovementsClient({ products }: MovementsClientProps) {
+    const { setHeader } = useHeader()
     const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
     const [supplierMovements, setSupplierMovements] = useState<SupplierMovement[]>([])
     const [customerMovements, setCustomerMovements] = useState<CustomerMovement[]>([])
     const [loading, setLoading] = useState(false)
+    const [searchQuery, setSearchQuery] = useState("")
+
+    useEffect(() => {
+        setHeader("Mouvements de Stock", "Consultez les entrées et sorties de stock par produit")
+    }, [setHeader])
+
+    const filteredProducts = products.filter(product =>
+        product.name.toLowerCase().includes(searchQuery.toLowerCase())
+    )
 
     const handleProductClick = async (product: Product) => {
         setSelectedProduct(product)
@@ -74,15 +88,26 @@ export function MovementsClient({ products }: MovementsClientProps) {
             <div className="col-span-4">
                 <Card className="h-[calc(100vh-200px)]">
                     <CardHeader className="pb-3">
-                        <CardTitle className="text-base flex items-center gap-2">
-                            <Package className="h-4 w-4" />
-                            Produits
-                        </CardTitle>
+                        <div className="flex flex-col gap-4">
+                            <CardTitle className="text-base flex items-center gap-2">
+                                <Package className="h-4 w-4" />
+                                Produits
+                            </CardTitle>
+                            <div className="relative">
+                                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                <Input
+                                    placeholder="Rechercher..."
+                                    className="pl-9 h-9 text-xs rounded-xl border-border/40"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                />
+                            </div>
+                        </div>
                     </CardHeader>
                     <CardContent className="p-0">
                         <ScrollArea className="h-[calc(100vh-280px)]">
                             <div className="space-y-1 px-4 pb-4">
-                                {products.map((product) => (
+                                {filteredProducts.map((product) => (
                                     <div
                                         key={product.id}
                                         onClick={() => handleProductClick(product)}
@@ -94,6 +119,11 @@ export function MovementsClient({ products }: MovementsClientProps) {
                                         <p className="font-medium">{product.name}</p>
                                     </div>
                                 ))}
+                                {filteredProducts.length === 0 && (
+                                    <div className="py-8 text-center text-muted-foreground text-xs">
+                                        Aucun produit trouvé
+                                    </div>
+                                )}
                             </div>
                         </ScrollArea>
                     </CardContent>

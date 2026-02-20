@@ -6,12 +6,13 @@ import { getSession } from "@/lib/auth"
 import type { InvoiceLineItem, InvoiceStatus } from "@/lib/types"
 
 export async function createInvoice(data: {
-  customer_id: string
+  customer_id: number
   lines: InvoiceLineItem[]
   status?: InvoiceStatus
   due_date?: string
+  date?: string
   notes?: string
-  warehouse_id?: string
+  warehouse_id?: number
 }) {
   const session = await getSession()
   if (!session) {
@@ -26,9 +27,8 @@ export async function createInvoice(data: {
     )
     const total_tva = total_ttc - total_ht
 
-    const result = await query<{ id: string }>(
+    const result = await query<{ id: number }>(
       `INSERT INTO sales_invoices (
-        id, 
         customer_id, 
         date, 
         due_date, 
@@ -40,9 +40,7 @@ export async function createInvoice(data: {
         created_by,
         warehouse_id
       ) VALUES (
-        gen_random_uuid(),
         $1,
-        CURRENT_DATE,
         $2,
         $3,
         $4,
@@ -50,10 +48,12 @@ export async function createInvoice(data: {
         $6,
         $7,
         $8,
-        $9
+        $9,
+        $10
       ) RETURNING id`,
       [
         data.customer_id,
+        data.date || new Date().toISOString().split('T')[0],
         data.due_date || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
         data.status || "unpaid",
         total_ht,
@@ -70,8 +70,8 @@ export async function createInvoice(data: {
     for (const line of data.lines) {
       await query(
         `INSERT INTO sales_invoice_items (
-          id, invoice_id, product_id, qty, price, total, order_no
-        ) VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6)`,
+          invoice_id, product_id, qty, price, total, order_no
+        ) VALUES ($1, $2, $3, $4, $5, $6)`,
         [
           invoiceId,
           line.product_id,
@@ -85,16 +85,20 @@ export async function createInvoice(data: {
 
     revalidatePath("/dashboard/sales/invoices")
     return { success: true, id: invoiceId }
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error creating invoice:", error)
-    return { success: false, error: "Failed to create invoice" }
+    const message = error.message?.includes("Insufficient stock")
+      ? error.message.replace("Database query error: ", "")
+      : (error.message || "Failed to create invoice")
+    return { success: false, error: message }
   }
 }
 
 export async function createInvoiceFromDeliveryNote(
-  deliveryNoteIds: string | string[],
-  selectedLineItems?: string[],
-  warehouse_id?: string,
+  deliveryNoteIds: number | number[],
+  selectedLineItems?: number[],
+  warehouse_id?: number,
+  date?: string
 ) {
   const session = await getSession()
   if (!session) {
@@ -106,15 +110,14 @@ export async function createInvoiceFromDeliveryNote(
     const ids = Array.isArray(deliveryNoteIds) ? deliveryNoteIds : [deliveryNoteIds]
 
     // 1. Create Invoice
-    const invoiceRes = await query<{ id: string }>(
+    const invoiceRes = await query<{ id: number }>(
       `INSERT INTO sales_invoices (
-          id, customer_id, date, due_date, status, total_ht, total_tva, total_ttc, notes, created_by, warehouse_id
+          customer_id, date, due_date, status, total_ht, total_tva, total_ttc, notes, created_by, warehouse_id
         )
         SELECT 
-          gen_random_uuid(),
           customer_id,
-          CURRENT_DATE,
-          CURRENT_DATE + 30,
+          $4,
+          $4::date + 30,
           'unpaid',
           0, -- Computed later
           0,
@@ -125,25 +128,24 @@ export async function createInvoiceFromDeliveryNote(
         FROM sales_delivery_notes 
         WHERE id = $1[1]
         RETURNING id`,
-      [ids, userId, warehouse_id],
+      [ids, userId, warehouse_id, date || new Date().toISOString().split('T')[0]],
     )
 
     const invoiceId = invoiceRes[0].id
 
-    // 2. Link Delivery Notes to Invoice
-    // We use the document_relationships table based on the new schema
+    // 2. Link Delivery Notes to Invoice & Mark as Invoiced
     for (const dnId of ids) {
       await query(
-        `INSERT INTO document_relationships (parent_document_id, parent_document_type, child_document_id, child_document_type) VALUES ($1, 'sales_invoice', $2, 'sales_delivery_note')`,
-        [invoiceId, dnId]
+        `INSERT INTO document_relationships (parent_document_id, parent_document_type, child_document_id, child_document_type) VALUES ($1, 'sales_delivery_notes', $2, 'sales_invoices')`,
+        [dnId, invoiceId]
       )
+      await query(`UPDATE sales_delivery_notes SET invoiced = TRUE WHERE id = $1`, [dnId])
     }
 
     // 3. Copy Items
     await query(
-      `INSERT INTO sales_invoice_items (id, invoice_id, product_id, qty, price, total, order_no)
+      `INSERT INTO sales_invoice_items (invoice_id, product_id, qty, price, total, order_no)
        SELECT 
-         gen_random_uuid(), 
          $1, 
          product_id, 
          qty, 
@@ -188,13 +190,16 @@ export async function createInvoiceFromDeliveryNote(
     revalidatePath("/dashboard/sales/invoices")
     return { success: true, id: invoiceId }
 
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error creating invoice from DN:", error)
-    return { success: false, error: "Failed to create invoice from delivery notes" }
+    const message = error.message?.includes("Insufficient stock")
+      ? error.message.replace("Database query error: ", "")
+      : (error.message || "Failed to create invoice from delivery notes")
+    return { success: false, error: message }
   }
 }
 
-export async function deleteInvoice(id: string) {
+export async function deleteInvoice(id: number) {
   const session = await getSession()
   if (!session) return { success: false, error: "Unauthorized" }
 
@@ -246,12 +251,7 @@ export async function getValidatedDeliveryNotes() {
       LEFT JOIN sales_delivery_note_items sdni ON sdn.id = sdni.delivery_note_id
       LEFT JOIN products p ON sdni.product_id = p.id
       WHERE sdn.status = 'validated' 
-      AND sdn.id NOT IN (
-        SELECT child_document_id 
-        FROM document_relationships 
-        WHERE child_document_type = 'sales_delivery_note' 
-        AND parent_document_type = 'sales_invoice'
-      )
+      AND sdn.invoiced = FALSE
       GROUP BY sdn.id
       ORDER BY sdn.date DESC
     `)

@@ -5,18 +5,18 @@ import { query } from "./db"
  */
 export async function createDocumentRelationship(
   parentType: string,
-  parentId: string,
+  parentId: number | string,
   childType: string,
-  childId: string,
-  userId: string,
+  childId: number | string,
+  userId: number | string,
 ): Promise<void> {
   await query(
     `
     INSERT INTO DocumentRelationship (
-      id, parent_document_type, parent_document_id,
+      parent_document_type, parent_document_id,
       child_document_type, child_document_id, created_by
     )
-    VALUES (gen_random_uuid(), $1, $2, $3, $4, $5)
+    VALUES ($1, $2, $3, $4, $5)
     ON CONFLICT (parent_document_type, parent_document_id, child_document_type, child_document_id)
     DO NOTHING
     `,
@@ -27,7 +27,7 @@ export async function createDocumentRelationship(
 /**
  * Get products from a parent document to auto-populate child document
  */
-export async function getProductsFromParentDocument(documentType: string, documentId: string): Promise<any[]> {
+export async function getProductsFromParentDocument(documentType: string, documentId: number): Promise<any[]> {
   let tableName: string
   let foreignKey: string
 
@@ -76,8 +76,8 @@ export async function getProductsFromParentDocument(documentType: string, docume
  */
 export async function getEntityFromParentDocument(
   documentType: string,
-  documentId: string,
-): Promise<{ entityId: string; entityType: "customer" | "supplier" } | null> {
+  documentId: number | number,
+): Promise<{ entityId: number; entityType: "customer" | "supplier" } | null> {
   let query_str: string
   let entityType: "customer" | "supplier"
 
@@ -102,7 +102,7 @@ export async function getEntityFromParentDocument(
       return null
   }
 
-  const result = await query<{ entity_id: string }>(query_str, [documentId])
+  const result = await query<{ entity_id: number }>(query_str, [documentId])
 
   if (result.length === 0) return null
 

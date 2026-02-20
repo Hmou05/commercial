@@ -2,6 +2,7 @@ import { query } from "@/lib/db"
 import { getSession } from "@/lib/auth"
 import { TaxClient } from "./tax-client"
 import { redirect } from "next/navigation"
+import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
 
 async function getTaxes() {
   try {
@@ -22,10 +23,7 @@ export default async function TaxPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Tax Settings</h1>
-          <p className="text-muted-foreground">Manage tax rates for your products</p>
-        </div>
+        <PageHeader title="Tax Settings" description="Manage tax rates for your products" />
       </div>
 
       <TaxClient initialTaxes={taxes} />

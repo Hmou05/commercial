@@ -15,9 +15,9 @@ export interface LineItemsTableProps {
   lines: LineItem[]
   totalAmount: number
   onAddLine: () => void
-  onUpdateLine: (id: string, updates: Partial<LineItem>) => void
-  onSelectProduct: (lineId: string, productId: string) => void
-  onRemoveLine: (id: string) => void
+  onUpdateLine: (id: number | number, updates: Partial<LineItem>) => void
+  onSelectProduct: (lineId: number | number, productId: any) => void
+  onRemoveLine: (id: number | number) => void
   onMoveLine: (index: number, direction: "up" | "down") => void
   taxRate?: number
   emptyMessage?: string

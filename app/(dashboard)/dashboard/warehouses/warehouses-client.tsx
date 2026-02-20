@@ -53,37 +53,36 @@ export function WarehousesClient({ warehouses }: WarehousesClientProps) {
     },
     {
       id: "actions",
+      header: () => <div className="text-right">Actions</div>,
       cell: ({ row }) => {
         const warehouse = row.original
         return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon">
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onClick={() => {
-                  setSelectedWarehouse(warehouse)
-                  setDialogOpen(true)
-                }}
-              >
-                <Pencil className="mr-2 h-4 w-4" />
-                Edit
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="text-destructive"
-                onClick={() => {
-                  setSelectedWarehouse(warehouse)
-                  setDeleteDialogOpen(true)
-                }}
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+              onClick={() => {
+                setSelectedWarehouse(warehouse)
+                setDialogOpen(true)
+              }}
+              title="Edit"
+            >
+              <Pencil className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+              onClick={() => {
+                setSelectedWarehouse(warehouse)
+                setDeleteDialogOpen(true)
+              }}
+              title="Delete"
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
         )
       },
     },
@@ -105,7 +104,7 @@ export function WarehousesClient({ warehouses }: WarehousesClientProps) {
 
   return (
     <>
-      <div className="flex justify-end">
+      <DataTable columns={columns} data={warehouses} searchKey="name" searchPlaceholder="Search warehouses...">
         <Button
           onClick={() => {
             setSelectedWarehouse(null)
@@ -115,9 +114,7 @@ export function WarehousesClient({ warehouses }: WarehousesClientProps) {
           <Plus className="mr-2 h-4 w-4" />
           Add Warehouse
         </Button>
-      </div>
-
-      <DataTable columns={columns} data={warehouses} searchKey="name" searchPlaceholder="Search warehouses..." />
+      </DataTable>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>

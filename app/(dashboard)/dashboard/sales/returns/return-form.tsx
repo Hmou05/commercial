@@ -13,15 +13,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Plus, Trash2 } from "lucide-react"
 import { createReturn } from "./actions"
 import { useToast } from "@/hooks/use-toast"
+import { EntitySearch } from "@/components/documents/entity-search"
+import { DatePicker } from "@/components/ui/date-picker"
+import { cn } from "@/lib/utils"
 
 interface ReturnFormProps {
-  customers: { id: string; name: string }[]
-  products: { id: string; name: string; price_ttc: number }[]
+  customers: { id: number; name: string }[]
+  products: { id: number; name: string; price_ttc: number }[]
   initialData?: any
 }
 
 interface ReturnItem {
-  product_id: string
+  product_id: number
   quantity: number
   price: number
 }
@@ -31,6 +34,7 @@ export default function ReturnForm({ customers, products, initialData }: ReturnF
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
   const [customerId, setCustomerId] = useState(initialData?.customer_id || "")
+  const [date, setDate] = useState<Date | undefined>(initialData?.return_date ? new Date(initialData.return_date) : new Date())
   const [reason, setReason] = useState(initialData?.reason || "")
   const [items, setItems] = useState<ReturnItem[]>(initialData?.items || [{ product_id: "", quantity: 1, price: 0 }])
 
@@ -86,6 +90,7 @@ export default function ReturnForm({ customers, products, initialData }: ReturnF
     try {
       const formData = new FormData()
       formData.append("customer_id", customerId)
+      formData.append("return_date", date?.toISOString() || new Date().toISOString())
       formData.append("reason", reason)
       formData.append("items", JSON.stringify(items))
       formData.append("total", calculateTotal().toString())
@@ -117,20 +122,23 @@ export default function ReturnForm({ customers, products, initialData }: ReturnF
           <CardTitle>Return Details</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div>
-            <Label htmlFor="customer">Customer *</Label>
-            <Select value={customerId} onValueChange={setCustomerId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select customer" />
-              </SelectTrigger>
-              <SelectContent>
-                {customers.map((customer) => (
-                  <SelectItem key={customer.id} value={customer.id}>
-                    {customer.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Client *</Label>
+              <EntitySearch
+                entities={customers}
+                value={customerId}
+                onSelect={setCustomerId}
+                placeholder="Sélectionner un client"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Date de Retour</Label>
+              <DatePicker
+                date={date}
+                setDate={setDate}
+              />
+            </div>
           </div>
 
           <div>

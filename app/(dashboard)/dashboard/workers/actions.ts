@@ -43,7 +43,7 @@ export async function createWorker(formData: FormData) {
   }
 }
 
-export async function updateWorker(id: string, formData: FormData) {
+export async function updateWorker(id: number, formData: FormData) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -82,7 +82,7 @@ export async function updateWorker(id: string, formData: FormData) {
   }
 }
 
-export async function deleteWorker(id: string) {
+export async function deleteWorker(id: number) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -92,7 +92,7 @@ export async function deleteWorker(id: string) {
     await query(`DELETE FROM workers WHERE id = $1`, [id])
 
     revalidatePath("/dashboard/workers")
-    return { success: true }
+    return { success: true, id, tableName: "workers" }
   } catch (error: any) {
     console.error("Error deleting worker:", error)
     return { success: false, error: error.message || "Failed to delete worker" }

@@ -2,6 +2,7 @@ import { Suspense } from "react"
 import { redirect } from "next/navigation"
 import { getUserSession } from "@/lib/auth"
 import { TaskManagementClient } from "./tasks-client"
+import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
 
 export default async function TasksPage() {
   const session = await getUserSession()
@@ -11,10 +12,7 @@ export default async function TasksPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Task Management</h1>
-        <p className="text-muted-foreground">Manage and track tasks across your organization</p>
-      </div>
+      <PageHeader title="Task Management" description="Manage and track tasks across your organization" />
 
       <Suspense fallback={<div>Loading...</div>}>
         <TaskManagementClient userId={session.id} />

@@ -5,14 +5,14 @@ import { Badge } from "@/components/ui/badge"
 import { Shield, Users } from "lucide-react"
 
 interface Role {
-  id: string
+  id: number
   name: string
   description: string
   user_count: number
 }
 
 interface Permission {
-  role_id: string
+  role_id: number
   permission_name: string
   permission_description: string
 }
@@ -23,7 +23,7 @@ interface Props {
 }
 
 export function RolesClient({ roles, permissions }: Props) {
-  const getRolePermissions = (roleId: string) => {
+  const getRolePermissions = (roleId: number) => {
     return permissions.filter((p) => p.role_id === roleId)
   }
 

@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache"
 
 interface LineItem {
   order_no: number
-  product_id: string
+  product_id: number
   qte: number
   price: number
   net_amount: number
@@ -15,9 +15,11 @@ interface LineItem {
 }
 
 export async function createSupplierDeliveryNote(data: {
-  supplier_id: string
+  supplier_id: number
+  delivery_note_id: number // N° BL Fournisseur
   lines: LineItem[]
-  warehouse_id?: string
+  warehouse_id?: number
+  date?: string
 }) {
   const session = await getSession()
   if (!session) {
@@ -28,7 +30,7 @@ export async function createSupplierDeliveryNote(data: {
     let warehouseId = data.warehouse_id
 
     if (!warehouseId) {
-      const warehouse = await queryOne<{ id: string }>("SELECT id FROM warehouses LIMIT 1")
+      const warehouse = await queryOne<{ id: number }>("SELECT id FROM warehouses LIMIT 1")
       warehouseId = warehouse?.id
     }
 
@@ -39,11 +41,11 @@ export async function createSupplierDeliveryNote(data: {
     const total_ht = data.lines.reduce((sum, l) => sum + l.net_amount, 0)
     const total_ttc = data.lines.reduce((sum, l) => sum + l.total_amount, 0)
 
-    const noteResult = await query<{ id: string }>(
-      `INSERT INTO purchase_delivery_notes (supplier_id, warehouse_id, date, total_ht, total_ttc, status, created_by, created_at, updated_at)
-       VALUES ($1, $2, NOW(), $3, $4, 'received', $5, NOW(), NOW())
+    const noteResult = await query<{ id: number }>(
+      `INSERT INTO purchase_delivery_notes (supplier_id, delivery_note_id, warehouse_id, date, total_ht, total_ttc, status, created_by, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, 'received', $7, NOW(), NOW())
        RETURNING id`,
-      [data.supplier_id, warehouseId, total_ht, total_ttc, session.id],
+      [data.supplier_id, data.delivery_note_id, warehouseId, data.date || new Date().toISOString(), total_ht, total_ttc, session.id],
     )
 
     const noteId = noteResult[0].id
@@ -65,16 +67,21 @@ export async function createSupplierDeliveryNote(data: {
 
     revalidatePath("/dashboard/purchase/delivery-notes")
     return { success: true, deliveryNoteId: noteId }
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error creating delivery note:", error)
-    return { success: false, error: "Failed to create delivery note" }
+    const message = error.message?.includes("Insufficient stock")
+      ? error.message.replace("Database query error: ", "")
+      : (error.message || "Failed to create delivery note")
+    return { success: false, error: message }
   }
 }
 
-export async function updateSupplierDeliveryNote(id: string, data: {
-  supplier_id: string
+export async function updateSupplierDeliveryNote(id: number, data: {
+  supplier_id: number
+  delivery_note_id: number
   lines: LineItem[]
-  warehouse_id?: string
+  warehouse_id?: number
+  date?: string
 }) {
   const session = await getSession()
   if (!session) {
@@ -102,7 +109,7 @@ export async function updateSupplierDeliveryNote(id: string, data: {
     let warehouseId = data.warehouse_id
 
     if (!warehouseId) {
-      const warehouse = await queryOne<{ id: string }>("SELECT id FROM warehouses LIMIT 1")
+      const warehouse = await queryOne<{ id: number }>("SELECT id FROM warehouses LIMIT 1")
       warehouseId = warehouse?.id
     }
 
@@ -115,9 +122,9 @@ export async function updateSupplierDeliveryNote(id: string, data: {
 
     await query(
       `UPDATE purchase_delivery_notes 
-       SET supplier_id = $1, warehouse_id = $2, total_ht = $3, total_ttc = $4, updated_at = NOW()
-       WHERE id = $5`,
-      [data.supplier_id, warehouseId, total_ht, total_ttc, id],
+       SET supplier_id = $1, delivery_note_id = $2, warehouse_id = $3, date = $4, total_ht = $5, total_ttc = $6, updated_at = NOW()
+       WHERE id = $7`,
+      [data.supplier_id, data.delivery_note_id, warehouseId, data.date || new Date().toISOString(), total_ht, total_ttc, id],
     )
 
     // Delete old items
@@ -141,13 +148,16 @@ export async function updateSupplierDeliveryNote(id: string, data: {
     revalidatePath("/dashboard/purchase/delivery-notes")
     revalidatePath(`/dashboard/purchase/delivery-notes/${id}`)
     return { success: true }
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error updating supplier delivery note:", error)
-    return { success: false, error: "Failed to update delivery note" }
+    const message = error.message?.includes("Insufficient stock")
+      ? error.message.replace("Database query error: ", "")
+      : (error.message || "Failed to update delivery note")
+    return { success: false, error: message }
   }
 }
 
-export async function deleteSupplierDeliveryNote(id: string) {
+export async function deleteSupplierDeliveryNote(id: number) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -182,7 +192,7 @@ export async function deleteSupplierDeliveryNote(id: string) {
   }
 }
 
-export async function updateSupplierDeliveryNoteStatus(id: string, status: 'pending' | 'received') {
+export async function updateSupplierDeliveryNoteStatus(id: number, status: 'pending' | 'received') {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -207,7 +217,7 @@ export async function updateSupplierDeliveryNoteStatus(id: string, status: 'pend
     return { success: false, error: message }
   }
 }
-export async function createSupplierDeliveryNoteFromPO(orderIds: string | string[], warehouse_id?: string) {
+export async function createSupplierDeliveryNoteFromPO(orderIds: number | number[], delivery_note_id: number, warehouse_id?: number, date?: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -258,7 +268,7 @@ export async function createSupplierDeliveryNoteFromPO(orderIds: string | string
 
     let warehouseId = warehouse_id
     if (!warehouseId) {
-      const warehouse = await queryOne<{ id: string }>("SELECT id FROM warehouses LIMIT 1")
+      const warehouse = await queryOne<{ id: number }>("SELECT id FROM warehouses LIMIT 1")
       warehouseId = warehouse?.id
     }
 
@@ -269,11 +279,11 @@ export async function createSupplierDeliveryNoteFromPO(orderIds: string | string
     const total_ht = productsToAdd.reduce((sum, p) => sum + Number(p.total_ht), 0)
     const total_ttc = productsToAdd.reduce((sum, p) => sum + Number(p.total_ttc), 0)
 
-    const noteResult = await query<{ id: string }>(
-      `INSERT INTO purchase_delivery_notes (supplier_id, warehouse_id, date, total_ht, total_ttc, status, created_by, created_at, updated_at)
-       VALUES ($1, $2, NOW(), $3, $4, 'received', $5, NOW(), NOW())
+    const noteResult = await query<{ id: number }>(
+      `INSERT INTO purchase_delivery_notes (supplier_id, delivery_note_id, warehouse_id, date, total_ht, total_ttc, status, created_by, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, 'received', $7, NOW(), NOW())
        RETURNING id`,
-      [supplierId, warehouseId, total_ht, total_ttc, session.id],
+      [supplierId, delivery_note_id, warehouseId, date || new Date().toISOString(), total_ht, total_ttc, session.id],
     )
 
     const noteId = noteResult[0].id
@@ -300,8 +310,11 @@ export async function createSupplierDeliveryNoteFromPO(orderIds: string | string
 
     revalidatePath("/dashboard/purchase/delivery-notes")
     return { success: true, deliveryNoteId: noteId }
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error creating supplier delivery note from orders:", error)
-    return { success: false, error: "Failed to create delivery note from orders" }
+    const message = error.message?.includes("Insufficient stock")
+      ? error.message.replace("Database query error: ", "")
+      : (error.message || "Failed to create delivery note from orders")
+    return { success: false, error: message }
   }
 }

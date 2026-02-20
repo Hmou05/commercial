@@ -4,30 +4,35 @@ import { formatCurrency } from "@/lib/utils"
 import { amountToWordsFr } from "@/lib/number-to-words-fr"
 
 interface PrintItem {
-    id: string
-    product_name: string
-    qty: number
-    price: number
-    total: number
+    id: number;
+    product_name: string;
+    qty: number;
+    price: number; // P.U. HT
+    total: number; // Total HT
+    ref?: string;
+    tax_rate?: number;
+    source_doc?: string;
 }
 
 interface DocumentPrintTemplateProps {
     type: "INVOICE" | "DELIVERY NOTE" | "PURCHASE ORDER" | "QUOTE" | "RETURN"
-    number: string
-    date: string
-    dueDate?: string
-    partnerName: string
-    partnerAddress?: string | null
-    partnerPhone?: string | null
-    partnerEmail?: string | null
-    partnerIce?: string | null
-    items: PrintItem[]
-    totalHt: number
-    totalTtc: number
-    taxRate?: number
-    taxName?: string
-    notes?: string | null
-    status?: string
+    number: string;
+    date: string;
+    dueDate?: string;
+    partnerName: string;
+    partnerAddress?: string | null;
+    partnerPhone?: string | null;
+    partnerEmail?: string | null;
+    partnerIce?: string | null;
+    partnerCode?: string | null;
+    items: PrintItem[];
+    totalHt: number;
+    totalTtc: number;
+    taxRate?: number;
+    taxName?: string;
+    notes?: string | null;
+    status?: string;
+    company?: any;
 }
 
 const typeMap: Record<string, string> = {
@@ -48,6 +53,7 @@ export function DocumentPrintTemplate({
     partnerPhone,
     partnerEmail,
     partnerIce,
+    partnerCode,
     items,
     totalHt,
     totalTtc,
@@ -55,149 +61,192 @@ export function DocumentPrintTemplate({
     taxName,
     notes,
     status,
+    company,
 }: DocumentPrintTemplateProps) {
     const taxAmount = totalTtc - totalHt
     const frenchType = typeMap[type] || type
+    const formattedDate = new Date(date).toLocaleDateString("fr-FR")
+    const formattedTime = new Date(date).toLocaleTimeString("fr-FR", { hour: '2-digit', minute: '2-digit' })
 
     return (
-        <div className="print-only hidden print:flex flex-col font-sans p-10 text-black bg-white min-h-[280mm]">
-            {/* Header */}
-            <div className="flex justify-between items-start border-b-2 border-black pb-6 mb-8">
-                <div>
-                    <h1 className="text-4xl font-bold tracking-tight uppercase">{frenchType}</h1>
-                    <p className="text-xl font-medium mt-1">N° {number}</p>
+        <div className="print-only hidden print:flex flex-col bg-white text-black min-h-[297mm] font-serif" style={{ width: '210mm', padding: '5mm 10mm' }}>
+            {/* --- TOP HEADER (LOGO & TITLE) --- */}
+            <div className="flex flex-col items-center mb-6">
+                <div className="flex items-center gap-6 mb-2">
+                    {company?.logo_url ? (
+                        <img src={company.logo_url} alt="Logo" className="h-16 object-contain" />
+                    ) : (
+                        <div className="flex items-center gap-2">
+                            <div className="bg-[#008A45] text-white p-2 rounded font-bold text-2xl italic">H</div>
+                            <div className="flex flex-col leading-tight">
+                                <span className="font-bold text-xl text-[#008A45]">HAMMOU GREEN</span>
+                            </div>
+                        </div>
+                    )}
+                    <h1 className="text-3xl font-black tracking-tight text-center uppercase">
+                        STE HAMMOU GREEN IRRIGATION
+                    </h1>
                 </div>
-                <div className="text-right">
-                    <p className="font-bold text-xl">Gestion Commerciale</p>
-                    <p className="text-sm">123 Rue de l'Entreprise</p>
-                    <p className="text-sm">Casablanca, Maroc</p>
-                    <p className="text-sm">Tél: +212 5XX-XXXXXX</p>
-                </div>
+                <div className="w-full h-0.5 bg-black mb-1"></div>
+                <h2 className="text-xl font-bold italic tracking-wide underline underline-offset-4">
+                    Vente et Installation des Equipements d'Irrigation
+                </h2>
             </div>
 
-            {/* Bill To & Info */}
-            <div className="grid grid-cols-2 gap-8 mb-8">
-                <div>
-                    <h2 className="text-sm font-bold uppercase tracking-wider text-gray-600 mb-2">
-                        {type.startsWith("PURCHASE") ? "Fournisseur" : "Client"}
-                    </h2>
-                    <div className="space-y-1">
-                        <p className="font-bold text-lg">{partnerName}</p>
-                        {partnerAddress && <p className="text-sm whitespace-pre-wrap">{partnerAddress}</p>}
-                        {partnerPhone && <p className="text-sm">Tél: {partnerPhone}</p>}
-                        {partnerEmail && <p className="text-sm">E-mail: {partnerEmail}</p>}
-                        {partnerIce && <p className="text-sm">ICE: {partnerIce}</p>}
+            {/* --- INFO BOXES --- */}
+            <div className="grid grid-cols-2 gap-8 mb-6">
+                {/* Left Box: Document Info */}
+                <div className="border-[1.5px] border-black rounded-[20px] p-4 flex flex-col gap-2 bg-white h-full relative">
+                    <div className="bg-gray-100 border-b border-black rounded-t-[18px] -mt-4 -mx-4 mb-2 p-2 text-center font-black uppercase text-lg">
+                        {frenchType}
+                    </div>
+                    <div className="grid grid-cols-[100px_1fr] gap-x-2 text-[14px]">
+                        <span className="font-bold">Num :</span>
+                        <span className="font-medium">{number}</span>
+
+                        <span className="font-bold">Date :</span>
+                        <span className="font-medium">{formattedDate} A {formattedTime}</span>
+
+                        <div className="col-span-2 mt-4 text-sm font-bold">
+                            BL Etabli par MOHAMED
+                        </div>
                     </div>
                 </div>
-                <div className="flex justify-end">
-                    <table className="text-sm">
-                        <tbody>
-                            <tr>
-                                <td className="font-bold pr-4 py-1 text-gray-600 uppercase text-right">Date:</td>
-                                <td className="py-1">{new Date(date).toLocaleDateString("fr-FR")}</td>
-                            </tr>
-                            {dueDate && (
-                                <tr>
-                                    <td className="font-bold pr-4 py-1 text-gray-600 uppercase text-right">Échéance:</td>
-                                    <td className="py-1">{new Date(dueDate).toLocaleDateString("fr-FR")}</td>
-                                </tr>
-                            )}
-                            {status && (
-                                <tr>
-                                    <td className="font-bold pr-4 py-1 text-gray-600 uppercase text-right">Statut:</td>
-                                    <td className="py-1 uppercase font-bold">{status === 'paid' ? 'Payé' : status === 'unpaid' ? 'Impayé' : status}</td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
+
+                {/* Right Box: Client Info */}
+                <div className="border-[1.5px] border-black rounded-[20px] p-4 flex flex-col gap-2 bg-white h-full">
+                    <div className="grid grid-cols-[100px_1fr] gap-y-2 text-[14px]">
+                        <span className="font-bold">Client :</span>
+                        <span className="font-black uppercase">{partnerName}</span>
+
+                        <span className="font-bold italic">Code :</span>
+                        <span className="font-medium italic">{partnerCode || "34210001"}</span>
+
+                        <span className="font-bold">Adresse :</span>
+                        <span className="font-medium uppercase">{partnerAddress || "BIOUGRA"}</span>
+
+                        <span className="font-bold">Tél :</span>
+                        <span className="font-medium">{partnerPhone || "06.76.00.37.18"}</span>
+                    </div>
                 </div>
             </div>
 
-            {/* Items Table */}
-            <div className="mb-8 flex-1">
-                <table className="w-full text-left border-collapse">
+            {/* --- ITEMS TABLE --- */}
+            <div className="flex-1 mb-6">
+                <table className="w-full border-collapse border border-black text-[13px]">
                     <thead>
-                        <tr className="border-b-2 border-black">
-                            <th className="py-3 font-bold uppercase text-sm w-12 text-center">N°</th>
-                            <th className="py-3 font-bold uppercase text-sm">Description</th>
-                            <th className="py-3 font-bold uppercase text-sm text-right w-24">Prix HT</th>
-                            <th className="py-3 font-bold uppercase text-sm text-right w-20">Qté</th>
-                            {taxRate !== undefined && (
-                                <th className="py-3 font-bold uppercase text-sm text-right w-20">TVA</th>
-                            )}
-                            <th className="py-3 font-bold uppercase text-sm text-right w-32">Total HT</th>
+                        <tr className="bg-white">
+                            <th className="border border-black py-1 px-2 font-bold uppercase text-center w-[10%]">Réf</th>
+                            <th className="border border-black py-1 px-2 font-bold uppercase text-center w-[40%]">Libelle</th>
+                            <th className="border border-black py-1 px-2 font-bold uppercase text-center w-[10%]">Qut</th>
+                            <th className="border border-black py-1 px-2 font-bold uppercase text-center w-[10%]">PU HT</th>
+                            <th className="border border-black py-1 px-2 font-bold uppercase text-center w-[10%]">PU TTC</th>
+                            <th className="border border-black py-1 px-2 font-bold uppercase text-center w-[12%]">Prix Total TTC</th>
+                            <th className="border border-black py-1 px-2 font-bold uppercase text-center w-[8%]">TVA</th>
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-200">
-                        {items.map((item, index) => (
-                            <tr key={item.id} className="align-top">
-                                <td className="py-4 text-sm text-center">{index + 1}</td>
-                                <td className="py-4 font-medium">{item.product_name}</td>
-                                <td className="py-4 text-right tabular-nums">{formatCurrency(item.price).replace("MAD", "").trim()}</td>
-                                <td className="py-4 text-right tabular-nums">{item.qty}</td>
-                                {taxRate !== undefined && (
-                                    <td className="py-4 text-right tabular-nums">{taxRate}%</td>
-                                )}
-                                <td className="py-4 text-right font-bold tabular-nums">
-                                    {formatCurrency(item.total).replace("MAD", "").trim()}
-                                </td>
-                            </tr>
-                        ))}
+                    <tbody>
+                        {(() => {
+                            const rows: React.ReactNode[] = [];
+                            let currentDoc = "";
+
+                            items.forEach((item, index) => {
+                                if (item.source_doc && item.source_doc !== currentDoc) {
+                                    rows.push(
+                                        <tr key={`header-${item.source_doc}`} className="bg-gray-50 h-7">
+                                            <td colSpan={7} className="border border-black py-1 px-4 font-black text-left uppercase text-xs">
+                                                {item.source_doc}
+                                            </td>
+                                        </tr>
+                                    );
+                                    currentDoc = item.source_doc;
+                                }
+
+                                const rate = item.tax_rate || 20;
+                                const prHT = Number(item.price);
+                                const prTTC = prHT * (1 + rate / 100);
+                                const ptTTC = item.qty * prTTC;
+
+                                rows.push(
+                                    <tr key={item.id || index} className="h-7">
+                                        <td className="border-x border-black py-0.5 px-2 text-center font-medium font-mono">{item.ref || ""}</td>
+                                        <td className="border-x border-black py-0.5 px-2 font-bold uppercase">{item.product_name}</td>
+                                        <td className="border-x border-black py-0.5 px-2 text-center font-bold">{item.qty}</td>
+                                        <td className="border-x border-black py-0.5 px-2 text-right">{prHT.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}</td>
+                                        <td className="border-x border-black py-0.5 px-2 text-right">{prTTC.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}</td>
+                                        <td className="border-x border-black py-0.5 px-2 text-right font-black">{ptTTC.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}</td>
+                                        <td className="border-x border-black py-0.5 px-2 text-center">{rate}</td>
+                                    </tr>
+                                );
+                            });
+
+                            // Filler rows
+                            const totalRows = rows.length;
+                            for (let i = 0; i < Math.max(0, 15 - totalRows); i++) {
+                                rows.push(
+                                    <tr key={`filler-${i}`} className="h-7">
+                                        <td className="border-x border-black"></td>
+                                        <td className="border-x border-black"></td>
+                                        <td className="border-x border-black"></td>
+                                        <td className="border-x border-black"></td>
+                                        <td className="border-x border-black"></td>
+                                        <td className="border-x border-black"></td>
+                                        <td className="border-x border-black"></td>
+                                    </tr>
+                                );
+                            }
+                            return rows;
+                        })()}
                     </tbody>
                 </table>
             </div>
 
-            {/* Summary and Footer grouped at the bottom */}
-            <div className="mt-auto space-y-6">
-                <div className="border-t-2 border-black pt-4">
-                    <p className="text-sm font-medium">
-                        Arrêté la présente {frenchType.toLowerCase()} à la somme de :
-                    </p>
-                    <p className="text-base font-bold italic mt-1">
-                        {amountToWordsFr(totalTtc)}
-                    </p>
+            {/* --- TOTALS BAR --- */}
+            <div className="flex justify-between items-center px-4 py-2 border-t-2 border-black font-black text-sm uppercase mb-4">
+                <div className="flex gap-4">
+                    <span>Total HT</span>
+                    <span className="font-bold">{totalHt.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}</span>
                 </div>
-
-                {notes && (
-                    <div className="border-t pt-4">
-                        <h3 className="text-xs font-bold uppercase text-gray-500 mb-1">Notes:</h3>
-                        <p className="text-sm italic">{notes}</p>
-                    </div>
-                )}
-
-                <div className="flex justify-end pt-2">
-                    <div className="w-80 space-y-3">
-                        <div className="flex justify-between border-b pb-2">
-                            <span className="font-bold text-gray-600 uppercase text-xs">Sous-total (HT)</span>
-                            <span className="font-medium">{formatCurrency(totalHt)}</span>
-                        </div>
-                        {taxAmount > 0 && (
-                            <div className="flex justify-between border-b pb-2">
-                                <span className="font-bold text-gray-600 uppercase text-xs">
-                                    {taxName ? `${taxName}${taxRate ? ` (${taxRate}%)` : ""}` : "TVA"}:
-                                </span>
-                                <span className="font-medium">{formatCurrency(taxAmount)}</span>
-                            </div>
-                        )}
-                        <div className="flex justify-between bg-black text-white p-3 rounded">
-                            <span className="font-bold uppercase tracking-wider text-sm">Montant Total (TTC)</span>
-                            <span className="font-bold text-xl">{formatCurrency(totalTtc)}</span>
-                        </div>
-                    </div>
+                <div className="flex gap-4">
+                    <span>TVA 20%</span>
+                    <span className="font-bold">{taxAmount.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}</span>
                 </div>
+                <div className="flex gap-4">
+                    <span>Net à Payer TTC</span>
+                    <span className="font-bold">{totalTtc.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}</span>
+                </div>
+            </div>
 
-                {/* Footer */}
-                <div className="pt-12 text-center text-[10px] text-gray-500 space-y-1">
-                    <div className="border-t-2 border-gray-100 mb-4 mx-20"></div>
-                    <p className="font-bold text-gray-700 uppercase">Gestion Commerciale</p>
-                    <p>Merci pour votre confiance !</p>
-                    <div className="pt-10 flex justify-around items-end h-24">
-                        <div className="border-t border-dotted border-gray-400 w-48 pt-2">Signature & Cachet</div>
-                        <div className="border-t border-dotted border-gray-400 w-48 pt-2">Signature du Partenaire</div>
-                    </div>
+            {/* --- WORDS SUMMARY --- */}
+            <div className="mb-4">
+                <p className="text-[14px]">
+                    Arrêté le présent BL à la somme de : <span className="font-bold ">{amountToWordsFr(totalTtc)} Dirhams, {Math.round((totalTtc % 1) * 100)} Cts</span>
+                </p>
+            </div>
+
+            {/* --- SIGNATURE BOXES --- */}
+            <div className="grid grid-cols-3 gap-6 mb-8">
+                <div className="flex flex-col items-center">
+                    <span className="text-[13px] font-bold italic underline mb-1">Remarque</span>
+                    <div className="w-full h-24 border-[1.5px] border-black rounded-[20px]"></div>
+                </div>
+                <div className="flex flex-col items-center">
+                    <span className="text-[13px] font-bold italic underline mb-1">Signature Magasinier</span>
+                    <div className="w-full h-24 border-[1.5px] border-black rounded-[20px]"></div>
+                </div>
+                <div className="flex flex-col items-center">
+                    <span className="text-[13px] font-bold italic underline mb-1">Signature Client</span>
+                    <div className="w-full h-24 border-[1.5px] border-black rounded-[20px]"></div>
+                </div>
+            </div>
+
+            {/* --- PAGE FOOTER --- */}
+            <div className="mt-auto bg-gray-200 p-2 text-[10px] text-center font-black uppercase tracking-tight">
+                <div className="flex flex-col gap-1">
+                    <p>ADRESS: {company?.address || "DR OURTI ESSAFA BIOUGRA OUAD ESSAFA"}</p>
+                    <p>TEL: {company?.phone || "0661249963"} - ICE: {company?.ice || "003666796000043"} - IF: 66216063 - PATENTE: 48846826 - RC: {company?.rc || "000255"}</p>
                 </div>
             </div>
         </div>
     )
 }
-

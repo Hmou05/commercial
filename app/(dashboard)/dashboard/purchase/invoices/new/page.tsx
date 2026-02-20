@@ -23,9 +23,9 @@ async function getProducts() {
 
 // Define types locally since they might not be exported from lib/types
 interface DeliveryNote {
-  id: string
+  id: number
   delivery_note_number: number
-  supplier_id: string
+  supplier_id: number
   date: string
   total_ttc: number
   products: any[]
@@ -53,12 +53,7 @@ async function getPendingDeliveryNotes() {
     LEFT JOIN purchase_delivery_note_items pdni ON pdn.id = pdni.delivery_note_id
     LEFT JOIN products p ON pdni.product_id = p.id
     WHERE pdn.status = 'received'
-    AND pdn.id NOT IN (
-      SELECT parent_document_id 
-      FROM document_relationships 
-      WHERE parent_document_type = 'purchase_delivery_notes' 
-      AND child_document_type = 'purchase_invoices'
-    )
+    AND pdn.invoiced = FALSE
     GROUP BY pdn.id
     ORDER BY pdn.date DESC
   `)

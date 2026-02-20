@@ -9,11 +9,15 @@ import { Plus, Eye, Pencil, Trash2 } from "lucide-react"
 import { deleteSupplierDeliveryNote } from "./actions"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
+import { format } from "date-fns"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog"
+import { useState } from "react"
 
 interface DeliveryNoteWithDetails {
-  id: string
+  id: number
   delivery_note_number: string
-  supplier_id: string
+  supplier_id: number
   supplier_name: string
   total_ttc: number
   total: number
@@ -21,6 +25,7 @@ interface DeliveryNoteWithDetails {
   created_at: string
   invoiced_count?: number
   unpaid_invoice_count?: number
+  invoiced?: boolean
 }
 
 interface SupplierDeliveryNotesClientProps {
@@ -30,16 +35,20 @@ interface SupplierDeliveryNotesClientProps {
 export function SupplierDeliveryNotesClient({ deliveryNotes }: SupplierDeliveryNotesClientProps) {
   const router = useRouter()
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this delivery note?")) return
+  const [deleteId, setDeleteId] = useState<number | null>(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
 
-    const result = await deleteSupplierDeliveryNote(id)
+  const handleDelete = async () => {
+    if (!deleteId) return
+
+    const result = await deleteSupplierDeliveryNote(deleteId)
     if (result.success) {
       toast.success("Delivery note deleted")
       router.refresh()
     } else {
       toast.error(result.error || "Failed to delete delivery note")
     }
+    setDeleteId(null)
   }
 
   const columns: ColumnDef<DeliveryNoteWithDetails>[] = [
@@ -82,46 +91,56 @@ export function SupplierDeliveryNotesClient({ deliveryNotes }: SupplierDeliveryN
       header: "Date",
       cell: ({ row }) => {
         const date = new Date(row.getValue("created_at"))
-        return date.toLocaleDateString()
+        return format(date, "dd/MM/yyyy")
       },
     },
     {
       id: "actions",
+      header: () => <div className="text-right">Actions</div>,
       cell: ({ row }) => {
         const dn = row.original
         const isDeleteDisabled = Number(dn.invoiced_count) > 0
         const isEditDisabled = Number(dn.invoiced_count) > 0 && Number(dn.unpaid_invoice_count) === 0
 
         return (
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" asChild title="View">
-              <Link href={`/dashboard/purchase/delivery-notes/${dn.id}`}>
+          <div className="flex justify-end gap-2">
+            <Link href={`/dashboard/purchase/delivery-notes/${dn.id}`}>
+              <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted" title="View">
                 <Eye className="h-4 w-4" />
-              </Link>
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              asChild={!isEditDisabled}
-              disabled={isEditDisabled}
-              title={isEditDisabled ? "Cannot edit invoiced delivery note" : "Edit"}
-              className="text-blue-600 hover:text-blue-800"
-            >
-              {isEditDisabled ? (
-                <Pencil className="h-4 w-4 opacity-50" />
-              ) : (
-                <Link href={`/dashboard/purchase/delivery-notes/${dn.id}/edit`}>
+              </Button>
+            </Link>
+            {isEditDisabled ? (
+              <Button
+                variant="ghost"
+                size="icon"
+                disabled
+                className="h-8 w-8 text-gray-400 opacity-50"
+                title="Cannot edit invoiced delivery note"
+              >
+                <Pencil className="h-4 w-4" />
+              </Button>
+            ) : (
+              <Link href={`/dashboard/purchase/delivery-notes/${dn.id}/edit`}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                  title="Edit"
+                >
                   <Pencil className="h-4 w-4" />
-                </Link>
-              )}
-            </Button>
+                </Button>
+              </Link>
+            )}
             <Button
               variant="ghost"
-              size="sm"
-              onClick={() => handleDelete(dn.id)}
+              size="icon"
+              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+              onClick={() => {
+                setDeleteId(dn.id)
+                setDeleteDialogOpen(true)
+              }}
               disabled={isDeleteDisabled}
               title={isDeleteDisabled ? "Cannot delete invoiced delivery note" : "Delete"}
-              className="text-destructive hover:text-red-700"
             >
               <Trash2 className={`h-4 w-4 ${isDeleteDisabled ? "opacity-50" : ""}`} />
             </Button>
@@ -133,20 +152,78 @@ export function SupplierDeliveryNotesClient({ deliveryNotes }: SupplierDeliveryN
 
   return (
     <>
-      <div className="flex justify-end">
-        <Button asChild>
-          <Link href="/dashboard/purchase/delivery-notes/new">
-            <Plus className="mr-2 h-4 w-4" />
-            New Delivery Note
-          </Link>
-        </Button>
-      </div>
+      <Tabs defaultValue="all" className="space-y-4">
+        <div className="mb-4">
+          <TabsList className="h-10 w-fit">
+            <TabsTrigger value="all">All</TabsTrigger>
+            <TabsTrigger value="pending">Pending</TabsTrigger>
+            <TabsTrigger value="invoiced">Invoiced</TabsTrigger>
+          </TabsList>
+        </div>
 
-      <DataTable
-        columns={columns}
-        data={deliveryNotes}
-        searchKey="supplier_name"
-        searchPlaceholder="Search by supplier..."
+        <TabsContent value="all" className="space-y-4">
+          <DataTable
+            columns={columns}
+            data={deliveryNotes}
+            searchKey="supplier_name"
+            searchPlaceholder="Search by supplier..."
+            filters={[
+              {
+                columnId: "supplier_name",
+                title: "Supplier",
+                options: Array.from(new Set(deliveryNotes.map((d) => d.supplier_name))).map((name) => ({
+                  label: name,
+                  value: name,
+                })),
+              },
+            ]}
+          >
+            <Button asChild size="sm">
+              <Link href="/dashboard/purchase/delivery-notes/new">
+                <Plus className="mr-2 h-4 w-4" />
+                New Delivery Note
+              </Link>
+            </Button>
+          </DataTable>
+        </TabsContent>
+        <TabsContent value="pending" className="space-y-4">
+          <DataTable
+            columns={columns}
+            data={deliveryNotes.filter((d) => !d.invoiced)}
+            searchKey="supplier_name"
+            searchPlaceholder="Search by supplier..."
+          >
+            <Button asChild size="sm">
+              <Link href="/dashboard/purchase/delivery-notes/new">
+                <Plus className="mr-2 h-4 w-4" />
+                New Delivery Note
+              </Link>
+            </Button>
+          </DataTable>
+        </TabsContent>
+        <TabsContent value="invoiced" className="space-y-4">
+          <DataTable
+            columns={columns}
+            data={deliveryNotes.filter((d) => d.invoiced)}
+            searchKey="supplier_name"
+            searchPlaceholder="Search by supplier..."
+          >
+            <Button asChild size="sm">
+              <Link href="/dashboard/purchase/delivery-notes/new">
+                <Plus className="mr-2 h-4 w-4" />
+                New Delivery Note
+              </Link>
+            </Button>
+          </DataTable>
+        </TabsContent>
+      </Tabs>
+
+      <DeleteConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        onConfirm={handleDelete}
+        title="Delete Delivery Note"
+        description="Are you sure you want to delete this delivery note? This action cannot be undone."
       />
     </>
   )

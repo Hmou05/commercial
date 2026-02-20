@@ -70,7 +70,6 @@ export function SupplierForm({ supplier, onSuccess }: SupplierFormProps) {
           <Input id="ice" name="ice" defaultValue={supplier?.ice || ""} maxLength={15} />
         </div>
 
-
         <div className="col-span-2 space-y-2">
           <Label htmlFor="address">Address</Label>
           <Textarea id="address" name="address" defaultValue={supplier?.address || ""} rows={3} />

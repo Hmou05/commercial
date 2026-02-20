@@ -1,7 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getSession } from "@/lib/auth"
 import { query } from "@/lib/db"
-import bcrypt from "bcryptjs"
 
 export async function POST(req: NextRequest) {
   const session = await getSession()
@@ -17,23 +16,20 @@ export async function POST(req: NextRequest) {
     }
 
     // Verify current password
-    const user = await query(`SELECT passwordhash FROM appuser WHERE id = $1`, [session.id])
+    const user = await query(`SELECT password FROM appuser WHERE id = $1`, [session.id])
 
     if (user.length === 0) {
       return NextResponse.json({ error: "User not found" }, { status: 404 })
     }
 
-    const isValid = await bcrypt.compare(currentPassword, (user[0] as any).passwordhash)
+    const isValid = currentPassword === (user[0] as any).password
     if (!isValid) {
       return NextResponse.json({ error: "Current password is incorrect" }, { status: 401 })
     }
 
-    // Hash new password
-    const hashedPassword = await bcrypt.hash(newPassword, 10)
-
     // Update password
-    await query(`UPDATE appuser SET passwordhash = $1, updated_at = NOW() WHERE id = $2`, [
-      hashedPassword,
+    await query(`UPDATE appuser SET password = $1, updated_at = NOW() WHERE id = $2`, [
+      newPassword,
       session.id,
     ])
 

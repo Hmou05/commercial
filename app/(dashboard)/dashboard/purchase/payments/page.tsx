@@ -29,8 +29,8 @@ export default async function SupplierPaymentsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Supplier Payments</h1>
-        <p className="text-muted-foreground">Track payments made to suppliers</p>
+        <h1 className="text-2xl font-semibold">Paiements Fournisseurs</h1>
+        <p className="text-muted-foreground">Suivi des paiements effectués aux fournisseurs</p>
       </div>
       <SupplierPaymentsClient payments={payments} />
     </div>

@@ -11,7 +11,7 @@ import { parseCSV, importProducts, importCustomers, importSuppliers } from "@/li
 import { Alert, AlertDescription } from "@/components/ui/alert"
 
 interface ImportExportClientProps {
-  userId: string
+  userId: number
 }
 
 export function ImportExportClient({ userId }: ImportExportClientProps) {

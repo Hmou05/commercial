@@ -2,7 +2,7 @@ import { notFound } from "next/navigation"
 import { query } from "@/lib/db"
 import { SupplierDeliveryNoteForm } from "../../delivery-note-form"
 
-async function getDeliveryNote(id: string) {
+async function getDeliveryNote(id: number) {
     const deliveryNote = await query<any>(
         `
     SELECT 
@@ -49,7 +49,7 @@ async function getWarehouses() {
     return query("SELECT id, name FROM warehouses ORDER BY name")
 }
 
-export default async function EditSupplierDeliveryNotePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditSupplierDeliveryNotePage({ params }: { params: Promise<{ id: number }> }) {
     const { id } = await params
 
     const [deliveryNote, suppliers, products, warehouses] = await Promise.all([

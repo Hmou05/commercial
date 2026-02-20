@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 import { PaymentMethodsClient } from "./payment-methods-client"
 import { Button } from "@/components/ui/button"
 import { Plus } from "lucide-react"
+import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
 
 async function getPaymentMethods() {
   // Static methods from schema ENUM
@@ -24,10 +25,7 @@ export default async function PaymentMethodsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Payment Methods</h1>
-          <p className="text-muted-foreground">Configure payment methods for invoices</p>
-        </div>
+        <PageHeader title="Payment Methods" description="Configure payment methods for invoices" />
         <Button>
           <Plus className="h-4 w-4 mr-2" />
           Add Method

@@ -5,11 +5,13 @@ import { getSession } from "@/lib/auth"
 import { revalidatePath } from "next/cache"
 
 interface CreateSupplierInvoiceParams {
-  supplier_id: string
-  warehouse_id?: string
+  supplier_id: number
+  invoice_id: number // N° Facture Fournisseur
+  warehouse_id?: number
+  date?: string
   lines: Array<{
     order_no: number
-    product_id: string
+    product_id: number
     qte: number
     price: number
     net_amount: number
@@ -24,18 +26,18 @@ export async function createSupplierInvoice(params: CreateSupplierInvoiceParams)
     return { success: false, error: "Unauthorized" }
   }
 
-  const { supplier_id, warehouse_id, lines } = params
+  const { supplier_id, invoice_id, warehouse_id, date, lines } = params
 
   try {
     // Calculate totals
     const total_ht = lines.reduce((sum, line) => sum + line.net_amount, 0)
     const total_ttc = lines.reduce((sum, line) => sum + line.total_amount, 0)
 
-    const invoiceResult = await query<{ id: string }>(
-      `INSERT INTO purchase_invoices (supplier_id, warehouse_id, date, total_ht, total_ttc, status, created_by, created_at, updated_at)
-       VALUES ($1, $2, NOW(), $3, $4, 'unpaid', $5, NOW(), NOW())
+    const invoiceResult = await query<{ id: number }>(
+      `INSERT INTO purchase_invoices (supplier_id, invoice_id, warehouse_id, date, total_ht, total_ttc, status, created_by, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, 'unpaid', $7, NOW(), NOW())
        RETURNING id`,
-      [supplier_id, warehouse_id, total_ht, total_ttc, session.id],
+      [supplier_id, invoice_id, warehouse_id, date || new Date().toISOString(), total_ht, total_ttc, session.id],
     )
 
     const invoiceId = invoiceResult[0].id
@@ -59,13 +61,16 @@ export async function createSupplierInvoice(params: CreateSupplierInvoiceParams)
 
     revalidatePath("/dashboard/purchase/invoices")
     return { success: true, invoiceId }
-  } catch (error) {
+  } catch (error: any) {
     console.error("Create supplier invoice error:", error)
-    return { success: false, error: "Failed to create invoice" }
+    const message = error.message?.includes("Insufficient stock")
+      ? error.message.replace("Database query error: ", "")
+      : (error.message || "Failed to create invoice")
+    return { success: false, error: message }
   }
 }
 
-export async function deleteSupplierInvoice(id: string) {
+export async function deleteSupplierInvoice(id: number) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -98,7 +103,7 @@ export async function deleteSupplierInvoice(id: string) {
   }
 }
 
-export async function createSupplierInvoiceFromDN(deliveryNoteIds: string | string[], warehouse_id?: string) {
+export async function createSupplierInvoiceFromDN(deliveryNoteIds: number | number[], invoice_id: number, warehouse_id?: number, date?: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -151,17 +156,17 @@ export async function createSupplierInvoiceFromDN(deliveryNoteIds: string | stri
     const total_ht = productsToAdd.reduce((sum, p) => sum + Number(p.total_ht), 0)
     const total_ttc = productsToAdd.reduce((sum, p) => sum + Number(p.total_ttc), 0)
 
-    const invoiceResult = await query<{ id: string }>(
+    const invoiceResult = await query<{ id: number }>(
       `INSERT INTO purchase_invoices (
-        supplier_id, warehouse_id, date, total_ht, total_ttc, status, created_by, created_at, updated_at
-      ) VALUES ($1, $2, NOW(), $3, $4, 'unpaid', $5, NOW(), NOW())
+        supplier_id, invoice_id, warehouse_id, date, total_ht, total_ttc, status, created_by, created_at, updated_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, 'unpaid', $7, NOW(), NOW())
       RETURNING id`,
-      [supplierId, finalWarehouseId, total_ht, total_ttc, session.id],
+      [supplierId, invoice_id, finalWarehouseId, date || new Date().toISOString(), total_ht, total_ttc, session.id],
     )
 
     const invoiceId = invoiceResult[0].id
 
-    // Create relationships BEFORE items
+    // Create relationships & Mark as Invoiced
     for (const dnId of ids) {
       await query(
         `INSERT INTO document_relationships 
@@ -169,6 +174,7 @@ export async function createSupplierInvoiceFromDN(deliveryNoteIds: string | stri
          VALUES ('purchase_delivery_notes', $1, 'purchase_invoices', $2)`,
         [dnId, invoiceId]
       )
+      await query(`UPDATE purchase_delivery_notes SET invoiced = TRUE WHERE id = $1`, [dnId])
     }
 
     // Insert items
@@ -184,8 +190,11 @@ export async function createSupplierInvoiceFromDN(deliveryNoteIds: string | stri
 
     revalidatePath("/dashboard/purchase/invoices")
     return { success: true, invoiceId }
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error creating supplier invoice from delivery notes:", error)
-    return { success: false, error: "Failed to create invoice from delivery notes" }
+    const message = error.message?.includes("Insufficient stock")
+      ? error.message.replace("Database query error: ", "")
+      : (error.message || "Failed to create invoice from delivery notes")
+    return { success: false, error: message }
   }
 }

@@ -8,11 +8,11 @@ interface DeliveryNoteWithDetails extends SalesDeliveryNote {
   customer_email?: string
   customer_phone?: string
   products: SalesDeliveryNoteItem[]
-  parent_document?: { type: string; id: string; number: number }
-  child_documents?: Array<{ type: string; id: string; number: number }>
+  parent_document?: { type: string; id: number; number: number }
+  child_documents?: Array<{ type: string; id: number; number: number }>
 }
 
-async function getDeliveryNote(id: string) {
+async function getDeliveryNote(id: number) {
   const deliveryNote = await query<DeliveryNoteWithDetails>(
     `
     SELECT 
@@ -20,6 +20,8 @@ async function getDeliveryNote(id: string) {
       c.name as customer_name,
       c.email as customer_email,
       c.phone as customer_phone,
+      c.address as customer_address,
+      c.ice as customer_ice,
       json_agg(
         json_build_object(
           'id', dni.id,
@@ -46,7 +48,7 @@ async function getDeliveryNote(id: string) {
 
   // Get child documents (invoices) if document_relationships table exists
   try {
-    const childDocs = await query<{ type: string; id: string; number: number }>(
+    const childDocs = await query<{ type: string; id: number; number: number }>(
       `
       SELECT 
         child_document_type as type,
@@ -66,14 +68,15 @@ async function getDeliveryNote(id: string) {
   return note
 }
 
-export default async function DeliveryNoteDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function DeliveryNoteDetailPage({ params }: { params: Promise<{ id: number }> }) {
   const { id } = await params
+  const numericId = Number(id)
 
-  if (id === "new") {
+  if (id === "new" || isNaN(numericId)) {
     notFound()
   }
 
-  const deliveryNote = await getDeliveryNote(id)
+  const deliveryNote = await getDeliveryNote(numericId.toString())
 
   if (!deliveryNote) {
     notFound()

@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import { ArrowLeft, Bell, Volume2, Monitor } from "lucide-react"
 import Link from "next/link"
+import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
 import { requestNotificationPermission } from "@/lib/notification-channels"
 import {
   AlertDialog,
@@ -145,10 +146,7 @@ export default function NotificationsPage() {
             <ArrowLeft className="h-4 w-4" />
           </Link>
         </Button>
-        <div>
-          <h1 className="text-2xl font-bold">Notification Settings</h1>
-          <p className="text-muted-foreground">Configure how and when you receive notifications</p>
-        </div>
+        <PageHeader title="Notification Settings" description="Configure how and when you receive notifications" />
       </div>
 
       <Card>

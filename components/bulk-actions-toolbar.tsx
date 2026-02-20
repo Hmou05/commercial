@@ -6,6 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Download, Trash2, CheckCircle, XCircle, MoreHorizontal } from "lucide-react"
 import { toast } from "sonner"
 import { exportToCSV } from "@/lib/export-service"
+import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog"
 
 interface BulkActionsToolbarProps {
   selectedIds: string[]
@@ -25,6 +26,7 @@ export function BulkActionsToolbar({
   entityType,
 }: BulkActionsToolbarProps) {
   const [loading, setLoading] = useState(false)
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
 
   async function handleExport() {
     setLoading(true)
@@ -50,12 +52,11 @@ export function BulkActionsToolbar({
 
   async function handleBulkDelete() {
     if (!onBulkDelete) return
+    setDeleteConfirmOpen(true)
+  }
 
-    if (!confirm(`Are you sure you want to delete ${selectedIds.length} ${entityType}(s)?`)) {
-      return
-    }
-
-    setLoading(true)
+  async function onConfirmDelete() {
+    if (!onBulkDelete) return
     try {
       await onBulkDelete(selectedIds)
       toast.success(`Deleted ${selectedIds.length} ${entityType}(s)`)
@@ -113,6 +114,14 @@ export function BulkActionsToolbar({
       <Button variant="ghost" size="sm" onClick={onClearSelection}>
         Clear Selection
       </Button>
+
+      <DeleteConfirmDialog
+        open={deleteConfirmOpen}
+        onOpenChange={setDeleteConfirmOpen}
+        onConfirm={onConfirmDelete}
+        title={`Delete ${selectedIds.length} ${entityType}(s)`}
+        description={`Are you sure you want to delete ${selectedIds.length} ${entityType}(s)? This action cannot be undone.`}
+      />
     </div>
   )
 }

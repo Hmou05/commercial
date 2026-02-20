@@ -24,14 +24,14 @@ export interface InventoryMetrics {
 }
 
 export interface TopProduct {
-  product_id: string
+  product_id: number
   product_name: string
   total_quantity: number
   total_revenue: number
 }
 
 export interface TopCustomer {
-  customer_id: string
+  customer_id: number
   customer_name: string
   total_invoices: number
   total_amount: number
@@ -154,7 +154,7 @@ export async function getInventoryMetrics(): Promise<InventoryMetrics> {
 export async function getTopProducts(limit = 5): Promise<TopProduct[]> {
   try {
     const results = await query<{
-      product_id: string
+      product_id: number
       product_name: string
       total_quantity: string
       total_revenue: string
@@ -186,7 +186,7 @@ export async function getTopProducts(limit = 5): Promise<TopProduct[]> {
 export async function getTopCustomers(limit = 5): Promise<TopCustomer[]> {
   try {
     const results = await query<{
-      customer_id: string
+      customer_id: number
       customer_name: string
       total_invoices: string
       total_amount: string

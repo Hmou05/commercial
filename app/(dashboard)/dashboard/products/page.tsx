@@ -1,16 +1,29 @@
 import { query } from "@/lib/db"
-import type { Product, Category, Tax } from "@/lib/types"
+import type { Product, Category, Tax, Warehouse } from "@/lib/types"
 import { ProductsClient } from "./products-client"
+import { getBoxes } from "./boxes/actions"
+import type { Box as BoxType } from "@/lib/types"
 
 async function getProducts() {
   const products = await query<Product>(`
-    SELECT p.*, t.rate as tax_rate, c.name as category_name
-    FROM products p
-    JOIN tax t ON p.tax_id = t.id
-    LEFT JOIN categories c ON p.category_id = c.id
-    ORDER BY p.name ASC
+    SELECT p.*, 
+           b.quantity as units_per_box,
+           b.simple_product_id,
+           sp.sell_price as simple_product_price,
+           sp.name as simple_product_name
+    FROM v_products p
+    LEFT JOIN boxes b ON (p.id = b.box_product_id OR p.id = b.simple_product_id)
+    LEFT JOIN products sp ON b.simple_product_id = sp.id
+    ORDER BY p.product_type, p.name ASC
   `)
-  return products
+
+  // Convert image_data Buffer to base64 string for client serialization
+  return products.map(product => ({
+    ...product,
+    image_data: product.image_data
+      ? Buffer.from(product.image_data as any).toString('base64')
+      : null
+  }))
 }
 
 async function getTaxes() {
@@ -25,11 +38,17 @@ async function getCategories() {
   `)
 }
 
+async function getWarehouses() {
+  return await query<Warehouse>("SELECT id, name FROM warehouses ORDER BY name")
+}
+
 export default async function ProductsPage() {
-  const [products, taxes, categories] = await Promise.all([
+  const [products, taxes, categories, warehouses, boxes] = await Promise.all([
     getProducts(),
     getTaxes(),
     getCategories(),
+    getWarehouses(),
+    getBoxes(),
   ])
 
   return (
@@ -38,6 +57,8 @@ export default async function ProductsPage() {
         products={products}
         taxes={taxes}
         categories={categories}
+        warehouses={warehouses}
+        boxes={boxes}
       />
     </div>
   )

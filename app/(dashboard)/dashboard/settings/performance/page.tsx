@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ArrowLeft, Zap, Database, RefreshCw, Trash2, Loader2 } from "lucide-react"
 import Link from "next/link"
+import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog"
+import { useSettings } from "@/app/providers/settings-context"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,6 +27,8 @@ export default function PerformanceSettingsPage() {
   const [isClearing, setIsClearing] = useState(false)
   const [alertOpen, setAlertOpen] = useState(false)
   const [alertContent, setAlertContent] = useState({ title: "", description: "" })
+  const [clearConfirmOpen, setClearConfirmOpen] = useState(false)
+  const { refreshSettings } = useSettings()
 
   const [performanceSettings, setPerformanceSettings] = useState({
     dataRefreshInterval: 30,
@@ -69,6 +74,7 @@ export default function PerformanceSettingsPage() {
 
       if (response.ok) {
         showAlert("Success", "Performance settings saved successfully")
+        await refreshSettings()
       } else {
         showAlert("Error", "Failed to save performance settings")
       }
@@ -81,10 +87,6 @@ export default function PerformanceSettingsPage() {
   }
 
   async function handleClearCache() {
-    if (!confirm("Are you sure you want to clear all cached data?")) {
-      return
-    }
-
     setIsClearing(true)
     // Simulated cache clear
     setTimeout(() => {
@@ -96,7 +98,7 @@ export default function PerformanceSettingsPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        <Loader2 className="h-8 w-8 text-muted-foreground" />
       </div>
     )
   }
@@ -109,10 +111,7 @@ export default function PerformanceSettingsPage() {
             <ArrowLeft className="h-4 w-4" />
           </Link>
         </Button>
-        <div>
-          <h1 className="text-2xl font-bold">Performance Settings</h1>
-          <p className="text-muted-foreground">Optimize application performance and data loading</p>
-        </div>
+        <PageHeader title="Performance Settings" description="Optimize application performance and data loading" />
       </div>
 
       <Card>
@@ -185,7 +184,7 @@ export default function PerformanceSettingsPage() {
               </div>
 
               <div className="border-t pt-4">
-                <Button variant="destructive" size="sm" onClick={handleClearCache} disabled={isClearing}>
+                <Button variant="destructive" size="sm" onClick={() => setClearConfirmOpen(true)} disabled={isClearing}>
                   <Trash2 className="h-4 w-4 mr-2" />
                   {isClearing ? "Clearing..." : "Clear Cache Now"}
                 </Button>
@@ -278,6 +277,15 @@ export default function PerformanceSettingsPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <DeleteConfirmDialog
+        open={clearConfirmOpen}
+        onOpenChange={setClearConfirmOpen}
+        onConfirm={handleClearCache}
+        title="Clear Cache"
+        description="Are you sure you want to clear all cached data? This may temporarily slow down the application."
+        confirmText="Clear Cache"
+      />
     </div>
   )
 }

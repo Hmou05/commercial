@@ -11,14 +11,14 @@ interface PaymentWithDetails extends CustomerPayment {
 async function getPayments() {
   const payments = await query<PaymentWithDetails>(`
     SELECT 
-      sp.*,
+      cp.*,
       si.invoice_number,
       c.name as customer_name,
-      sp.method::text as payment_method_name
-    FROM customer_payments sp
-    JOIN sales_invoices si ON sp.invoice_id = si.id
+      cp.method::text as payment_method_name
+    FROM customer_payments cp
+    JOIN sales_invoices si ON cp.invoice_id = si.id
     JOIN customers c ON si.customer_id = c.id
-    ORDER BY sp.created_at DESC
+    ORDER BY cp.created_at DESC
     `)
   return payments
 }
@@ -29,8 +29,8 @@ export default async function PaymentsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Customer Payments</h1>
-        <p className="text-muted-foreground">Track payments received from customers</p>
+        <h1 className="text-2xl font-semibold">Paiements Clients</h1>
+        <p className="text-muted-foreground">Suivi des paiements reçus des clients</p>
       </div>
       <PaymentsClient payments={payments} />
     </div>

@@ -9,12 +9,15 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { AlertCircle, Trash2, Edit2 } from "lucide-react"
 import { createTax, updateTax, deleteTax } from "./actions"
+import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog"
 
 export function TaxClient({ initialTaxes }: { initialTaxes: any[] }) {
   const [taxes, setTaxes] = useState(initialTaxes)
   const [loading, setLoading] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [formData, setFormData] = useState({ name: "", rate: "" })
+  const [deleteId, setDeleteId] = useState<number | null>(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -22,7 +25,7 @@ export function TaxClient({ initialTaxes }: { initialTaxes: any[] }) {
 
     try {
       if (editingId) {
-        await updateTax(editingId, {
+        await updateTax(Number(editingId), {
           name: formData.name,
           rate: Number.parseFloat(formData.rate),
         })
@@ -50,17 +53,18 @@ export function TaxClient({ initialTaxes }: { initialTaxes: any[] }) {
     }
   }
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure?")) return
+  const handleDelete = async () => {
+    if (!deleteId) return
     setLoading(true)
 
     try {
-      await deleteTax(id)
-      setTaxes(taxes.filter((t) => t.id !== id))
+      await deleteTax(deleteId)
+      setTaxes(taxes.filter((t) => t.id !== deleteId))
     } catch (error) {
       console.error("Error deleting tax:", error)
     } finally {
       setLoading(false)
+      setDeleteId(null)
     }
   }
 
@@ -151,7 +155,10 @@ export function TaxClient({ initialTaxes }: { initialTaxes: any[] }) {
                       >
                         <Edit2 className="h-4 w-4" />
                       </Button>
-                      <Button size="sm" variant="destructive" onClick={() => handleDelete(tax.id)} disabled={loading}>
+                      <Button size="sm" variant="destructive" onClick={() => {
+                        setDeleteId(tax.id)
+                        setDeleteDialogOpen(true)
+                      }} disabled={loading}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
@@ -161,6 +168,13 @@ export function TaxClient({ initialTaxes }: { initialTaxes: any[] }) {
             </CardContent>
           </Card>
         )}
+        <DeleteConfirmDialog
+          open={deleteDialogOpen}
+          onOpenChange={setDeleteDialogOpen}
+          onConfirm={handleDelete}
+          title="Delete Tax Rate"
+          description="Are you sure you want to delete this tax rate? This may affect existing documents."
+        />
       </div>
     </div>
   )

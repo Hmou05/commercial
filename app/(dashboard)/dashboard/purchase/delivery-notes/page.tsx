@@ -1,10 +1,11 @@
 import { query } from "@/lib/db"
 import { SupplierDeliveryNotesClient } from "./delivery-notes-client"
+import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
 
 interface DeliveryNoteWithDetails {
-  id: string
+  id: number
   delivery_note_number: string
-  supplier_id: string
+  supplier_id: number
   supplier_name: string
   total_ttc: number
   total: number
@@ -43,10 +44,7 @@ export default async function SupplierDeliveryNotesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Supplier Delivery Notes</h1>
-        <p className="text-muted-foreground">Track product deliveries from suppliers</p>
-      </div>
+      <PageHeader title="Supplier Delivery Notes" description="Track product deliveries from suppliers" />
       <SupplierDeliveryNotesClient deliveryNotes={deliveryNotes} />
     </div>
   )

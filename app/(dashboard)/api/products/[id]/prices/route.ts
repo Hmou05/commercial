@@ -9,7 +9,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const { id } = await params
+    const { id: idStr } = await params
+    const id = Number(idStr)
     const prices = await getProductPrices(id)
 
     return NextResponse.json({ success: true, data: prices })

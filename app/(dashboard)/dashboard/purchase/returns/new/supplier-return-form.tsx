@@ -12,14 +12,17 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Plus, Trash2 } from "lucide-react"
 import { createSupplierReturn } from "../actions"
 import { toast } from "sonner"
+import { EntitySearch } from "@/components/documents/entity-search"
+import { DatePicker } from "@/components/ui/date-picker"
+import { cn } from "@/lib/utils"
 
 interface SupplierReturnFormProps {
-  suppliers: { id: string; name: string }[]
-  products: { id: string; name: string; price_ttc: number }[]
+  suppliers: { id: number; name: string }[]
+  products: { id: number; name: string; price_ttc: number }[]
 }
 
 interface ReturnItem {
-  product_id: string
+  product_id: number
   quantity: number
   price: number
 }
@@ -28,6 +31,7 @@ export default function SupplierReturnForm({ suppliers, products }: SupplierRetu
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [supplierId, setSupplierId] = useState("")
+  const [date, setDate] = useState<Date | undefined>(new Date())
   const [reason, setReason] = useState("")
   const [items, setItems] = useState<ReturnItem[]>([{ product_id: "", quantity: 1, price: 0 }])
 
@@ -74,6 +78,7 @@ export default function SupplierReturnForm({ suppliers, products }: SupplierRetu
     try {
       const formData = new FormData()
       formData.append("supplier_id", supplierId)
+      formData.append("return_date", date?.toISOString() || new Date().toISOString())
       formData.append("reason", reason)
       formData.append("items", JSON.stringify(items))
       formData.append("total", calculateTotal().toString())
@@ -101,20 +106,23 @@ export default function SupplierReturnForm({ suppliers, products }: SupplierRetu
           <CardTitle>Return Details</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div>
-            <Label htmlFor="supplier">Supplier *</Label>
-            <Select value={supplierId} onValueChange={setSupplierId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select supplier" />
-              </SelectTrigger>
-              <SelectContent>
-                {suppliers.map((supplier) => (
-                  <SelectItem key={supplier.id} value={supplier.id}>
-                    {supplier.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="supplier">Fournisseur *</Label>
+              <EntitySearch
+                entities={suppliers}
+                value={supplierId}
+                onSelect={setSupplierId}
+                placeholder="Sélectionner un fournisseur"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Date de Retour</Label>
+              <DatePicker
+                date={date}
+                setDate={setDate}
+              />
+            </div>
           </div>
 
           <div>

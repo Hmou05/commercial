@@ -16,7 +16,7 @@ import {
 import { createCategory, updateCategory } from "./actions"
 
 interface ProductCategory {
-  id: string
+  id: number
   name: string
 }
 

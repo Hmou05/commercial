@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import type { Warehouse } from "@/lib/types"
 import { WarehousesClient } from "./warehouses-client"
+import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
 
 async function getWarehouses() {
   const warehouses = await query<Warehouse>(`
@@ -17,12 +18,7 @@ export default async function WarehousesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">Warehouses</h1>
-          <p className="text-muted-foreground">Manage your warehouse locations</p>
-        </div>
-      </div>
+      <PageHeader title="Warehouses" description="Manage your warehouse locations" />
       <WarehousesClient warehouses={warehouses} />
     </div>
   )

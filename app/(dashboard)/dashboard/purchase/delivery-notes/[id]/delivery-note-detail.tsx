@@ -3,7 +3,7 @@
 import { ArrowLeft, FileText, Package, CheckCircle, Clock, Printer } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -14,7 +14,17 @@ import { updateSupplierDeliveryNoteStatus } from "../actions"
 import { toast } from "sonner"
 import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
 import { mergeDocumentItems } from "@/lib/document-utils"
-import { useEffect } from "react"
+import { generateDocumentPDF } from "@/lib/pdf-utils"
+import { Download } from "lucide-react"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from "@/components/ui/alert-dialog"
 
 interface DeliveryNoteDetailProps {
   deliveryNote: any
@@ -22,7 +32,9 @@ interface DeliveryNoteDetailProps {
 
 export function SupplierDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailProps) {
   const router = useRouter()
+  const [companyInfo, setCompanyInfo] = useState<any>(null)
   const [statusLoading, setStatusLoading] = useState(false)
+  const [showConflictDialog, setShowConflictDialog] = useState(false)
 
   const handleStatusChange = async (newStatus: string) => {
     setStatusLoading(true)
@@ -39,13 +51,39 @@ export function SupplierDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
   const { mergedItems, conflicts } = mergeDocumentItems(deliveryNote.items)
 
   useEffect(() => {
+    async function loadSettings() {
+      try {
+        const response = await fetch("/api/settings?category=company")
+        if (response.ok) {
+          const data = await response.json()
+          if (data.data) {
+            setCompanyInfo({
+              name: data.data.companyName,
+              sub_title: data.data.sub_title,
+              address: data.data.address,
+              phone: data.data.phone,
+              ice: data.data.taxId,
+              rc: data.data.rc,
+              logo_url: data.data.logo_url,
+            })
+          }
+        }
+      } catch (error) {
+        console.error("Error loading company settings:", error)
+      }
+    }
+    loadSettings()
+  }, [])
+
+  useEffect(() => {
     if (conflicts.length > 0) {
-      const conflictMsg = conflicts.map(c =>
-        `- ${c.productName} est présent avec des prix différents (${c.price1} vs ${c.price2})`
-      ).join('\n')
-      alert(`Attention : Certains produits en doublon ont des prix différents et n'ont pas pu être fusionnés :\n\n${conflictMsg}`)
+      setShowConflictDialog(true)
     }
   }, [conflicts])
+
+  const conflictMsg = conflicts.map(c =>
+    `- ${c.productName} (${c.price1} MAD vs ${c.price2} MAD)`
+  )
 
   const getStatusColor = (status?: string) => {
     switch (status) {
@@ -104,11 +142,26 @@ export function SupplierDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
             </SelectContent>
           </Select>
           {deliveryNote.status === "received" && (
-            <Button variant="outline" size="sm" asChild>
-              <Link href={`/dashboard/purchase/invoices/new?from_delivery=${deliveryNote.id}`}>
-                <FileText className="h-4 w-4 mr-2" />
-                Create Invoice
-              </Link>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => generateDocumentPDF({
+                type: "DELIVERY NOTE",
+                number: deliveryNote.delivery_note_number,
+                date: deliveryNote.created_at,
+                partnerName: deliveryNote.supplier_name,
+                partnerAddress: deliveryNote.supplier_address,
+                partnerPhone: deliveryNote.supplier_phone,
+                partnerEmail: deliveryNote.supplier_email,
+                items: mergedItems,
+                totalHt: deliveryNote.total_ht || (deliveryNote.total_ttc / 1.2),
+                totalTtc: deliveryNote.total_ttc,
+                notes: deliveryNote.notes,
+                company: companyInfo
+              })}
+            >
+              <Download className="h-4 w-4 mr-2" />
+              Export PDF
             </Button>
           )}
           <Button variant="outline" size="sm" onClick={() => window.print()}>
@@ -249,12 +302,32 @@ export function SupplierDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
         partnerAddress={deliveryNote.supplier_address}
         partnerPhone={deliveryNote.supplier_phone}
         partnerEmail={deliveryNote.supplier_email}
-        items={deliveryNote.items || []}
+        items={mergedItems}
         totalHt={deliveryNote.total_ht || (deliveryNote.total_ttc / 1.2)}
         totalTtc={deliveryNote.total_ttc}
         notes={deliveryNote.notes}
         status={deliveryNote.status}
+        company={companyInfo}
       />
+
+      <AlertDialog open={showConflictDialog} onOpenChange={setShowConflictDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Product Conflicts Detected</AlertDialogTitle>
+            <AlertDialogDescription>
+              Some duplicate products have different prices and could not be merged automatically:
+              <ul className="mt-4 space-y-2 list-disc pl-4 text-destructive font-medium">
+                {conflictMsg.map((msg, i) => (
+                  <li key={i}>{msg}</li>
+                ))}
+              </ul>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setShowConflictDialog(false)}>OK</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

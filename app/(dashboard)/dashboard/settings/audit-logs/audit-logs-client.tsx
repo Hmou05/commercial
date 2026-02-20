@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { format } from "date-fns"
 import { fr } from "date-fns/locale"
-import { Search, Eye, History } from "lucide-react"
+import { Search, Eye, History, User, Package, Users, ShoppingCart, Receipt, Calculator, Settings, ShieldAlert, Archive, Truck, CreditCard as CardIcon, ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
     Sheet,
@@ -28,7 +28,7 @@ import {
 interface AuditLog {
     id: number
     table_name: string
-    record_id: string
+    record_id: number
     operation: string
     old_values: any
     new_values: any
@@ -51,88 +51,93 @@ const TABLE_MAP: Record<string, string> = {
     stock_movements: "Mouvement de Stock",
     quotes: "Devis",
     quote_items: "Ligne de Devis",
-    sales_delivery_notes: "Bon de Livraison (Vente)",
-    sales_delivery_note_items: "Ligne BL (Vente)",
-    sales_invoices: "Facture (Vente)",
-    sales_invoice_items: "Ligne Facture (Vente)",
-    sales_returns: "Retour (Vente)",
-    purchase_orders: "Commande d'achat",
+    sales_delivery_notes: "Bon de Livraison",
+    sales_delivery_note_items: "Ligne de BL",
+    sales_invoices: "Facture",
+    sales_invoice_items: "Ligne de Facture",
+    sales_returns: "Retour Client",
+    purchase_orders: "Commande d'Achat",
     purchase_delivery_notes: "Bon de Réception",
-    purchase_invoices: "Facture d'achat",
+    purchase_invoices: "Facture d'Achat",
     customer_payments: "Paiement Client",
     supplier_payments: "Paiement Fournisseur",
     appuser: "Utilisateur",
+    roles: "Rôle",
+    boxes: "Conditionnement (Boîte)",
+    kits: "Kit / Composition",
 }
 
 const PROPERTY_MAP: Record<string, string> = {
     // Général
-    id: "ID",
+    id: "ID Interne",
     name: "Nom",
     description: "Description",
     status: "Statut",
     created_at: "Date de création",
-    updated_at: "Date de mise à jour",
-    created_by: "Créé par",
-    updated_by: "Modifié par",
+    updated_at: "Dernière modification",
+    created_by: "Auteur (ID)",
+    updated_by: "Modificateur (ID)",
+    notes: "Notes/Commentaires",
+    is_active: "Actif",
+    type: "Type",
+    category_id: "Catégorie",
+    warehouse_id: "Entrepôt",
 
     // Articles / Stock
-    title: "Titre",
-    sku: "Référence SKU",
+    title: "Désignation",
+    sku: "Référence (SKU)",
     barcode: "Code-barres",
-    qty: "Quantité",
-    min_qty: "Quantité min.",
-    buy_price_ht: "Prix d'achat HT",
-    buy_price_ttc: "Prix d'achat TTC",
+    qty: "Quantité en stock",
+    min_qty: "Seuil d'alerte",
+    buy_price_ht: "Prix d'achat (HT)",
+    buy_price_ttc: "Prix d'achat (TTC)",
     sell_price: "Prix de vente",
-    tax_rate: "Taux TVA (%)",
-    category_id: "ID Catégorie",
-    product_id: "ID Article",
-    warehouse_id: "ID Entrepôt",
-    stock_alert: "Alerte Stock",
-    warehouse_name: "Entrepôt",
-    product_name: "Article",
+    tax_rate: "TVA (%)",
+    stock_alert: "Alerte de stock",
+    units_per_box: "Unités par boîte",
+    product_type: "Type d'article",
+    image_url: "Image",
 
     // Personnes / Entreprises
     first_name: "Prénom",
-    last_name: "Nom",
-    email: "Email",
+    last_name: "Nom de famille",
+    email: "Adresse Email",
     phone: "Téléphone",
     address: "Adresse",
     city: "Ville",
     country: "Pays",
     postal_code: "Code Postal",
-    company_name: "Entreprise",
+    company_name: "Raison Sociale",
     ice: "ICE",
     if_number: "IF",
     rc: "RC",
     cnss: "CNSS",
+    patent: "Patente",
 
     // Documents
-    quote_number: "N° Devis",
-    invoice_number: "N° Facture",
-    delivery_note_number: "N° Bon Livraison",
-    order_number: "N° Commande",
-    total_ht: "Total HT",
-    total_tva: "Total TVA",
-    total_ttc: "Total TTC",
-    discount_amount: "Remise",
-    discount_rate: "Taux remise (%)",
-    subtotal: "Sous-total",
-    notes: "Commentaires",
-    valid_until: "Valide jusqu'au",
+    quote_number: "Numéro de Devis",
+    invoice_number: "Numéro de Facture",
+    delivery_note_number: "Numéro de BL",
+    order_number: "Numéro de Commande",
+    total_ht: "Montant HT",
+    total_tva: "Montant TVA",
+    total_ttc: "Montant TTC",
+    amount_paid: "Montant Payé",
+    payment_status: "État du paiement",
+    discount_amount: "Remise (Montant)",
+    discount_rate: "Remise (%)",
     issue_date: "Date d'émission",
     due_date: "Date d'échéance",
-    customer_id: "ID Client",
-    supplier_id: "ID Fournisseur",
-    payment_method: "Mode de paiement",
-    payment_status: "Statut paiement",
+    valid_until: "Valide jusqu'au",
+    customer_id: "Client",
+    supplier_id: "Fournisseur",
+    payment_method: "Mode de règlement",
 
     // Lignes de documents
-    unit_price: "Prix unitaire",
+    unit_price: "Prix Unitaire",
     quantity: "Quantité",
-    product_sku: "SKU Article",
-    product_title: "Titre Article",
-    line_total: "Total ligne",
+    line_total: "Total Ligne",
+    product_id: "Article",
 }
 
 function getPropertyName(prop: string) {
@@ -143,27 +148,66 @@ function getDocumentName(tableName: string) {
     return TABLE_MAP[tableName] || tableName
 }
 
+function getRecordDescription(log: AuditLog) {
+    const data = log.new_values || log.old_values || {}
+
+    // Try to find a human readable identifier in the data
+    const identifiers = [
+        data.name,
+        data.title,
+        data.company_name,
+        data.invoice_number ? `Facture #${data.invoice_number}` : null,
+        data.delivery_note_number ? `BL #${data.delivery_note_number}` : null,
+        data.quote_number ? `Devis #${data.quote_number}` : null,
+        data.order_number ? `Commande #${data.order_number}` : null,
+        data.sku ? `SKU: ${data.sku}` : null,
+        data.username ? `@${data.username}` : null,
+        data.first_name && data.last_name ? `${data.first_name} ${data.last_name}` : null
+    ].filter(Boolean)
+
+    if (identifiers.length > 0) return identifiers[0]
+
+    return `ID: ${log.record_id}`
+}
+
+function getEntityIcon(tableName: string) {
+    const iconClass = "h-4 w-4"
+    switch (tableName) {
+        case "products": return <Package className={iconClass} />
+        case "customers": return <Users className={iconClass} />
+        case "suppliers": return <Archive className={iconClass} />
+        case "sales_invoices": return <Receipt className={iconClass} />
+        case "sales_delivery_notes": return <Truck className={iconClass} />
+        case "quotes": return <Calculator className={iconClass} />
+        case "customer_payments":
+        case "supplier_payments": return <CardIcon className={iconClass} />
+        case "appuser": return <User className={iconClass} />
+        default: return <Settings className={iconClass} />
+    }
+}
+
 function DataGrid({ data, color }: { data: any, color: 'emerald' | 'rose' }) {
     if (!data) return null;
-    const keys = Object.keys(data).sort();
+    const keys = Object.keys(data).filter(k => !['created_at', 'updated_at', 'id'].includes(k)).sort();
+
+    if (keys.length === 0) return (
+        <div className="p-8 text-center text-muted-foreground italic text-xs">
+            Aucune donnée pertinente à afficher
+        </div>
+    )
 
     return (
-        <div className="rounded-3xl border border-border/40 overflow-hidden bg-card/50 backdrop-blur-md shadow-inner">
-            <div className={`grid grid-cols-12 bg-${color}-500/5 border-b border-border/40 py-4 px-6 text-[10px] font-black uppercase tracking-widest text-${color}-600`}>
-                <div className="col-span-4">Champ / Propriété</div>
-                <div className="col-span-8">Valeur</div>
-            </div>
+        <div className="rounded-2xl border border-border/40 overflow-hidden bg-card/30">
             <div className="divide-y divide-border/20">
                 {keys.map(key => (
-                    <div key={key} className="grid grid-cols-12 py-4 px-6 items-start hover:bg-muted/30 transition-all group">
-                        <div className="col-span-4 mt-1">
-                            <span className="font-bold text-xs text-primary truncate block">{getPropertyName(key)}</span>
-                            <span className="text-[10px] text-muted-foreground/50 font-mono">{key}</span>
+                    <div key={key} className="grid grid-cols-12 py-3 px-4 items-center hover:bg-muted/30 transition-all">
+                        <div className="col-span-4">
+                            <span className="font-semibold text-[11px] text-muted-foreground block">{getPropertyName(key)}</span>
                         </div>
                         <div className="col-span-8">
-                            <div className={`p-3 rounded-2xl bg-${color}-500/5 text-${color}-700 border border-${color}-500/10 font-mono text-[11px] break-all leading-relaxed`}>
-                                {typeof data[key] === 'object' ? JSON.stringify(data[key], null, 2) : String(data[key])}
-                            </div>
+                            <span className="font-mono text-xs font-medium break-all">
+                                {typeof data[key] === 'object' ? JSON.stringify(data[key]) : String(data[key])}
+                            </span>
                         </div>
                     </div>
                 ))}
@@ -195,49 +239,37 @@ function DiffViewer({ oldValues, newValues }: { oldValues: any, newValues: any }
     }
 
     return (
-        <div className="rounded-3xl border border-border/40 overflow-hidden bg-card/50 backdrop-blur-md shadow-inner">
-            <div className="grid grid-cols-12 bg-muted/50 border-b border-border/40 py-4 px-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                <div className="col-span-4">Champ / Propriété</div>
-                <div className="col-span-4">Ancienne Valeur</div>
-                <div className="col-span-4">Nouvelle Valeur</div>
-            </div>
-            <div className="divide-y divide-border/20">
-                {changes.map(key => {
-                    const oldVal = oldValues?.[key]
-                    const newVal = newValues?.[key]
-                    const isNew = oldVal === undefined || oldVal === null
-                    const isDeleted = newVal === undefined || newVal === null
+        <div className="space-y-3">
+            {changes.map(key => {
+                const oldVal = oldValues?.[key]
+                const newVal = newValues?.[key]
+                const isNew = oldVal === undefined || oldVal === null
+                const isDeleted = newVal === undefined || newVal === null
 
-                    return (
-                        <div key={key} className="grid grid-cols-12 py-5 px-6 items-start hover:bg-muted/30 transition-all group">
-                            <div className="col-span-4">
-                                <span className="font-bold text-xs text-primary truncate block">{getPropertyName(key)}</span>
-                                <span className="text-[10px] text-muted-foreground/50 font-mono">{key}</span>
-                            </div>
-
-                            <div className="col-span-4 pr-4">
-                                {isNew ? (
-                                    <span className="text-[10px] font-bold text-muted-foreground/30 italic uppercase tracking-widest">Néant</span>
-                                ) : (
-                                    <div className="p-2 rounded-xl bg-rose-500/5 text-rose-700 border border-rose-500/10 font-mono text-[10px] break-all">
-                                        {typeof oldVal === 'object' ? JSON.stringify(oldVal) : String(oldVal)}
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="col-span-4 pl-4">
-                                {isDeleted ? (
-                                    <span className="text-[10px] font-bold text-rose-500/40 italic uppercase tracking-widest">Supprimé</span>
-                                ) : (
-                                    <div className="p-2 rounded-xl bg-emerald-500/5 text-emerald-700 border border-emerald-500/10 font-mono text-[10px] font-bold break-all">
-                                        {typeof newVal === 'object' ? JSON.stringify(newVal) : String(newVal)}
-                                    </div>
-                                )}
-                            </div>
+                return (
+                    <div key={key} className="p-4 rounded-2xl border border-border/40 bg-card/30 flex flex-col gap-2">
+                        <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-tight">
+                                {getPropertyName(key)}
+                            </span>
                         </div>
-                    )
-                })}
-            </div>
+                        <div className="flex items-center gap-3 text-sm">
+                            {!isNew && (
+                                <div className="flex-1 p-2 rounded-xl bg-rose-500/5 text-rose-700/70 line-through decoration-rose-500/30 font-medium truncate">
+                                    {typeof oldVal === 'object' ? JSON.stringify(oldVal) : String(oldVal)}
+                                </div>
+                            )}
+                            {!isNew && !isDeleted && <ArrowRight className="h-3 w-3 text-muted-foreground/30" />}
+                            {!isDeleted && (
+                                <div className="flex-1 p-2 rounded-xl bg-emerald-500/5 text-emerald-700 font-bold truncate">
+                                    {typeof newVal === 'object' ? JSON.stringify(newVal) : String(newVal)}
+                                </div>
+                            )}
+                            {isDeleted && <span className="text-xs font-bold text-rose-500 uppercase">Supprimé</span>}
+                        </div>
+                    </div>
+                )
+            })}
         </div>
     )
 }
@@ -333,12 +365,11 @@ export function AuditLogsClient({ initialLogs }: { initialLogs: AuditLog[] }) {
                         <Table>
                             <TableHeader className="bg-muted/30">
                                 <TableRow className="hover:bg-transparent border-border/40">
-                                    <TableHead className="font-bold text-foreground">Date & Heure</TableHead>
+                                    <TableHead className="font-bold text-foreground">Évènement</TableHead>
                                     <TableHead className="font-bold text-foreground">Utilisateur</TableHead>
-                                    <TableHead className="font-bold text-foreground">Opération</TableHead>
-                                    <TableHead className="font-bold text-foreground">Document</TableHead>
-                                    <TableHead className="font-bold text-foreground">ID Enregistrement</TableHead>
-                                    <TableHead className="text-right font-bold text-foreground">Actions</TableHead>
+                                    <TableHead className="font-bold text-foreground">Action</TableHead>
+                                    <TableHead className="font-bold text-foreground">Élément concerné</TableHead>
+                                    <TableHead className="text-right font-bold text-foreground text-xs uppercase tracking-widest opacity-50">Détails</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -354,34 +385,41 @@ export function AuditLogsClient({ initialLogs }: { initialLogs: AuditLog[] }) {
                                 ) : (
                                     filteredLogs.map((log) => (
                                         <TableRow key={log.id} className="hover:bg-muted/20 border-border/40 transition-colors group">
-                                            <TableCell className="font-medium text-sm">
-                                                {format(new Date(log.changed_at), "dd/MM/yyyy HH:mm:ss", { locale: fr })}
+                                            <TableCell>
+                                                <div className="flex flex-col">
+                                                    <span className="font-bold text-sm">
+                                                        {format(new Date(log.changed_at), "HH:mm:ss", { locale: fr })}
+                                                    </span>
+                                                    <span className="text-[10px] text-muted-foreground font-medium">
+                                                        {format(new Date(log.changed_at), "dd/MM/yyyy", { locale: fr })}
+                                                    </span>
+                                                </div>
                                             </TableCell>
                                             <TableCell>
-                                                <div className="flex items-center gap-3">
-                                                    <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center font-bold text-primary text-xs uppercase">
+                                                <div className="flex items-center gap-2">
+                                                    <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary text-[10px]">
                                                         {log.first_name?.[0] || log.username?.[0] || "?"}
                                                     </div>
-                                                    <div className="flex flex-col">
-                                                        <span className="font-bold text-sm">
-                                                            {log.first_name && log.last_name
-                                                                ? `${log.first_name} ${log.last_name}`
-                                                                : log.username || "Système"}
-                                                        </span>
-                                                        <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">
-                                                            @{log.username || "system"}
-                                                        </span>
-                                                    </div>
+                                                    <span className="font-medium text-sm">
+                                                        {log.first_name || log.username || "Système"}
+                                                    </span>
                                                 </div>
                                             </TableCell>
                                             <TableCell>{getOperationBadge(log.operation)}</TableCell>
                                             <TableCell>
-                                                <Badge variant="secondary" className="font-bold text-[10px] px-3 py-0.5 rounded-full bg-muted/60 text-muted-foreground uppercase tracking-widest border-none">
-                                                    {getDocumentName(log.table_name)}
-                                                </Badge>
-                                            </TableCell>
-                                            <TableCell className="font-mono text-[10px] text-muted-foreground/60 truncate max-w-[120px]">
-                                                {log.record_id}
+                                                <div className="flex items-center gap-3">
+                                                    <div className="p-2 rounded-xl bg-muted/50 group-hover:bg-background transition-colors">
+                                                        {getEntityIcon(log.table_name)}
+                                                    </div>
+                                                    <div className="flex flex-col">
+                                                        <span className="font-black text-[11px] uppercase tracking-tighter text-primary/80">
+                                                            {getDocumentName(log.table_name)}
+                                                        </span>
+                                                        <span className="font-bold text-sm truncate max-w-[200px]">
+                                                            {getRecordDescription(log)}
+                                                        </span>
+                                                    </div>
+                                                </div>
                                             </TableCell>
                                             <TableCell className="text-right">
                                                 <Sheet>

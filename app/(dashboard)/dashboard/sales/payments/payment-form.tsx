@@ -19,16 +19,33 @@ interface InvoiceOption extends SalesInvoice {
 interface PaymentFormProps {
   invoices: InvoiceOption[]
   paymentMethods: PaymentMethod[]
-  preselectedInvoiceId?: string
+  preselectedInvoiceId?: number
 }
 
 export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: PaymentFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
-  const [invoiceId, setInvoiceId] = useState(preselectedInvoiceId || "")
+  const [customerId, setCustomerId] = useState<number | "">("")
+  const [invoiceId, setInvoiceId] = useState<number | "">(preselectedInvoiceId ? Number(preselectedInvoiceId) : "")
   const [amount, setAmount] = useState("")
   const [paymentMethodId, setPaymentMethodId] = useState("")
 
+  // Get unique customers from invoices
+  const uniqueCustomers = Array.from(
+    new Map(invoices.map((i) => [i.customer_id, { id: i.customer_id, name: i.customer_name }])).values(),
+  ).sort((a, b) => a.name.localeCompare(b.name))
+
+  // Set initial customer if invoice is preselected
+  useEffect(() => {
+    if (preselectedInvoiceId) {
+      const inv = invoices.find((i) => i.id === Number(preselectedInvoiceId))
+      if (inv) {
+        setCustomerId(inv.customer_id)
+      }
+    }
+  }, [preselectedInvoiceId, invoices])
+
+  const filteredInvoices = customerId ? invoices.filter((i) => i.customer_id === customerId) : []
   const selectedInvoice = invoices.find((i) => i.id === invoiceId)
   const balance = selectedInvoice ? selectedInvoice.total_ttc - selectedInvoice.amount_paid : 0
 
@@ -40,13 +57,13 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
 
   async function handleSubmit(formData: FormData) {
     if (!paymentMethodId) {
-      toast.error("Please select a payment method")
+      toast.error("Veuillez sélectionner un mode de paiement")
       return
     }
 
     const amountValue = Number.parseFloat(amount)
-    if (amountValue <= 0 || Math.round(amountValue * 100) > Math.round(balance * 100)) {
-      toast.error("Invalid payment amount")
+    if (amountValue <= 0) {
+      toast.error("Veuillez saisir un montant valide supérieur à 0")
       return
     }
 
@@ -55,10 +72,10 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
     const result = await createPayment(formData)
 
     if (result.success) {
-      toast.success("Payment recorded successfully")
+      toast.success("Paiement enregistré avec succès")
       router.push("/dashboard/sales/payments")
     } else {
-      toast.error(result.error || "Failed to record payment")
+      toast.error(result.error || "Échec de l'enregistrement du paiement")
     }
 
     setLoading(false)
@@ -67,25 +84,55 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
   return (
     <Card className="max-w-xl">
       <CardHeader>
-        <CardTitle>Payment Details</CardTitle>
+        <CardTitle>Détails du paiement</CardTitle>
       </CardHeader>
       <CardContent>
         <form action={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label>Invoice</Label>
-            <Select name="invoice_id" value={invoiceId} onValueChange={setInvoiceId} required>
+            <Label>Client</Label>
+            <Select
+              value={customerId?.toString()}
+              onValueChange={(v) => {
+                setCustomerId(v ? Number(v) : "")
+                setInvoiceId("")
+                setAmount("")
+              }}
+              required
+            >
               <SelectTrigger>
-                <SelectValue placeholder="Select invoice" />
+                <SelectValue placeholder="Sélectionner un client" />
               </SelectTrigger>
               <SelectContent>
-                {invoices.map((invoice) => (
-                  <SelectItem key={invoice.id} value={invoice.id}>
-                    INV-{invoice.invoice_number} - {invoice.customer_name} (
-                    {(invoice.total_ttc - invoice.amount_paid).toLocaleString("en-US", {
+                {uniqueCustomers.map((customer) => (
+                  <SelectItem key={customer.id} value={customer.id.toString()}>
+                    {customer.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Facture</Label>
+            <input type="hidden" name="invoice_id" value={invoiceId?.toString()} />
+            <Select
+              value={invoiceId?.toString()}
+              onValueChange={(v) => setInvoiceId(v ? Number(v) : "")}
+              required
+              disabled={!customerId}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder={customerId ? "Sélectionner une facture" : "Sélectionnez d'abord un client"} />
+              </SelectTrigger>
+              <SelectContent>
+                {filteredInvoices.map((invoice) => (
+                  <SelectItem key={invoice.id} value={invoice.id.toString()}>
+                    FA-{invoice.invoice_number} (
+                    {(invoice.total_ttc - invoice.amount_paid).toLocaleString("fr-FR", {
                       style: "currency",
                       currency: "MAD",
                     })}{" "}
-                    due)
+                    dû)
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -97,26 +144,26 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
               <p className="text-sm">
                 <span className="text-muted-foreground">Total:</span>{" "}
                 <span className="font-medium">
-                  {selectedInvoice.total_ttc.toLocaleString("en-US", { style: "currency", currency: "MAD" })}
+                  {selectedInvoice.total_ttc.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
                 </span>
               </p>
               <p className="text-sm">
-                <span className="text-muted-foreground">Paid:</span>{" "}
+                <span className="text-muted-foreground">Payé:</span>{" "}
                 <span className="font-medium">
-                  {selectedInvoice.amount_paid.toLocaleString("en-US", { style: "currency", currency: "MAD" })}
+                  {selectedInvoice.amount_paid.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
                 </span>
               </p>
               <p className="text-sm">
-                <span className="text-muted-foreground">Balance:</span>{" "}
+                <span className="text-muted-foreground">Solde:</span>{" "}
                 <span className="font-medium text-destructive">
-                  {balance.toLocaleString("en-US", { style: "currency", currency: "MAD" })}
+                  {balance.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
                 </span>
               </p>
             </div>
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="amount">Amount</Label>
+            <Label htmlFor="amount">Montant</Label>
             <Input
               id="amount"
               name="amount"
@@ -127,16 +174,17 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
               onChange={(e) => setAmount(e.target.value)}
               required
             />
-            {amount && (Number(Number.parseFloat(amount).toFixed(2)) > Number(balance.toFixed(2)) || Number.parseFloat(amount) <= 0) && (
-              <p className="text-sm text-destructive">Amount must be between 0.01 and {balance.toFixed(2)}</p>
+            {amount && Number.parseFloat(amount) <= 0 && (
+              <p className="text-sm text-destructive">Le montant doit être supérieur à 0</p>
             )}
           </div>
 
           <div className="space-y-2">
-            <Label>Payment Method</Label>
-            <Select name="payment_method_id" value={paymentMethodId} onValueChange={setPaymentMethodId} required>
+            <Label>Mode de paiement</Label>
+            <input type="hidden" name="payment_method_id" value={paymentMethodId} />
+            <Select value={paymentMethodId} onValueChange={setPaymentMethodId} required>
               <SelectTrigger>
-                <SelectValue placeholder="Select method" />
+                <SelectValue placeholder="Sélectionner un mode" />
               </SelectTrigger>
               <SelectContent>
                 {paymentMethods.map((method) => (
@@ -149,16 +197,16 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">Description (optional)</Label>
-            <Textarea id="description" name="description" placeholder="Payment notes..." rows={3} />
+            <Label htmlFor="description">Description (optionnel)</Label>
+            <Textarea id="description" name="description" placeholder="Notes de paiement..." rows={3} />
           </div>
 
           <div className="flex justify-end gap-4 pt-4">
             <Button type="button" variant="outline" onClick={() => router.back()}>
-              Cancel
+              Annuler
             </Button>
             <Button type="submit" disabled={loading || !invoiceId || !paymentMethodId}>
-              {loading ? "Recording..." : "Record Payment"}
+              {loading ? "Enregistrement..." : "Enregistrer le paiement"}
             </Button>
           </div>
         </form>

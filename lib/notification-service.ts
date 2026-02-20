@@ -1,5 +1,5 @@
 export async function createNotification(
-  userId: string,
+  userId: number,
   title: string,
   message?: string,
   notificationType?: string,

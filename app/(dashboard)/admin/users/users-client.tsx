@@ -9,12 +9,13 @@ import { Trash2, Edit } from "lucide-react"
 import { ExportButton } from "@/components/export/export-button"
 
 interface User {
-  id: string
-  name: string
+  id: number
+  firstName: string
+  lastName: string
+  username: string
   email: string
   role: string
   created_at: string
-  is_active: boolean
 }
 
 interface UsersManagementClientProps {
@@ -28,14 +29,14 @@ export function UsersManagementClient({ initialUsers }: UsersManagementClientPro
 
   const filteredUsers = users.filter((user) => {
     const matchesSearch =
-      user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (user.firstName + " " + user.lastName).toLowerCase().includes(searchQuery.toLowerCase()) ||
       user.email.toLowerCase().includes(searchQuery.toLowerCase())
     const matchesRole = filterRole === "all" || user.role === filterRole
 
-    return matchesSearch && matchesRole && user.is_active
+    return matchesSearch && matchesRole
   })
 
-  const handleDeleteUser = async (userId: string) => {
+  const handleDeleteUser = async (userId: number) => {
     if (!confirm("Are you sure you want to delete this user?")) return
 
     try {
@@ -90,7 +91,7 @@ export function UsersManagementClient({ initialUsers }: UsersManagementClientPro
         <TableBody>
           {filteredUsers.map((user) => (
             <TableRow key={user.id}>
-              <TableCell className="font-medium">{user.name}</TableCell>
+              <TableCell className="font-medium">{user.username}</TableCell>
               <TableCell>{user.email}</TableCell>
               <TableCell>
                 <span className="px-2 py-1 bg-secondary rounded-md text-sm">{user.role}</span>

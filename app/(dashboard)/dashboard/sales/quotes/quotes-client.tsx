@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { format } from "date-fns"
 import Link from "next/link"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "@/components/ui/data-table"
@@ -18,7 +19,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { MoreHorizontal, Eye, Trash2, Plus } from "lucide-react"
+import { MoreHorizontal, Eye, Trash2, Plus, Pencil } from "lucide-react"
 import { toast } from "sonner"
 import type { Quote, Customer, Product } from "@/lib/types"
 import { deleteQuote, updateQuoteStatus } from "./actions"
@@ -107,39 +108,44 @@ export function QuotesClient({ quotes, customers, products, taxes }: QuotesClien
       header: "Date",
       cell: ({ row }) => {
         const date = new Date(row.getValue("created_at"))
-        return date.toLocaleDateString()
+        return format(date, "dd/MM/yyyy")
       },
     },
     {
       id: "actions",
+      header: () => <div className="text-right">Actions</div>,
       cell: ({ row }) => {
         const quote = row.original
         return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon">
-                <MoreHorizontal className="h-4 w-4" />
+          <div className="flex justify-end gap-2">
+            <Link href={`/dashboard/sales/quotes/${quote.id}`}>
+              <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted" title="View">
+                <Eye className="h-4 w-4" />
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem asChild>
-                <Link href={`/dashboard/sales/quotes/${quote.id}`}>
-                  <Eye className="mr-2 h-4 w-4" />
-                  View
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="text-destructive"
-                onClick={() => {
-                  setSelectedQuote(quote)
-                  setDeleteDialogOpen(true)
-                }}
+            </Link>
+            <Link href={`/dashboard/sales/quotes/${quote.id}/edit`}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                title="Edit"
               >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                <Pencil className="h-4 w-4" />
+              </Button>
+            </Link>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+              onClick={() => {
+                setSelectedQuote(quote)
+                setDeleteDialogOpen(true)
+              }}
+              title="Delete"
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
         )
       },
     },
@@ -159,7 +165,7 @@ export function QuotesClient({ quotes, customers, products, taxes }: QuotesClien
     setSelectedQuote(null)
   }
 
-  async function handleStatusChange(id: string, status: string) {
+  async function handleStatusChange(id: number, status: string) {
     const result = await updateQuoteStatus(id, status)
     if (result.success) {
       toast.success(`Quote ${status === 'accepted' ? 'approved' : 'rejected'}`)
@@ -171,16 +177,29 @@ export function QuotesClient({ quotes, customers, products, taxes }: QuotesClien
 
   return (
     <>
-      <div className="flex justify-end pb-4">
+      <DataTable
+        columns={columns}
+        data={quotes}
+        searchKey="customer_name"
+        searchPlaceholder="Search by customer..."
+        filters={[
+          {
+            columnId: "customer_name",
+            title: "Customer",
+            options: Array.from(new Set(quotes.map((q) => q.customer_name))).map((name) => ({
+              label: name,
+              value: name,
+            })),
+          },
+        ]}
+      >
         <Button asChild>
           <Link href="/dashboard/sales/quotes/new">
             <Plus className="mr-2 h-4 w-4" />
             Create Quote
           </Link>
         </Button>
-      </div>
-
-      <DataTable columns={columns} data={quotes} searchKey="customer_name" searchPlaceholder="Search by customer..." />
+      </DataTable>
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>

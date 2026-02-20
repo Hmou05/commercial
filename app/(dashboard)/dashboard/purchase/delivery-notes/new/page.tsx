@@ -22,7 +22,7 @@ async function getProducts() {
 }
 
 async function getWarehouses() {
-  return await query<{ id: string; name: string }>(`SELECT id, name FROM warehouses ORDER BY name`)
+  return await query<{ id: number; name: string }>(`SELECT id, name FROM warehouses ORDER BY name`)
 }
 
 export default async function NewSupplierDeliveryNotePage() {

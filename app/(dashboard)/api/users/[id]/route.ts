@@ -9,9 +9,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const { id } = await params
+    const { id: idStr } = await params
+    const id = Number(idStr)
     const body = await request.json()
-    const { name, username, email, role } = body
+    const { firstName, lastName, username, email, role } = body
 
     // Check if email is already taken by another user
     const existingEmail = await query(`SELECT id FROM appuser WHERE email = $1 AND id != $2`, [email, id])
@@ -27,9 +28,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
     await query(
       `UPDATE appuser SET 
-        name = $1, username = $2, email = $3, role = $4, updated_at = NOW()
-      WHERE id = $5`,
-      [name, username, email, role, id],
+        first_name = $1, last_name = $2, username = $3, email = $4, role = $5, updated_at = NOW()
+      WHERE id = $6`,
+      [firstName, lastName, username, email, role, id],
     )
 
     return NextResponse.json({ success: true })
@@ -39,14 +40,15 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   }
 }
 
-export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: Request, { params }: { params: Promise<{ id: number }> }) {
   try {
     const session = await getSession()
     if (!session || session.role !== "ADMIN") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const { id } = await params
+    const { id: idStr } = await params
+    const id = Number(idStr)
 
     // Don't allow deleting yourself
     if (id === session.id) {

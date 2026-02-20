@@ -27,7 +27,7 @@ export async function createCategory(formData: FormData) {
   }
 }
 
-export async function updateCategory(id: string, formData: FormData) {
+export async function updateCategory(id: number, formData: FormData) {
   try {
     const name = formData.get("name") as string
     if (!name) {
@@ -51,7 +51,7 @@ export async function updateCategory(id: string, formData: FormData) {
   }
 }
 
-export async function deleteCategory(id: string) {
+export async function deleteCategory(id: number) {
   try {
     await query(
       `

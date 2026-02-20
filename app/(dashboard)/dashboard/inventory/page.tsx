@@ -2,12 +2,13 @@ import { query } from "@/lib/db"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Package, AlertTriangle, CheckCircle, XCircle } from "lucide-react"
 import { StockTable } from "./stock-table"
+import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
 
 interface StockItem {
-  id: string
-  product_id: string
+  id: number
+  product_id: number
   product_name: string
-  warehouse_id: string
+  warehouse_id: number
   warehouse_name: string
   qty: number
   stock_alert: number
@@ -16,29 +17,14 @@ interface StockItem {
 
 async function getStockLevels() {
   const stocks = await query<StockItem>(`
-    SELECT 
-      s.product_id || '-' || s.warehouse_id as id,
-      s.product_id,
-      p.name as product_name,
-      s.warehouse_id,
-      w.name as warehouse_name,
-      s.qty,
-      p.stock_alert,
-      CASE 
-        WHEN s.qty = 0 THEN 'OUT_OF_STOCK'
-        WHEN s.qty <= p.stock_alert THEN 'LOW_STOCK'
-        ELSE 'IN_STOCK'
-      END as status
-    FROM stock s
-    JOIN products p ON s.product_id = p.id
-    JOIN warehouses w ON s.warehouse_id = w.id
+    SELECT * FROM v_stock_details
     ORDER BY 
       CASE 
-        WHEN s.qty = 0 THEN 1
-        WHEN s.qty <= p.stock_alert THEN 2
+        WHEN qty = 0 THEN 1
+        WHEN qty <= stock_alert THEN 2
         ELSE 3
       END,
-      p.name
+      product_name
   `)
   return stocks
 }
@@ -52,15 +38,13 @@ async function getStockSummary() {
     `),
     query<{ count: string }>(`
       SELECT COUNT(*) as count 
-      FROM stock s 
-      JOIN products p ON s.product_id = p.id 
-      WHERE s.qty > 0 AND s.qty <= p.stock_alert
+      FROM v_products 
+      WHERE total_stock > 0 AND total_stock <= stock_alert
     `),
     query<{ count: string }>(`
       SELECT COUNT(*) as count 
-      FROM stock s 
-      JOIN products p ON s.product_id = p.id 
-      WHERE s.qty = 0
+      FROM v_products 
+      WHERE total_stock = 0
     `),
   ])
 
@@ -80,10 +64,7 @@ export default async function InventoryPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Inventaire</h1>
-        <p className="text-muted-foreground">Surveillez les niveaux de stock dans les entrepôts</p>
-      </div>
+      <PageHeader title="Inventaire" description="Surveillez les niveaux de stock dans les entrepôts" />
 
       <div className="grid gap-4 md:grid-cols-4">
         <Card>
