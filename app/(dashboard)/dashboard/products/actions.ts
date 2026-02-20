@@ -42,12 +42,14 @@ export async function createProduct(formData: FormData) {
   }
 
   try {
+    const categoryIdNum = category_id && category_id !== "none" ? Number(category_id) : null
+
     await query(
       `
       INSERT INTO products (name, product_type, category_id, tax_id, buy_price_ht, buy_price_ttc, pricing, percentage, sell_price, stock_alert, image_data, created_by)
       VALUES ($1, 'simple', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
     `,
-      [name, category_id === "none" ? null : Number(category_id), tax_id, buy_price_ht, buy_price_ttc, pricing, percentage, finalSellPrice, stock_alert, imageBuffer as any, session.id],
+      [name, categoryIdNum, tax_id || null, buy_price_ht, buy_price_ttc, pricing, percentage, finalSellPrice, stock_alert, imageBuffer as any, session.id],
     )
 
     return { success: true }
@@ -89,15 +91,16 @@ export async function updateProduct(id: number, formData: FormData) {
     const arrayBuffer = await imageFile.arrayBuffer()
     imageBuffer = Buffer.from(arrayBuffer)
   }
-
   try {
+    const categoryIdNum = category_id && category_id !== "none" ? Number(category_id) : null
+
     // Dynamic query building to handle optional image update
     let sql = `
       UPDATE products 
       SET name = $1, category_id = $2, tax_id = $3, buy_price_ht = $4, buy_price_ttc = $5, pricing = $6, percentage = $7, sell_price = $8, stock_alert = $9,
           updated_by = $10, updated_at = NOW()
     `
-    const params: any[] = [name, category_id === "none" ? null : Number(category_id), tax_id, buy_price_ht, buy_price_ttc, pricing, percentage, finalSellPrice, stock_alert, session.id]
+    const params: any[] = [name, categoryIdNum, tax_id || null, buy_price_ht, buy_price_ttc, pricing, percentage, finalSellPrice, stock_alert, session.id]
 
     if (imageBuffer) {
       sql += `, image_data = $${params.length + 1}`
@@ -221,14 +224,16 @@ export async function createService(formData: FormData) {
   try {
     // Force 20% tax rate
     const taxResult = await query<{ id: number }>("SELECT id FROM tax WHERE rate = 20 LIMIT 1")
-    const tax_id = taxResult[0]?.id
+    const tax_id = taxResult[0]?.id || null
+
+    const categoryIdNum = category_id && category_id !== "none" ? Number(category_id) : null
 
     await query(
       `
       INSERT INTO products (name, product_type, category_id, tax_id, buy_price_ht, buy_price_ttc, pricing, percentage, sell_price, stock_alert, created_by)
       VALUES ($1, 'service', $2, $3, 0, 0, 'fixed', -1, $4, -1, $5)
     `,
-      [name, category_id === "none" ? null : Number(category_id), tax_id, sell_price, session.id],
+      [name, categoryIdNum, tax_id, sell_price, session.id],
     )
 
     return { success: true }
@@ -251,7 +256,9 @@ export async function updateService(id: number, formData: FormData) {
   try {
     // Force 20% tax rate
     const taxResult = await query<{ id: number }>("SELECT id FROM tax WHERE rate = 20 LIMIT 1")
-    const tax_id = taxResult[0]?.id
+    const tax_id = taxResult[0]?.id || null
+
+    const categoryIdNum = category_id && category_id !== "none" ? Number(category_id) : null
 
     await query(
       `
@@ -259,7 +266,7 @@ export async function updateService(id: number, formData: FormData) {
       SET name = $1, category_id = $2, tax_id = $3, sell_price = $4, updated_by = $5, updated_at = NOW()
       WHERE id = $6
     `,
-      [name, category_id === "none" ? null : Number(category_id), tax_id, sell_price, session.id, id],
+      [name, categoryIdNum, tax_id, sell_price, session.id, id],
     )
 
     return { success: true }

@@ -124,8 +124,18 @@ export function ProductsClient({ products, boxes, taxes, categories, warehouses 
       },
     },
     {
+      accessorKey: "buy_price_ht",
+      header: "PA HT",
+      cell: ({ row }) => {
+        const product = row.original
+        if (product.product_type === "service") return "—"
+        const price = Number.parseFloat(row.getValue("buy_price_ht"));
+        return price ? new Intl.NumberFormat("fr-FR", { style: "currency", currency: "MAD" }).format(price) : "—"
+      },
+    },
+    {
       accessorKey: "buy_price_ttc",
-      header: "Prix d'Achat",
+      header: "PA TTC",
       cell: ({ row }) => {
         const product = row.original
         // Services don't have buy price
@@ -136,7 +146,7 @@ export function ProductsClient({ products, boxes, taxes, categories, warehouses 
     },
     {
       accessorKey: "sell_price",
-      header: "Prix de Vente",
+      header: "PV TTC",
       cell: ({ row }) => {
         const price = Number.parseFloat(row.getValue("sell_price"))
         return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "MAD" }).format(price)
@@ -186,32 +196,6 @@ export function ProductsClient({ products, boxes, taxes, categories, warehouses 
             {stock}
           </Badge>
         )
-      },
-    },
-    {
-      id: "box_stock",
-      header: "Stock (Colis)",
-      cell: ({ row }) => {
-        const product = row.original
-        if (product.product_type === "service" || !product.units_per_box || product.units_per_box <= 1) return "—"
-
-        const stock = Number(row.original.total_stock || 0)
-        const boxes = Math.floor(stock / product.units_per_box)
-
-        return (
-          <Badge variant="outline" className="font-mono bg-blue-50 text-blue-700 border-blue-200">
-            {boxes}
-          </Badge>
-        )
-      },
-    },
-    {
-      accessorKey: "units_per_box",
-      header: "Colisage",
-      cell: ({ row }) => {
-        const val = row.getValue("units_per_box")
-        if (!val || Number(val) <= 1) return "—"
-        return <span className="text-xs text-muted-foreground font-mono">1/{Number(val)}</span>
       },
     },
     {
@@ -273,11 +257,6 @@ export function ProductsClient({ products, boxes, taxes, categories, warehouses 
   ]
 
   const boxColumns: ColumnDef<Box>[] = [
-    {
-      accessorKey: "simple_product_name",
-      header: "Article Simple",
-      cell: ({ row }) => <span className="font-medium">{row.getValue("simple_product_name")}</span>,
-    },
     {
       accessorKey: "quantity",
       header: "Qté / Boîte",
@@ -502,7 +481,7 @@ export function ProductsClient({ products, boxes, taxes, categories, warehouses 
               <DataTable
                 columns={boxColumns}
                 data={boxes}
-                searchKey="simple_product_name"
+                searchKey="box_product_name"
                 searchPlaceholder="Rechercher une boîte..."
               >
                 <Button onClick={() => {

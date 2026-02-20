@@ -17,7 +17,7 @@ function getPool() {
   }
 
   if (!pool) {
-    const databaseUrl = process.env.DATABASE_URL
+    const databaseUrl = process.env.ONLINE_DATABASE_URL || process.env.DATABASE_URL
     if (!databaseUrl) {
       throw new Error(
         "Database URL environment variable is not set. Please set DATABASE_URL, POSTGRES_URL, or POSTGRES_PRISMA_URL",
