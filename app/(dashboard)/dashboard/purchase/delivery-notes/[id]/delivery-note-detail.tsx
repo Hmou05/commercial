@@ -34,7 +34,6 @@ export function SupplierDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
   const router = useRouter()
   const [companyInfo, setCompanyInfo] = useState<any>(null)
   const [statusLoading, setStatusLoading] = useState(false)
-  const [showConflictDialog, setShowConflictDialog] = useState(false)
 
   const handleStatusChange = async (newStatus: string) => {
     setStatusLoading(true)
@@ -48,7 +47,7 @@ export function SupplierDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
     setStatusLoading(false)
   }
 
-  const { mergedItems, conflicts } = mergeDocumentItems(deliveryNote.items)
+  const { mergedItems } = mergeDocumentItems(deliveryNote.items, { preventMerge: true })
 
   useEffect(() => {
     async function loadSettings() {
@@ -75,15 +74,7 @@ export function SupplierDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
     loadSettings()
   }, [])
 
-  useEffect(() => {
-    if (conflicts.length > 0) {
-      setShowConflictDialog(true)
-    }
-  }, [conflicts])
 
-  const conflictMsg = conflicts.map(c =>
-    `- ${c.productName} (${c.price1} MAD vs ${c.price2} MAD)`
-  )
 
   const getStatusColor = (status?: string) => {
     switch (status) {
@@ -310,24 +301,7 @@ export function SupplierDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
         company={companyInfo}
       />
 
-      <AlertDialog open={showConflictDialog} onOpenChange={setShowConflictDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Product Conflicts Detected</AlertDialogTitle>
-            <AlertDialogDescription>
-              Some duplicate products have different prices and could not be merged automatically:
-              <ul className="mt-4 space-y-2 list-disc pl-4 text-destructive font-medium">
-                {conflictMsg.map((msg, i) => (
-                  <li key={i}>{msg}</li>
-                ))}
-              </ul>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction onClick={() => setShowConflictDialog(false)}>OK</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+
     </div>
   )
 }

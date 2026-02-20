@@ -28,10 +28,9 @@ interface InvoiceDetailProps {
 
 export function SupplierInvoiceDetail({ invoice }: InvoiceDetailProps) {
   const [companyInfo, setCompanyInfo] = useState<any>(null)
-  const [showConflictDialog, setShowConflictDialog] = useState(false)
   const isPaid = invoice.status === "paid"
   const initialItems = invoice.items || invoice.products || []
-  const { mergedItems, conflicts } = mergeDocumentItems(initialItems)
+  const { mergedItems } = mergeDocumentItems(initialItems, { preventMerge: true })
   const balance = invoice.total_ttc - invoice.amount_paid
 
   useEffect(() => {
@@ -59,15 +58,7 @@ export function SupplierInvoiceDetail({ invoice }: InvoiceDetailProps) {
     loadSettings()
   }, [])
 
-  useEffect(() => {
-    if (conflicts.length > 0) {
-      setShowConflictDialog(true)
-    }
-  }, [conflicts])
 
-  const conflictMsg = conflicts.map(c =>
-    `- ${c.productName} (${c.price1} MAD vs ${c.price2} MAD)`
-  )
 
   return (
     <div className="space-y-6">
@@ -239,24 +230,7 @@ export function SupplierInvoiceDetail({ invoice }: InvoiceDetailProps) {
         company={companyInfo}
       />
 
-      <AlertDialog open={showConflictDialog} onOpenChange={setShowConflictDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Product Conflicts Detected</AlertDialogTitle>
-            <AlertDialogDescription>
-              Some duplicate products have different prices and could not be merged automatically:
-              <ul className="mt-4 space-y-2 list-disc pl-4 text-destructive font-medium">
-                {conflictMsg.map((msg, i) => (
-                  <li key={i}>{msg}</li>
-                ))}
-              </ul>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction onClick={() => setShowConflictDialog(false)}>OK</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+
     </div>
   )
 }

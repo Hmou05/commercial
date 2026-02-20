@@ -37,8 +37,6 @@ export function DeliveryNoteForm({ customers, products, warehouses, initialData 
   const [customerId, setCustomerId] = useState<number | "">(initialData?.customer_id || "")
   const [warehouseId, setWarehouseId] = useState<number | "">(initialData?.warehouse_id || "")
   const [date, setDate] = useState<Date | undefined>(initialData?.date ? new Date(initialData.date) : new Date())
-  const [fraudAlertOpen, setFraudAlertOpen] = useState(false)
-  const [fraudMessage, setFraudMessage] = useState("")
 
   // Calculate products with stock for the selected warehouse
   const productsWithStock = useMemo(() => {
@@ -81,29 +79,6 @@ export function DeliveryNoteForm({ customers, products, warehouses, initialData 
 
     if (!isValid) {
       toast.error("Veuillez ajouter des articles valides")
-      return
-    }
-
-    // Fraud detection: check for duplicated products with different prices
-    const submitData = getSubmitData()
-    const productPrices = new Map<number, number>()
-    let fraudDetected = false
-
-    for (const line of submitData) {
-      const productId = Number(line.product_id)
-      if (productPrices.has(productId)) {
-        if (productPrices.get(productId) !== line.price) {
-          fraudDetected = true
-          break
-        }
-      } else {
-        productPrices.set(productId, line.price)
-      }
-    }
-
-    if (fraudDetected) {
-      setFraudMessage("Détection de fraude : un produit a des prix différents dans le même bon de livraison. Veuillez les uniformiser.")
-      setFraudAlertOpen(true)
       return
     }
 
@@ -206,19 +181,6 @@ export function DeliveryNoteForm({ customers, products, warehouses, initialData 
         </Button>
       </div>
 
-      <AlertDialog open={fraudAlertOpen} onOpenChange={setFraudAlertOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-destructive">Alerte de Fraude Potentielle</AlertDialogTitle>
-            <AlertDialogDescription>
-              {fraudMessage}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction onClick={() => setFraudAlertOpen(false)}>Compris</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </form>
   )
 }

@@ -112,6 +112,8 @@ CREATE TABLE tax (
     id SERIAL PRIMARY KEY,
     name VARCHAR(50) NOT NULL UNIQUE,
     rate DECIMAL(5, 2) NOT NULL UNIQUE,
+    created_by INTEGER REFERENCES appuser(id),
+    updated_by INTEGER REFERENCES appuser(id),
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );

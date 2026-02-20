@@ -53,9 +53,8 @@ const statusColors: Record<string, string> = {
 export function QuoteDetail({ quote, products }: QuoteDetailProps) {
   const router = useRouter()
   const [companyInfo, setCompanyInfo] = useState<any>(null)
-  const [showConflictDialog, setShowConflictDialog] = useState(false)
 
-  const { mergedItems, conflicts } = useMemo(() => mergeDocumentItems(products), [products])
+  const { mergedItems } = useMemo(() => mergeDocumentItems(products), [products])
 
   useEffect(() => {
     async function loadSettings() {
@@ -82,15 +81,7 @@ export function QuoteDetail({ quote, products }: QuoteDetailProps) {
     loadSettings()
   }, [])
 
-  useEffect(() => {
-    if (conflicts.length > 0) {
-      setShowConflictDialog(true)
-    }
-  }, [conflicts])
 
-  const conflictMsg = conflicts.map(c =>
-    `- ${c.productName} (${c.price1} MAD vs ${c.price2} MAD)`
-  )
 
   async function handleStatusChange(status: string) {
     const result = await updateQuoteStatus(quote.id, status)
@@ -259,24 +250,7 @@ export function QuoteDetail({ quote, products }: QuoteDetailProps) {
         company={companyInfo}
       />
 
-      <AlertDialog open={showConflictDialog} onOpenChange={setShowConflictDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Product Conflicts Detected</AlertDialogTitle>
-            <AlertDialogDescription>
-              Some duplicate products have different prices and could not be merged automatically:
-              <ul className="mt-4 space-y-2 list-disc pl-4 text-destructive font-medium">
-                {conflictMsg.map((msg, i) => (
-                  <li key={i}>{msg}</li>
-                ))}
-              </ul>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction onClick={() => setShowConflictDialog(false)}>OK</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+
     </div>
   )
 }

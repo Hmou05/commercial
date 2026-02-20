@@ -31,6 +31,8 @@ export function ServiceForm({ service, taxes, categories, onSuccess }: ServiceFo
         const serviceCategory = categories.find(c => c.name === "Service")
         if (serviceCategory) {
             formData.set("category_id", serviceCategory.id.toString())
+        } else {
+            formData.set("category_id", "none")
         }
 
         // Force 20% tax rate as per requirement
@@ -38,9 +40,13 @@ export function ServiceForm({ service, taxes, categories, onSuccess }: ServiceFo
         if (tax20) {
             formData.set("tax_id", tax20.id.toString())
         } else if (taxes.length > 0) {
-            // If 20% is not found, fallback to first tax, but warn in console
-            console.warn("20% tax rate not found in database")
+            // If 20% is not found, fallback to first tax
+            console.warn("20% tax rate not found in database, falling back to first available tax")
             formData.set("tax_id", taxes[0].id.toString())
+        } else {
+            // No taxes at all
+            console.warn("No taxes found in database")
+            formData.set("tax_id", "0")
         }
 
         const result = service ? await updateService(service.id, formData) : await createService(formData)

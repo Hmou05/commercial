@@ -28,7 +28,6 @@ interface OrderNoteDetailProps {
 
 export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
   const [companyInfo, setCompanyInfo] = useState<any>(null)
-  const [showConflictDialog, setShowConflictDialog] = useState(false)
   const getStatusColor = (status: string) => {
     switch (status?.toLowerCase()) {
       case "draft":
@@ -47,7 +46,7 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
   }
 
   const initialItems = orderNote.items || orderNote.products || []
-  const { mergedItems, conflicts } = mergeDocumentItems(initialItems)
+  const { mergedItems } = mergeDocumentItems(initialItems, { preventMerge: true })
 
   useEffect(() => {
     async function loadSettings() {
@@ -74,15 +73,7 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
     loadSettings()
   }, [])
 
-  useEffect(() => {
-    if (conflicts.length > 0) {
-      setShowConflictDialog(true)
-    }
-  }, [conflicts])
 
-  const conflictMsg = conflicts.map(c =>
-    `- ${c.productName} (${c.price1} MAD vs ${c.price2} MAD)`
-  )
 
   return (
     <div className="space-y-6">
@@ -283,24 +274,7 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
         company={companyInfo}
       />
 
-      <AlertDialog open={showConflictDialog} onOpenChange={setShowConflictDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Product Conflicts Detected</AlertDialogTitle>
-            <AlertDialogDescription>
-              Some duplicate products have different prices and could not be merged automatically:
-              <ul className="mt-4 space-y-2 list-disc pl-4 text-destructive font-medium">
-                {conflictMsg.map((msg, i) => (
-                  <li key={i}>{msg}</li>
-                ))}
-              </ul>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction onClick={() => setShowConflictDialog(false)}>OK</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+
     </div>
   )
 }

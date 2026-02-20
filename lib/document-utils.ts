@@ -3,19 +3,20 @@
  * Useful for displaying items in a cleaner way without changing database records.
  * 
  * @param items Array of document items (QuoteItem, InvoiceItem, etc.)
- * @returns { mergedItems: any[], conflicts: any[] } Merged items and any price conflicts
+ * @param options { preventMerge?: boolean } Options to control merging behavior
+ * @returns { mergedItems: any[] } Merged items
  */
-export function mergeDocumentItems(items: any[]) {
-    if (!items || items.length === 0) return { mergedItems: [], conflicts: [] };
+export function mergeDocumentItems(items: any[], options: { preventMerge?: boolean } = {}) {
+    if (!items || items.length === 0) return { mergedItems: [] };
+    if (options.preventMerge) return { mergedItems: items };
 
     const merged: any[] = [];
-    const conflicts: any[] = [];
 
     items.forEach((item) => {
         // We merge by product_id primarily, or product_name for services/manual entries
         const key = item.product_id || item.product_name;
 
-        // Find if we already have this product at the SAME price
+        // Find if we already have this product AT THE SAME PRICE
         const existingIndex = merged.findIndex((m) => {
             const sameProduct = (m.product_id || m.product_name) === key;
             const samePrice = Number(m.price).toFixed(2) === Number(item.price).toFixed(2);
@@ -26,22 +27,9 @@ export function mergeDocumentItems(items: any[]) {
             // Same product, same price -> MERGE
             const existing = merged[existingIndex];
             existing.qty = Number(existing.qty) + Number(item.qty);
-            // Recalculate total to fix any 0.00 displays
             existing.total = Number(existing.qty) * Number(existing.price);
         } else {
-            // Check if same product but DIFFERENT price -> CONFLICT
-            const otherPricesIndex = merged.findIndex((m) => (m.product_id || m.product_name) === key);
-
-            if (otherPricesIndex > -1) {
-                const existing = merged[otherPricesIndex];
-                conflicts.push({
-                    productName: item.product_name,
-                    price1: Number(existing.price).toFixed(2),
-                    price2: Number(item.price).toFixed(2)
-                });
-            }
-
-            // Add as new entry (either it's new, or it's same product with different price)
+            // Add as new entry
             merged.push({
                 ...item,
                 total: Number(item.qty) * Number(item.price)
@@ -49,5 +37,5 @@ export function mergeDocumentItems(items: any[]) {
         }
     });
 
-    return { mergedItems: merged, conflicts };
+    return { mergedItems: merged };
 }

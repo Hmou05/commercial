@@ -24,11 +24,10 @@ import {
 
 export function InvoiceDetail({ invoice }: any) {
   const [companyInfo, setCompanyInfo] = useState<any>(null)
-  const [showConflictDialog, setShowConflictDialog] = useState(false)
   const balance = invoice.total_ttc - invoice.amount_paid
   const isPaid = invoice.status === 'paid'
 
-  const { mergedItems, conflicts } = useMemo(() => mergeDocumentItems(invoice.items), [invoice.items])
+  const { mergedItems } = useMemo(() => mergeDocumentItems(invoice.items), [invoice.items])
 
   useEffect(() => {
     async function loadSettings() {
@@ -59,15 +58,7 @@ export function InvoiceDetail({ invoice }: any) {
     loadSettings()
   }, [])
 
-  useEffect(() => {
-    if (conflicts.length > 0) {
-      setShowConflictDialog(true)
-    }
-  }, [conflicts])
 
-  const conflictMsg = conflicts.map((c: any) =>
-    `- ${c.productName} (${c.price1} MAD vs ${c.price2} MAD)`
-  )
 
   return (
     <>
@@ -259,24 +250,7 @@ export function InvoiceDetail({ invoice }: any) {
         company={companyInfo}
       />
 
-      <AlertDialog open={showConflictDialog} onOpenChange={setShowConflictDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Product Conflicts Detected</AlertDialogTitle>
-            <AlertDialogDescription>
-              Some duplicate products have different prices and could not be merged automatically:
-              <ul className="mt-4 space-y-2 list-disc pl-4 text-destructive font-medium">
-                {conflictMsg.map((msg, i) => (
-                  <li key={i}>{msg}</li>
-                ))}
-              </ul>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction onClick={() => setShowConflictDialog(false)}>OK</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+
     </>
   )
 }

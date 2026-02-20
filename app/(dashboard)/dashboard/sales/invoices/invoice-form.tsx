@@ -42,8 +42,6 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
   const [date, setDate] = useState<Date | undefined>(initialData?.date ? new Date(initialData.date) : new Date())
   const [mode, setMode] = useState<"manual" | "from_dn">(initialData?.sourceDeliveryNoteIds?.length ? "from_dn" : "manual")
   const [selectedDNs, setSelectedDNs] = useState<number[]>(initialData?.sourceDeliveryNoteIds || [])
-  const [fraudAlertOpen, setFraudAlertOpen] = useState(false)
-  const [fraudMessage, setFraudMessage] = useState("")
 
   // Calculate products with stock for the selected warehouse
   const productsWithStock = useMemo(() => {
@@ -107,40 +105,18 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
         return
       }
 
-      // Fraud detection: check for duplicated products with different prices
       const submitData = getSubmitData()
-      const productPrices = new Map<string, number>()
-      let fraudDetected = false
-
-      for (const line of submitData) {
-        if (productPrices.has(line.product_id)) {
-          if (productPrices.get(line.product_id) !== line.price) {
-            fraudDetected = true
-            break
-          }
-        } else {
-          productPrices.set(line.product_id, line.price)
-        }
-      }
-
-      if (fraudDetected) {
-        setFraudMessage("Détection de fraude : un produit a des prix différents dans la même facture. Veuillez les uniformiser.")
-        setFraudAlertOpen(true)
-        setLoading(false)
-        return
-      }
-
       result = await createInvoice({
         customer_id: Number(customerId),
         date: date?.toISOString(),
         warehouse_id: warehouseId ? Number(warehouseId) : undefined,
-        lines: submitData.map(line => ({
+        lines: submitData.map((line: any) => ({
           product_id: Number(line.product_id),
           qty: line.qte,
-          price: line.price,
-          total: line.total_amount,
-          order_no: line.order_no,
-          tax_rate: line.tax_rate,
+          price: Number(line.price),
+          total: Number(line.total_amount),
+          order_no: Number(line.order_no),
+          tax_rate: Number(line.tax_rate),
         })),
       })
     } else {
@@ -150,29 +126,7 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
         return
       }
 
-      // Fraud detection for multi-DN import
-      const productPrices = new Map<string, number>()
-      let fraudDetected = false
-
-      for (const prod of selectedDNsProducts) {
-        if (productPrices.has(prod.product_id)) {
-          if (productPrices.get(prod.product_id) !== prod.price) {
-            fraudDetected = true
-            break
-          }
-        } else {
-          productPrices.set(prod.product_id, prod.price)
-        }
-      }
-
-      if (fraudDetected) {
-        setFraudMessage("Détection de fraude : un produit a des prix différents dans les bons de livraison sélectionnés. Veuillez corriger les BL d'abord.")
-        setFraudAlertOpen(true)
-        setLoading(false)
-        return
-      }
-
-      result = await createInvoiceFromDeliveryNote(selectedDNs, undefined, warehouseId, date?.toISOString())
+      result = await createInvoiceFromDeliveryNote(selectedDNs, undefined, warehouseId ? Number(warehouseId) : undefined, date?.toISOString())
     }
 
     if (result.success) {
@@ -373,19 +327,6 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
         </Button>
       </div>
 
-      <AlertDialog open={fraudAlertOpen} onOpenChange={setFraudAlertOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-destructive">Alerte de Fraude Potentielle</AlertDialogTitle>
-            <AlertDialogDescription>
-              {fraudMessage}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction onClick={() => setFraudAlertOpen(false)}>Compris</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </form>
   )
 }
