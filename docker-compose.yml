@@ -5,15 +5,14 @@ services:
       - "3000:3000"
     networks:
       - commercial_network
-    volumes:
-      - .:/app
     environment:
-      - NODE_ENV=development
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://postgres:3425@base1:5432/commercial_db
     depends_on:
       - postgres
   postgres:
-    image: postgres:15-alpine
-    container_name: PostgreSQL-commerce
+    image: postgres:18-alpine
+    container_name: base1
     environment:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=3425
@@ -24,6 +23,7 @@ services:
       - commercial_network
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./scripts/schema.sql:/docker-entrypoint-initdb.d/schema.sql
 
 
 networks:

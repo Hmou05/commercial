@@ -1,5 +1,5 @@
 {
-  "name": "my-v0-project",
+  "name": "cms - Commercial Management System",
   "version": "0.1.0",
   "private": true,
   "main": "electron/main.ts",
@@ -7,8 +7,8 @@
     "build": "next build",
     "dev": "next dev",
     "lint": "eslint .",
-    "start": "next start",
-    "electron": "concurrently \"npm run dev\" \"wait-on http://localhost:3000 && electron .\""
+    "start": "next start -H 0.0.0.0 -p 3000",
+    "electron": "concurrently \"pnpm run dev\" \"wait-on http://localhost:3000 && electron .\""
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
@@ -58,7 +58,7 @@
     "jspdf": "3.0.4",
     "jspdf-autotable": "5.0.2",
     "lucide-react": "^0.454.0",
-    "next": "16.0.3",
+    "next": "16.1.6",
     "next-themes": "^0.4.6",
     "pg": "^8.16.3",
     "react": "19.2.0",
