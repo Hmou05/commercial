@@ -10,7 +10,7 @@ import type { Product, Tax } from "@/lib/types"
 import { createProduct, updateProduct } from "./actions"
 
 interface ProductFormProps {
-  product: (Product & { simple_product_name?: string, simple_product_price?: number, units_per_box?: number }) | null
+  product: Product | null
   taxes: Tax[]
   categories: Array<{ id: number; name: string }>
   onSuccess: () => void
@@ -209,14 +209,8 @@ export function ProductForm({ product, taxes, categories, onSuccess }: ProductFo
             min="0"
             value={sellPrice}
             onChange={(e) => setSellPrice(e.target.value)}
-            disabled={product?.product_type === 'box'}
             required
           />
-          {product?.product_type === 'box' && (
-            <div className="text-[10px] text-muted-foreground mt-1">
-              Price for Box (Calculated: {product.simple_product_price} x {product.units_per_box})
-            </div>
-          )}
         </div>
 
         {pricingMethod === "percentage" && (

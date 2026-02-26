@@ -20,15 +20,15 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Card, CardContent } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { MoreHorizontal, Plus, Pencil, Trash2, ArrowUpDown, Package, Wrench, Box as BoxIcon } from "lucide-react"
+import { MoreHorizontal, Plus, Pencil, Trash2, ArrowUpDown, Package, Wrench, BarChart3 } from "lucide-react"
+import { PriceHistory } from "./price-history"
+import { History } from "lucide-react"
 import { toast } from "sonner"
-import type { Product, Warehouse, Tax, ProductComponent, Category, Box } from "@/lib/types"
+import type { Product, Warehouse, Tax, ProductComponent, Category } from "@/lib/types"
 import { ProductForm } from "./product-form"
 import { ServiceForm } from "./service-form"
 import { KitForm } from "./kit-form"
-import { BoxForm } from "./boxes/box-form"
 import { deleteProduct, getKitComponents } from "./actions"
-import { deleteBox } from "./boxes/actions"
 import { undoDelete } from "@/lib/undo-actions"
 import { adjustStock } from "../inventory/actions"
 import { useHeader } from "@/app/providers/header-context"
@@ -38,18 +38,17 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useSettings, useAutoRefresh } from "@/app/providers/settings-context"
 
-type FormType = "product" | "service" | "kit" | "box" | null
+type FormType = "product" | "service" | "kit" | null
 
 interface ProductsClientProps {
   products: Product[]
-  boxes: Box[]
   inactiveProducts?: Product[]
   taxes: Tax[]
   categories: Array<{ id: number; name: string }>
   warehouses: Warehouse[]
 }
 
-export function ProductsClient({ products, boxes, taxes, categories, warehouses }: ProductsClientProps) {
+export function ProductsClient({ products, taxes, categories, warehouses }: ProductsClientProps) {
   const { setHeader } = useHeader()
   useAutoRefresh()
   const router = useRouter()
@@ -62,8 +61,8 @@ export function ProductsClient({ products, boxes, taxes, categories, warehouses 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [stockDialogOpen, setStockDialogOpen] = useState(false)
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
-  const [selectedBox, setSelectedBox] = useState<Box | null>(null)
   const [formType, setFormType] = useState<FormType>(null)
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [kitComponents, setKitComponents] = useState<ProductComponent[]>([])
 
   // Stock adjustment state
@@ -241,6 +240,18 @@ export function ProductsClient({ products, boxes, taxes, categories, warehouses 
             <Button
               variant="ghost"
               size="icon"
+              className="h-8 w-8 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
+              onClick={() => {
+                setSelectedProduct(product)
+                setHistoryOpen(true)
+              }}
+              title="Historique des prix"
+            >
+              <BarChart3 className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
               className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
               onClick={() => {
                 setSelectedProduct(product)
@@ -256,81 +267,6 @@ export function ProductsClient({ products, boxes, taxes, categories, warehouses 
     },
   ]
 
-  const boxColumns: ColumnDef<Box>[] = [
-    {
-      accessorKey: "quantity",
-      header: "Qté / Boîte",
-      cell: ({ row }) => <span className="font-mono">{row.getValue("quantity")}</span>,
-    },
-    {
-      accessorKey: "box_product_name",
-      header: "Nom de l'Article Boîte",
-      cell: ({ row }) => <span className="text-muted-foreground italic">{row.getValue("box_product_name")}</span>,
-    },
-    {
-      accessorKey: "box_price",
-      header: "Prix Boîte",
-      cell: ({ row }) => {
-        const price = Number.parseFloat(row.getValue("box_price") || "0")
-        return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "MAD" }).format(price)
-      },
-    },
-    {
-      accessorKey: "total_stock",
-      header: "Stock (Colis)",
-      cell: ({ row }) => {
-        const stock = Number(row.getValue("total_stock") || 0)
-        return (
-          <Badge variant={stock > 0 ? "outline" : "destructive"} className="font-mono">
-            {stock}
-          </Badge>
-        )
-      },
-    },
-    {
-      id: "actions",
-      header: () => <div className="text-right">Actions</div>,
-      cell: ({ row }) => {
-        const box = row.original
-        return (
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-              onClick={() => {
-                setSelectedBox(box)
-                setFormType("box")
-                setDialogOpen(true)
-              }}
-              title="Modifier"
-            >
-              <Pencil className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
-              onClick={async () => {
-                if (confirm("Voulez-vous vraiment supprimer cette boîte ?")) {
-                  const result = await deleteBox(box.id)
-                  if (result.success) {
-                    toast.success("Boîte supprimée")
-                    router.refresh()
-                  } else {
-                    toast.error(result.error)
-                  }
-                }
-              }}
-              title="Supprimer"
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </div>
-        )
-      },
-    },
-  ]
 
   async function handleDelete() {
     if (!selectedProduct) return
@@ -415,7 +351,6 @@ export function ProductsClient({ products, boxes, taxes, categories, warehouses 
           <TabsTrigger value="products">Produits</TabsTrigger>
           <TabsTrigger value="services">Services</TabsTrigger>
           <TabsTrigger value="kits">Kits</TabsTrigger>
-          <TabsTrigger value="boxes">Boîtes</TabsTrigger>
         </TabsList>
 
         <TabsContent value="products">
@@ -475,28 +410,6 @@ export function ProductsClient({ products, boxes, taxes, categories, warehouses 
           </Card>
         </TabsContent>
 
-        <TabsContent value="boxes">
-          <Card className="border-none shadow-sm bg-card/50 backdrop-blur-sm">
-            <CardContent className="pt-6">
-              <DataTable
-                columns={boxColumns}
-                data={boxes}
-                searchKey="box_product_name"
-                searchPlaceholder="Rechercher une boîte..."
-              >
-                <Button onClick={() => {
-                  setSelectedBox(null)
-                  setFormType("box")
-                  setDialogOpen(true)
-                }} className="rounded-xl shadow-sm h-9">
-                  <Plus className="mr-2 h-4 w-4" />
-                  Nouvelle Boîte
-                </Button>
-                <ExportButton data={boxes} filename="boxes" dateFields={["created_at", "updated_at"]} />
-              </DataTable>
-            </CardContent>
-          </Card>
-        </TabsContent>
       </Tabs>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -505,19 +418,11 @@ export function ProductsClient({ products, boxes, taxes, categories, warehouses 
             <DialogHeader className="mb-4">
               <DialogTitle className="text-xl font-bold">
                 {(() => {
-                  if (formType === "box") return selectedBox ? "Modifier la Boîte" : "Nouvelle Boîte"
                   return getDialogTitle()
                 })()}
               </DialogTitle>
             </DialogHeader>
 
-            {formType === "box" && (
-              <BoxForm
-                box={selectedBox}
-                products={simpleProducts}
-                onSuccess={handleFormSuccess}
-              />
-            )}
 
             {formType === "product" && (
               <ProductForm
@@ -651,6 +556,23 @@ export function ProductsClient({ products, boxes, taxes, categories, warehouses 
               </Button>
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
+        <DialogContent className="rounded-3xl border-none shadow-2xl max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold flex items-center gap-2">
+              <BarChart3 className="h-5 w-5 text-indigo-600" />
+              Supplier Price Intelligence
+            </DialogTitle>
+          </DialogHeader>
+          {selectedProduct && (
+            <PriceHistory
+              productId={selectedProduct.id}
+              productName={selectedProduct.name}
+              currentPrice={selectedProduct.buy_price_ttc}
+            />
+          )}
         </DialogContent>
       </Dialog>
     </>

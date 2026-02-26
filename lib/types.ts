@@ -10,7 +10,7 @@ export type StockMovementType = "in" | "out"
 export type StockMovementSource = "sale" | "purchase" | "manual"
 export type PaymentMethod = "cash" | "card" | "bank" | "cheque"
 export type PricingType = "fixed" | "percentage"
-export type ProductType = "simple" | "composed" | "service" | "box"
+export type ProductType = "simple" | "composed" | "service"
 
 // ===== BASE TYPES =====
 export interface BaseEntity {
@@ -106,7 +106,6 @@ export interface Product extends AuditableEntity {
   stock_alert: number
   installation_cost: number
   stock?: number
-  units_per_box?: number
   // Joins
   category_name?: string
   tax_name?: string
@@ -125,16 +124,6 @@ export interface ProductComponent {
   component_price?: number
   component_tax_rate?: number
 }
-
-export interface Box extends AuditableEntity {
-  simple_product_id: number
-  box_product_id: number
-  quantity: number
-  // Joins
-  simple_product_name?: string
-  box_product_name?: string
-}
-
 
 export interface Stock {
   warehouse_id: number

@@ -167,6 +167,29 @@ export function QuoteDetail({ quote, products }: QuoteDetailProps) {
                 </Button>
               </>
             )}
+            {quote.status === "accepted" && (
+              <Button
+                variant="default"
+                className="bg-blue-600 hover:bg-blue-700"
+                onClick={async () => {
+                  try {
+                    const { createDeliveryNoteFromQuote } = await import("../../delivery-notes/actions")
+                    const result = await createDeliveryNoteFromQuote(quote.id)
+                    if (result.success) {
+                      toast.success("Converted to Delivery Note")
+                      router.push(`/dashboard/sales/delivery-notes/${result.id}`)
+                    } else {
+                      toast.error(result.error || "Conversion failed")
+                    }
+                  } catch (err) {
+                    toast.error("Failed to convert")
+                  }
+                }}
+              >
+                <FileBox className="mr-2 h-4 w-4" />
+                Convert to Delivery Note
+              </Button>
+            )}
           </CardContent>
         </Card>
       </div>

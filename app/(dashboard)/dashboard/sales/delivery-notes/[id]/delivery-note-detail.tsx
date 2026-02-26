@@ -142,12 +142,32 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
               </SelectItem>
             </SelectContent>
           </Select>
-          {deliveryNote.status === 'validated' && (
-            <Button variant="default" size="sm" asChild>
-              <Link href={`/dashboard/sales/invoices/new?from_delivery=${deliveryNote.id}`}>
-                <Receipt className="h-4 w-4 mr-2" />
-                Create Invoice
-              </Link>
+          {deliveryNote.status === 'validated' && !deliveryNote.invoiced && (
+            <Button
+              variant="default"
+              size="sm"
+              className="bg-purple-600 hover:bg-purple-700"
+              onClick={async () => {
+                if (statusLoading) return
+                setStatusLoading(true)
+                try {
+                  const { createInvoiceFromDeliveryNote } = await import("../../invoices/actions")
+                  const result = await createInvoiceFromDeliveryNote(deliveryNote.id)
+                  if (result.success) {
+                    toast.success("Converted to Invoice")
+                    router.push(`/dashboard/sales/invoices/${result.id}`)
+                  } else {
+                    toast.error(result.error || "Conversion failed")
+                  }
+                } catch (err) {
+                  toast.error("Failed to convert")
+                } finally {
+                  setStatusLoading(false)
+                }
+              }}
+            >
+              <Receipt className="h-4 w-4 mr-2" />
+              Convert to Invoice
             </Button>
           )}
           <Button variant="outline" size="sm" asChild>

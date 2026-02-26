@@ -4,17 +4,17 @@ import React, { createContext, useContext, useState } from "react"
 
 interface HeaderContextType {
     title: string
-    description: string
-    setHeader: (title: string, description: string) => void
+    description: React.ReactNode
+    setHeader: (title: string, description: React.ReactNode) => void
 }
 
 const HeaderContext = createContext<HeaderContextType | undefined>(undefined)
 
 export function HeaderProvider({ children }: { children: React.ReactNode }) {
     const [title, setTitle] = useState("")
-    const [description, setDescription] = useState("")
+    const [description, setDescription] = useState<React.ReactNode>("")
 
-    const setHeader = (t: string, d: string) => {
+    const setHeader = (t: string, d: React.ReactNode) => {
         setTitle(t)
         setDescription(d)
     }

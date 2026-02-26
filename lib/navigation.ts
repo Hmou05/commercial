@@ -33,6 +33,7 @@ export const salesNavItems = [
     { title: "Bons de Livraison", href: "/dashboard/sales/delivery-notes", icon: Truck },
     { title: "Factures", href: "/dashboard/sales/invoices", icon: Receipt },
     { title: "Paiements", href: "/dashboard/sales/payments", icon: CreditCard },
+    { title: "Trésorerie", href: "/dashboard/finance", icon: Wallet },
     { title: "Retours", href: "/dashboard/sales/returns", icon: RotateCcw },
     { title: "Journal", href: "/dashboard/sales/journal", icon: History },
 ]
@@ -47,6 +48,7 @@ export const purchasingNavItems = [
 ]
 
 export const adminNavItems = [
+    { title: "Finance Hub", href: "/dashboard/finance", icon: Wallet },
     { title: "Rapports", href: "/dashboard/reports", icon: BarChart3 },
     { title: "Gestion Utilisateurs", href: "/dashboard/settings/users", icon: UserCog },
     { title: "Logs d'audit", href: "/dashboard/settings/audit-logs", icon: History },
