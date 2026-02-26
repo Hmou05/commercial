@@ -4,7 +4,6 @@
 -- - Base Schema (Auth, Partners, Products, Documents)
 -- - Stock Logic (Warehouses, Movements, Triggers)
 -- - Document Numbering (Sequences)
--- - Boxes Management (Dedicated 'box' type & logic)
 -- - Partner Versioning (Snapshotting partner details on documents)
 -- - Audit Logging
 -- - Cascading Deletes for cleanup
@@ -18,7 +17,7 @@ CREATE TYPE partner_type AS ENUM ('person', 'enterprise', 'association');
 CREATE TYPE pricing_method AS ENUM ('fixed', 'percentage');
 CREATE TYPE sales_quote_status AS ENUM ('draft', 'accepted', 'rejected');
 CREATE TYPE delivery_note_status AS ENUM ('draft', 'validated');
-CREATE TYPE invoice_status AS ENUM ('draft', 'paid', 'unpaid', 'partial');
+CREATE TYPE invoice_status AS ENUM ('draft', 'paid', 'unpaid', 'partial', 'overdue');
 CREATE TYPE purchase_order_status AS ENUM ('draft', 'ordered', 'received');
 CREATE TYPE purchase_delivery_status AS ENUM ('received', 'pending');
 CREATE TYPE purchase_invoice_status AS ENUM ('draft', 'unpaid', 'paid', 'partial');
@@ -26,7 +25,7 @@ CREATE TYPE stock_movement_type AS ENUM ('in', 'out');
 CREATE TYPE stock_movement_source AS ENUM ('sale', 'purchase', 'manual');
 CREATE TYPE payment_method AS ENUM ('cash', 'card', 'bank', 'cheque');
 -- Added 'box' type
-CREATE TYPE product_type AS ENUM ('simple', 'composed', 'service', 'box');
+CREATE TYPE product_type AS ENUM ('simple', 'composed', 'service');
 -- ============================================
 -- 2. EXTENSIONS
 -- ============================================
@@ -146,17 +145,6 @@ CREATE TABLE product_components (
     quantity NUMERIC(20, 3) NOT NULL DEFAULT 1,
     created_at TIMESTAMP DEFAULT NOW(),
     UNIQUE(kit_product_id, component_product_id)
-);
--- Boxes Table (Merged from delta_boxes.sql + fix_audit_boxes.sql)
-CREATE TABLE boxes (
-    id SERIAL PRIMARY KEY,
-    simple_product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    box_product_id INTEGER REFERENCES products(id) ON DELETE CASCADE,
-    quantity NUMERIC(20, 3) NOT NULL,
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
-    created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE warehouses (
     id SERIAL PRIMARY KEY,
@@ -476,7 +464,7 @@ CREATE TABLE audit_logs (
     new_values JSONB,
     changed_by INTEGER REFERENCES appuser(id),
     ip_address VARCHAR(45),
-    changed_at TIMESTAMP DEFAULT NOW()
+    created_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE document_relationships (
     id SERIAL PRIMARY KEY,
@@ -554,6 +542,15 @@ CREATE INDEX idx_budgets_period ON budgets(start_date, end_date);
 CREATE INDEX idx_expenses_category ON expenses(category_id);
 CREATE INDEX idx_expenses_budget ON expenses(budget_id);
 CREATE INDEX idx_expenses_date ON expenses(date);
+-- Audit & Relationship Performance
+CREATE INDEX idx_audit_logs_created_at ON audit_logs(created_at DESC);
+CREATE INDEX idx_audit_logs_table_record ON audit_logs(table_name, record_id);
+CREATE INDEX idx_doc_rel_parent_composite ON document_relationships(parent_document_type, parent_document_id);
+CREATE INDEX idx_doc_rel_child_composite ON document_relationships(child_document_type, child_document_id);
+-- Profitability & Pricing Optimization
+CREATE INDEX idx_sales_invoice_items_invoice ON sales_invoice_items(invoice_id);
+CREATE INDEX idx_sales_invoice_items_product ON sales_invoice_items(product_id);
+CREATE INDEX idx_purchase_delivery_note_items_product ON purchase_delivery_note_items(product_id);
 -- ============================================
 -- 6. FUNCTIONS & TRIGGERS (Core)
 -- ============================================
@@ -615,8 +612,6 @@ CREATE TRIGGER trg_products_updated BEFORE
 UPDATE ON products FOR EACH ROW EXECUTE FUNCTION update_timestamp();
 CREATE TRIGGER trg_warehouses_updated BEFORE
 UPDATE ON warehouses FOR EACH ROW EXECUTE FUNCTION update_timestamp();
-CREATE TRIGGER trg_boxes_updated BEFORE
-UPDATE ON boxes FOR EACH ROW EXECUTE FUNCTION update_timestamp();
 CREATE TRIGGER trg_quotes_updated BEFORE
 UPDATE ON quotes FOR EACH ROW EXECUTE FUNCTION update_timestamp();
 CREATE TRIGGER trg_sales_dn_updated BEFORE
@@ -714,12 +709,6 @@ INSERT
     OR
 UPDATE
     OR DELETE ON purchase_invoices FOR EACH ROW EXECUTE FUNCTION audit_changes();
-CREATE TRIGGER trg_boxes_audit
-AFTER
-INSERT
-    OR
-UPDATE
-    OR DELETE ON boxes FOR EACH ROW EXECUTE FUNCTION audit_changes();
 CREATE TRIGGER trg_tax_audit
 AFTER
 INSERT
@@ -843,85 +832,6 @@ CREATE TRIGGER trg_snapshot_purchase_inv BEFORE
 INSERT ON purchase_invoices FOR EACH ROW EXECUTE FUNCTION fn_snapshot_partner_details();
 CREATE TRIGGER trg_snapshot_purchase_ret BEFORE
 INSERT ON purchase_returns FOR EACH ROW EXECUTE FUNCTION fn_snapshot_partner_details();
--- C. BOX SYNC LOGIC
-CREATE OR REPLACE FUNCTION fn_sync_box_product() RETURNS TRIGGER AS $$
-DECLARE v_simple_name TEXT;
-v_box_product_id INTEGER;
-v_qty_int INTEGER;
-BEGIN v_qty_int := NEW.quantity::INTEGER;
-IF (TG_OP = 'INSERT') THEN
-SELECT name INTO v_simple_name
-FROM products
-WHERE id = NEW.simple_product_id;
-INSERT INTO products (
-        name,
-        product_type,
-        category_id,
-        tax_id,
-        buy_price_ht,
-        buy_price_ttc,
-        pricing,
-        sell_price,
-        stock_alert,
-        created_by
-    )
-SELECT v_simple_name || ' | ' || v_qty_int || ' unities',
-    'box',
-    -- Is a box
-    category_id,
-    tax_id,
-    0,
-    0,
-    'fixed',
-    sell_price * NEW.quantity,
-    0,
-    NEW.created_by
-FROM products
-WHERE id = NEW.simple_product_id
-RETURNING id INTO v_box_product_id;
--- Note: We do NOT insert into product_components because it is type 'box', not 'composed' (logic shift)
-UPDATE boxes
-SET box_product_id = v_box_product_id
-WHERE id = NEW.id;
-ELSIF (TG_OP = 'UPDATE') THEN IF OLD.quantity != NEW.quantity THEN
-SELECT name INTO v_simple_name
-FROM products
-WHERE id = NEW.simple_product_id;
-UPDATE products
-SET name = v_simple_name || ' | ' || v_qty_int || ' unities',
-    sell_price = (
-        SELECT sell_price
-        FROM products
-        WHERE id = NEW.simple_product_id
-    ) * NEW.quantity
-WHERE id = NEW.box_product_id;
-END IF;
-ELSIF (TG_OP = 'DELETE') THEN
-DELETE FROM products
-WHERE id = OLD.box_product_id;
-END IF;
-RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-CREATE TRIGGER trg_sync_box_product
-AFTER
-INSERT
-    OR
-UPDATE
-    OR DELETE ON boxes FOR EACH ROW EXECUTE FUNCTION fn_sync_box_product();
-CREATE OR REPLACE FUNCTION fn_sync_boxes_on_product_name_change() RETURNS TRIGGER AS $$ BEGIN IF OLD.name != NEW.name THEN
-UPDATE products
-SET name = NEW.name || ' | ' || b.quantity::INTEGER || ' unities'
-FROM boxes b
-WHERE products.id = b.box_product_id
-    AND b.simple_product_id = NEW.id;
-END IF;
-RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-CREATE TRIGGER trg_sync_boxes_on_product_name_change
-AFTER
-UPDATE ON products FOR EACH ROW EXECUTE FUNCTION fn_sync_boxes_on_product_name_change();
 -- D. STOCK LOGIC
 -- Init Stock
 CREATE OR REPLACE FUNCTION manage_product_stock_lifecycle() RETURNS TRIGGER AS $$ BEGIN IF (TG_OP = 'INSERT') THEN IF NEW.product_type = 'service' THEN RETURN NEW;
@@ -1061,7 +971,7 @@ END LOOP;
 RETURN v_item;
 ELSIF v_product_type = 'service' THEN RETURN v_item;
 END IF;
--- Handle Simple & Box Products
+-- Handle Simple Products
 IF (TG_OP = 'INSERT') THEN IF v_factor = 1 THEN PERFORM fn_calculate_wac(NEW.product_id, NEW.qty, NEW.price);
 END IF;
 INSERT INTO stock (product_id, warehouse_id, qty)
@@ -1158,27 +1068,11 @@ CREATE OR REPLACE VIEW v_products AS
 SELECT p.*,
     c.name as category_name,
     t.rate as tax_rate,
-    CASE
-        -- If it is a box, virtual stock is (Simple Stock / Box Qty)
-        WHEN p.product_type = 'box' THEN (
-            SELECT FLOOR(COALESCE(SUM(s.qty), 0) / NULLIF(b.quantity, 0))
-            FROM boxes b
-                JOIN stock s ON s.product_id = b.simple_product_id
-            WHERE b.box_product_id = p.id
-            GROUP BY b.quantity
-        ) -- If it is composed (Kit), virtual stock is min(Component Stock / Qty)
-        WHEN p.product_type = 'composed' THEN (
-            -- Simplified kit calculation (just sum for now or 0 if no components)
-            SELECT COALESCE(SUM(qty), 0)
-            FROM stock
-            WHERE product_id = p.id
-        )
-        ELSE (
-            SELECT COALESCE(SUM(qty), 0)
-            FROM stock
-            WHERE product_id = p.id
-        )
-    END as total_stock
+    (
+        SELECT COALESCE(SUM(qty), 0)
+        FROM stock
+        WHERE product_id = p.id
+    ) as total_stock
 FROM products p
     LEFT JOIN categories c ON p.category_id = c.id
     LEFT JOIN tax t ON p.tax_id = t.id;
