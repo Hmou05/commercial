@@ -126,16 +126,6 @@ export async function deleteProduct(id: number) {
   }
 
   try {
-    // 1. Find linked products (if this is a simple product, it might be part of a Box)
-    // The trigger fn_sync_box_product deletes OLD.box_product_id when a box is deleted.
-    // So we must check if those box products are used elsewhere first.
-    const linkedBoxProducts = await query<{ box_product_id: number; name: string }>(
-      `SELECT b.box_product_id, p.name 
-       FROM boxes b 
-       JOIN products p ON b.box_product_id = p.id 
-       WHERE b.simple_product_id = $1`,
-      [id]
-    )
 
     // Check all item tables for the product itself and its linked box products
     const tableChecks = [
@@ -162,19 +152,6 @@ export async function deleteProduct(id: number) {
         }
       }
 
-      // Check linked box products
-      for (const box of linkedBoxProducts) {
-        const boxResult = await query(
-          `SELECT id FROM ${check.table} WHERE product_id = $1 LIMIT 1`,
-          [box.box_product_id]
-        )
-        if (boxResult.length > 0) {
-          return {
-            success: false,
-            error: `Cet article ne peut pas être supprimé car l'article boîte associé "${box.name}" est utilisé dans ${check.name}.`
-          }
-        }
-      }
     }
 
     // Also check if it's a component of a Kit (composed product) - this is different from Boxes

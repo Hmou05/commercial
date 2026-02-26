@@ -3,7 +3,7 @@
 import { useEffect } from "react"
 import { useHeader } from "@/app/providers/header-context"
 
-export default function PageHeader({ title, description }: { title: string, description: string }) {
+export default function PageHeader({ title, description }: { title: string, description: React.ReactNode }) {
     const { setHeader } = useHeader()
 
     useEffect(() => {

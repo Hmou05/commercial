@@ -5,7 +5,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "@/components/ui/data-table"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Eye, Pencil, Trash2 } from "lucide-react"
+import { Plus, Eye, Pencil, Trash2, Receipt } from "lucide-react"
 import { deleteDeliveryNote } from "./actions"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
@@ -143,6 +143,32 @@ export function DeliveryNotesClient({ deliveryNotes }: DeliveryNotesClientProps)
             >
               <Trash2 className={`h-4 w-4 ${isDeleteDisabled ? "opacity-50" : ""}`} />
             </Button>
+            {dn.status === 'validated' && !dn.invoiced && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-purple-600 hover:text-purple-700 hover:bg-purple-50"
+                title="Convert to Invoice"
+                onClick={async () => {
+                  if (confirm("Convert this delivery note to an invoice?")) {
+                    try {
+                      const { createInvoiceFromDeliveryNote } = await import("../invoices/actions")
+                      const result = await createInvoiceFromDeliveryNote(dn.id)
+                      if (result.success) {
+                        toast.success("Converted to Invoice")
+                        router.push(`/dashboard/sales/invoices/${result.id}`)
+                      } else {
+                        toast.error(result.error || "Conversion failed")
+                      }
+                    } catch (err) {
+                      toast.error("Error converting")
+                    }
+                  }
+                }}
+              >
+                < Receipt className="h-4 w-4" />
+              </Button>
+            )}
           </div>
         )
       },

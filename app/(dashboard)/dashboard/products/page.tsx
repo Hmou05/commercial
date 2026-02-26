@@ -1,20 +1,11 @@
 import { query } from "@/lib/db"
 import type { Product, Category, Tax, Warehouse } from "@/lib/types"
 import { ProductsClient } from "./products-client"
-import { getBoxes } from "./boxes/actions"
-import type { Box as BoxType } from "@/lib/types"
 
 async function getProducts() {
   const products = await query<Product>(`
-    SELECT p.*, 
-           b.quantity as units_per_box,
-           b.simple_product_id,
-           sp.sell_price as simple_product_price,
-           sp.name as simple_product_name
-    FROM v_products p
-    LEFT JOIN boxes b ON (p.id = b.box_product_id OR p.id = b.simple_product_id)
-    LEFT JOIN products sp ON b.simple_product_id = sp.id
-    ORDER BY p.product_type, p.name ASC
+    SELECT * FROM v_products
+    ORDER BY product_type, name ASC
   `)
 
   // Convert image_data Buffer to base64 string for client serialization
@@ -43,12 +34,11 @@ async function getWarehouses() {
 }
 
 export default async function ProductsPage() {
-  const [products, taxes, categories, warehouses, boxes] = await Promise.all([
+  const [products, taxes, categories, warehouses] = await Promise.all([
     getProducts(),
     getTaxes(),
     getCategories(),
     getWarehouses(),
-    getBoxes(),
   ])
 
   return (
@@ -58,7 +48,6 @@ export default async function ProductsPage() {
         taxes={taxes}
         categories={categories}
         warehouses={warehouses}
-        boxes={boxes}
       />
     </div>
   )

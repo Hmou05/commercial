@@ -9,8 +9,20 @@ import {
     ArrowUpRight,
     ArrowDownRight,
     DollarSign,
-    Briefcase
+    Briefcase,
+    Receipt,
+    Wallet
 } from "lucide-react"
+
+interface DashboardMetricsProps {
+    metrics: {
+        totalRevenue: number
+        pendingInvoices: number
+        totalCustomers: number
+        totalProducts: number
+        outstandingBalance: number
+    }
+}
 
 interface MetricCardProps {
     title: string
@@ -55,48 +67,48 @@ function MetricCard({ title, value, description, icon: Icon, trend, index }: Met
     )
 }
 
-export function DashboardMetrics() {
-    const metrics = [
+export function DashboardMetrics({ metrics }: DashboardMetricsProps) {
+    const data = [
         {
-            title: "Total Revenue",
-            value: "$4.2M",
-            description: "Target: 5M",
+            title: "Revenue (TTC)",
+            value: metrics.totalRevenue.toLocaleString() + " MAD",
+            description: "Total sales volume",
             icon: DollarSign,
-            trend: { value: "+12.5%", positive: true },
+            trend: { value: "+100%", positive: true },
         },
         {
-            title: "New Leads",
-            value: "24",
-            description: "Vs Prev. Month",
+            title: "Outstanding",
+            value: metrics.outstandingBalance.toLocaleString() + " MAD",
+            description: "Unpaid balance",
+            icon: Wallet,
+            trend: { value: "Action req.", positive: false },
+        },
+        {
+            title: "Pending Invoices",
+            value: String(metrics.pendingInvoices),
+            description: "Awaiting payment",
+            icon: Receipt,
+            trend: { value: "Follow up", positive: false },
+        },
+        {
+            title: "Total Clients",
+            value: String(metrics.totalCustomers),
+            description: "Partner ecosystem",
             icon: Users,
-            trend: { value: "+12%", positive: true },
+            trend: { value: "Growing", positive: true },
         },
         {
-            title: "Contacted",
-            value: "18",
-            description: "High priority",
-            icon: ShoppingCart,
-            trend: { value: "+12%", positive: true },
-        },
-        {
-            title: "Negotiation",
-            value: "7",
-            description: "Closing soon",
-            icon: Briefcase,
-            trend: { value: "+09%", positive: true },
-        },
-        {
-            title: "Closed Deals",
-            value: "12",
-            description: "Success rate 85%",
-            icon: TrendingUp,
-            trend: { value: "+12%", positive: true },
+            title: "Products",
+            value: String(metrics.totalProducts),
+            description: "Catalog size",
+            icon: Package,
+            trend: { value: "Active", positive: true },
         },
     ]
 
     return (
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-            {metrics.map((metric, i) => (
+            {data.map((metric, i) => (
                 <MetricCard key={metric.title} {...metric} index={i} />
             ))}
         </div>
