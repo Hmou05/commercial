@@ -1,7 +1,7 @@
 services:
   app:
     build: .
-    image: hmou05/commercial-app:latest
+    # image: hmou05/commercial-app:latest
     ports:
       - "3000:3000"
     networks:
