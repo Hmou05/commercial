@@ -24,7 +24,7 @@ export async function undoDelete(tableName: string, recordId: number) {
             `
       SELECT * FROM audit_logs 
       WHERE table_name = $1 AND record_id = $2 AND operation = 'DELETE'
-      ORDER BY changed_at DESC 
+      ORDER BY created_at DESC 
       LIMIT 1
     `,
             [tableName, recordId]
