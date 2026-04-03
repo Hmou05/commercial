@@ -27,9 +27,9 @@ export async function logAuditEntry(
       `
       INSERT INTO audit_logs (
         table_name, record_id, operation, old_values, new_values,
-        changed_by, ip_address, changed_at
+        changed_by, ip_address
       ) VALUES (
-        $1, $2, $3, $4, $5, $6, $7, NOW()
+        $1, $2, $3, $4, $5, $6, $7
       )
     `,
       [
@@ -59,7 +59,7 @@ export async function getAuditHistory(tableName?: string, recordId?: string): Pr
         al.new_values,
         al.changed_by,
         u.username as changed_by_name,
-        al.changed_at,
+        al.created_at as changed_at,
         al.ip_address
       FROM audit_logs al
       LEFT JOIN appuser u ON al.changed_by = u.id
@@ -78,7 +78,7 @@ export async function getAuditHistory(tableName?: string, recordId?: string): Pr
       sql += ` AND al.record_id = $${params.length}`
     }
 
-    sql += ` ORDER BY al.changed_at DESC LIMIT 100`
+    sql += ` ORDER BY al.created_at DESC LIMIT 100`
 
     const results = await query<AuditEntry>(sql, params)
     return results || []
