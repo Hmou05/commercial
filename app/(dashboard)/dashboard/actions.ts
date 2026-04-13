@@ -38,7 +38,7 @@ export async function getDashboardData() {
         u.first_name,
         u.last_name
       FROM audit_logs al
-      JOIN appuser u ON al.user_id = u.id
+      JOIN appuser u ON al.changed_by = u.id
       ORDER BY al.created_at DESC
       LIMIT 10
     `)
