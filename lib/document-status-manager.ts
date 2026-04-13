@@ -157,7 +157,7 @@ export async function getDocumentStatusHistory(
       `
       SELECT 
         (new_values->>'status') as status,
-        al.changed_at,
+        al.created_at as changed_at,
         u.username as changed_by_name
       FROM audit_logs al
       JOIN appuser u ON al.changed_by = u.id
@@ -165,7 +165,7 @@ export async function getDocumentStatusHistory(
         AND al.record_id = $2
         AND al.operation = 'UPDATE'
         AND al.new_values ? 'status'
-      ORDER BY al.changed_at DESC
+      ORDER BY al.created_at DESC
       `,
       [documentType, documentId],
     )

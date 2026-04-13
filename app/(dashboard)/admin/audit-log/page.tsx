@@ -16,12 +16,12 @@ async function getAuditLogs() {
         al.new_values,
         al.changed_by,
         u.username as changed_by_name,
-        al.changed_at,
+        al.created_at as changed_at,
         al.ip_address,
         al.user_agent
-      FROM AuditLog al
+      FROM audit_logs al
       LEFT JOIN appuser u ON al.changed_by = u.id
-      ORDER BY al.changed_at DESC
+      ORDER BY al.created_at DESC
       LIMIT 500
     `)
     return logs || []
