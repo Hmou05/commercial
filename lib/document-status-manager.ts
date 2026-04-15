@@ -1,5 +1,6 @@
 import { query } from "./db"
 import { logAuditEntry } from "./audit-service"
+import { triggerNotificationEvent, processNotification } from "./notification-service-server"
 
 export type DocumentType =
   | "quotes"
@@ -132,8 +133,31 @@ async function handleStatusChange(
   userId: number,
 ): Promise<void> {
   try {
-    // Basic side effects
-    // Note: Stock updates are handled by database triggers in schema.sql
+    // Notify on quote acceptance
+    if (documentType === "quotes" && newStatus === "accepted") {
+      const q = await query<{ quote_number: number }>(`SELECT quote_number FROM quotes WHERE id = $1`, [documentId])
+      if (q.length > 0) {
+        await processNotification({
+           userId,
+           title: "Quote Accepted",
+           message: `Quote ${q[0].quote_number} has been accepted`,
+           notificationType: "QUOTE",
+           relatedEntityType: "quotes",
+           relatedEntityId: documentId,
+           priority: "MEDIUM"
+        })
+      }
+    } 
+    // Notify on order conformation
+    else if (documentType === "purchase_orders" && newStatus === "ordered") {
+      const q = await query<{ order_number: string | number }>(`SELECT order_number FROM purchase_orders WHERE id = $1`, [documentId])
+      if (q.length > 0) {
+        await triggerNotificationEvent(userId, "ORDER_CONFIRMED", [q[0].order_number.toString()], {
+          relatedEntityType: "purchase_orders",
+          relatedEntityId: documentId,
+        })
+      }
+    }
   } catch (error) {
     console.error("Error handling status change:", error)
   }
@@ -205,7 +229,9 @@ export async function checkAndUpdatePaidStatus(invoiceId: number, invoiceType: "
       `
       SELECT 
         total_ttc,
-        amount_paid
+        amount_paid,
+        created_by,
+        partner_name
       FROM ${tableName}
       WHERE id = $1
       `,
@@ -213,7 +239,7 @@ export async function checkAndUpdatePaidStatus(invoiceId: number, invoiceType: "
     )
 
     if (result.length > 0) {
-      const { total_ttc, amount_paid } = result[0] as any
+      const { total_ttc, amount_paid, created_by, partner_name } = result[0] as any
 
       if (amount_paid >= total_ttc) {
         // Mark as paid
@@ -227,6 +253,18 @@ export async function checkAndUpdatePaidStatus(invoiceId: number, invoiceType: "
         )
 
         console.log(`Invoice ${invoiceId} marked as paid`)
+        
+        if (created_by && invoiceType === "sales") {
+           await triggerNotificationEvent(
+             created_by,
+             "PAYMENT_RECEIVED", 
+             [amount_paid, partner_name],
+             {
+               relatedEntityType: tableName,
+               relatedEntityId: invoiceId,
+             }
+           )
+        }
       } else if (amount_paid > 0) {
         await query(
           `

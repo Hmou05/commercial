@@ -17,7 +17,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { ChevronLeft, ChevronRight, Search } from "lucide-react"
+import { ChevronLeft, ChevronRight, Search, X } from "lucide-react"
 import { DataTableFacetedFilter } from "./data-table-faceted-filter"
 import { useSettings } from "@/app/providers/settings-context"
 
@@ -32,6 +32,9 @@ interface DataTableProps<TData, TValue> {
     title: string
     options: { label: string; value: string }[]
   }[]
+  customFilters?: React.ReactNode
+  onResetFilters?: () => void
+  hasActiveFilters?: boolean
   children?: React.ReactNode
 }
 
@@ -42,6 +45,9 @@ export function DataTable<TData, TValue>({
   searchPlaceholder = "Search...",
   pageSize,
   filters = [],
+  customFilters,
+  onResetFilters,
+  hasActiveFilters,
   children,
 }: DataTableProps<TData, TValue>) {
   const { settings } = useSettings()
@@ -97,6 +103,20 @@ export function DataTable<TData, TValue>({
               />
             )
           ))}
+          {customFilters}
+          {(table.getState().columnFilters.length > 0 || hasActiveFilters) && (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                table.resetColumnFilters()
+                if (onResetFilters) onResetFilters()
+              }}
+              className="h-9 px-3 text-xs font-semibold"
+            >
+              Effacer
+              <X className="ml-2 h-4 w-4" />
+            </Button>
+          )}
         </div>
         <div className="flex items-center gap-2">
           {children}

@@ -24,17 +24,12 @@ import { createExpense } from "./actions"
 import { toast } from "sonner"
 
 interface ExpenseFormProps {
-    categories: any[]
     budgets: any[]
 }
 
-export function ExpenseForm({ categories, budgets }: ExpenseFormProps) {
+export function ExpenseForm({ budgets }: ExpenseFormProps) {
     const [open, setOpen] = useState(false)
     const [loading, setLoading] = useState(false)
-    const [selectedCategory, setSelectedCategory] = useState<string>("")
-
-    // Filter budgets based on selected category
-    const filteredBudgets = budgets.filter(b => b.category_id === selectedCategory)
 
     async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault()
@@ -45,18 +40,17 @@ export function ExpenseForm({ categories, budgets }: ExpenseFormProps) {
         setLoading(false)
 
         if (result.success) {
-            toast.success("Expense recorded successfully")
+            toast.success("Dépense enregistrée avec succès")
             setOpen(false)
-            setSelectedCategory("")
         } else {
-            toast.error(result.error || "Failed to record expense")
+            toast.error(result.error || "Erreur lors de l'enregistrement")
         }
     }
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button className="gap-2 bg-primary hover:bg-primary/90">
+                <Button className="gap-2 bg-indigo-600 hover:bg-indigo-700">
                     <Receipt className="h-4 w-4" />
                     Enregistrer une Dépense
                 </Button>
@@ -66,37 +60,20 @@ export function ExpenseForm({ categories, budgets }: ExpenseFormProps) {
                     <DialogTitle>Nouvelle Dépense</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={onSubmit} className="space-y-4 pt-4">
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="category_id">Catégorie</Label>
-                            <Select name="category_id" onValueChange={setSelectedCategory} required>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Choisir..." />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {categories.map((cat) => (
-                                        <SelectItem key={cat.id} value={cat.id}>
-                                            {cat.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="budget_id">Associer à un Budget</Label>
-                            <Select name="budget_id" disabled={!selectedCategory || filteredBudgets.length === 0}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder={filteredBudgets.length === 0 ? "Aucun budget" : "Facultatif"} />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {filteredBudgets.map((b) => (
-                                        <SelectItem key={b.id} value={b.id}>
-                                            {new Date(b.start_date).toLocaleDateString()} - {new Date(b.end_date).toLocaleDateString()}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="budget_id">Associer à un Budget</Label>
+                        <Select name="budget_id">
+                            <SelectTrigger>
+                                <SelectValue placeholder="Choisir un budget (Facultatif)" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {budgets.map((b) => (
+                                    <SelectItem key={b.id} value={b.id.toString()}>
+                                        {b.name} ({b.year})
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
@@ -149,7 +126,7 @@ export function ExpenseForm({ categories, budgets }: ExpenseFormProps) {
                         <Textarea id="description" name="description" placeholder="A quoi sert cette dépense ?" required />
                     </div>
 
-                    <Button type="submit" className="w-full" disabled={loading}>
+                    <Button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700" disabled={loading}>
                         {loading ? "Enregistrement..." : "Confirmer la dépense"}
                     </Button>
                 </form>

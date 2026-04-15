@@ -31,6 +31,11 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
+import { MonthYearPicker } from "@/components/ui/month-year-picker"
+import { DatePickerWithRange } from "@/components/ui/date-range-picker"
+import { DateRange } from "react-day-picker"
+import { isWithinInterval, startOfDay, endOfDay } from "date-fns"
+
 interface PaymentWithDetails extends SupplierPayment {
   invoice_number: number
   supplier_name: string
@@ -48,6 +53,25 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [editingPayment, setEditingPayment] = useState<PaymentWithDetails | null>(null)
   const [loading, setLoading] = useState(false)
+
+  // Filter State
+  const [dateRange, setDateRange] = useState<DateRange | undefined>()
+  const [monthFilter, setMonthFilter] = useState<string | undefined>()
+
+  const filteredPayments = payments.filter((payment) => {
+    const pDate = payment.created_at ? new Date(payment.created_at) : new Date()
+    if (monthFilter) {
+      if (format(pDate, "yyyy-MM") !== monthFilter) return false
+    }
+    if (dateRange?.from) {
+      if (dateRange.to) {
+        if (!isWithinInterval(pDate, { start: startOfDay(dateRange.from), end: endOfDay(dateRange.to) })) return false
+      } else {
+        if (pDate < startOfDay(dateRange.from)) return false
+      }
+    }
+    return true
+  })
 
   // Edit Form State
   const [editAmount, setEditAmount] = useState("")
@@ -190,9 +214,38 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
     <>
       <DataTable
         columns={columns}
-        data={payments}
+        data={filteredPayments}
         searchKey="supplier_name"
         searchPlaceholder="Rechercher par fournisseur..."
+        filters={[
+          {
+            columnId: "supplier_name",
+            title: "Fournisseur",
+            options: Array.from(new Set(filteredPayments.map((p) => p.supplier_name))).map((name) => ({
+              label: name,
+              value: name,
+            })),
+          },
+          {
+            columnId: "payment_method_name",
+            title: "Méthode",
+            options: Array.from(new Set(filteredPayments.map((p) => p.payment_method_name))).map((method) => ({
+              label: method.charAt(0).toUpperCase() + method.slice(1),
+              value: method,
+            })),
+          }
+        ]}
+        customFilters={
+          <div className="flex items-center gap-2">
+            <MonthYearPicker value={monthFilter} onChange={setMonthFilter} />
+            <DatePickerWithRange date={dateRange} setDate={setDateRange} />
+          </div>
+        }
+        onResetFilters={() => {
+          setDateRange(undefined)
+          setMonthFilter(undefined)
+        }}
+        hasActiveFilters={!!monthFilter || !!dateRange}
       >
         <Button asChild>
           <Link href="/dashboard/purchase/payments/new">

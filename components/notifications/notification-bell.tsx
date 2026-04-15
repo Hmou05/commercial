@@ -66,7 +66,7 @@ export function NotificationBell() {
     }
   }
 
-  const handleMarkAsRead = async (notificationid: number) => {
+  const handleMarkAsRead = async (notificationId: number) => {
     try {
       await fetch(`/api/notifications/${notificationId}`, {
         method: "PATCH",
@@ -95,7 +95,7 @@ export function NotificationBell() {
     }
   }
 
-  const handleClear = async (notificationid: number) => {
+  const handleClear = async (notificationId: number) => {
     try {
       await fetch(`/api/notifications/${notificationId}`, {
         method: "DELETE",

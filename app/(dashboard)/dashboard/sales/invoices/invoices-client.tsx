@@ -16,6 +16,11 @@ import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog"
 import { useState } from "react"
 import type { SalesInvoice } from "@/lib/types"
 
+import { DatePickerWithRange } from "@/components/ui/date-range-picker"
+import { MonthYearPicker } from "@/components/ui/month-year-picker"
+import { DateRange } from "react-day-picker"
+import { isWithinInterval, startOfDay, endOfDay } from "date-fns"
+
 interface InvoicesClientProps {
   invoices: SalesInvoice[]
 }
@@ -25,6 +30,35 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
   useAutoRefresh()
   const [deleteId, setDeleteId] = useState<number | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [dateRange, setDateRange] = useState<DateRange | undefined>()
+  const [monthFilter, setMonthFilter] = useState<string | undefined>()
+
+  const filteredInvoices = invoices.filter(inv => {
+    const invDate = new Date(inv.created_at)
+    if (monthFilter) {
+        if (format(invDate, "yyyy-MM") !== monthFilter) return false
+    }
+    if (dateRange?.from) {
+      if (dateRange.to) {
+        if (!isWithinInterval(invDate, { start: startOfDay(dateRange.from), end: endOfDay(dateRange.to) })) return false
+      } else {
+        if (invDate < startOfDay(dateRange.from)) return false
+      }
+    }
+    return true
+  })
+
+  const resetFilters = () => {
+    setDateRange(undefined)
+    setMonthFilter(undefined)
+  }
+
+  const customFiltersNode = (
+    <div className="flex items-center gap-2">
+      <MonthYearPicker value={monthFilter} onChange={setMonthFilter} />
+      <DatePickerWithRange date={dateRange} setDate={setDateRange} />
+    </div>
+  )
 
   const handleDelete = async () => {
     if (!deleteId) return
@@ -173,19 +207,32 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
         <TabsContent value="all" className="space-y-4">
           <DataTable
             columns={columns}
-            data={invoices}
+            data={filteredInvoices}
             searchKey="customer_name"
             searchPlaceholder="Rechercher par client..."
             filters={[
               {
                 columnId: "customer_name",
                 title: "Client",
-                options: Array.from(new Set(invoices.map((i) => i.customer_name))).map((name) => ({
+                options: Array.from(new Set(filteredInvoices.map((i) => i.customer_name))).map((name) => ({
                   label: name,
                   value: name,
                 })),
               },
+              {
+                columnId: "status",
+                title: "Status",
+                options: [
+                  { label: "Payés", value: "paid" },
+                  { label: "Non payés", value: "unpaid" },
+                  { label: "Partiels", value: "partial" },
+                  { label: "Brouillons", value: "draft" },
+                ],
+              }
             ]}
+            customFilters={customFiltersNode}
+            onResetFilters={resetFilters}
+            hasActiveFilters={!!monthFilter || !!dateRange}
           >
             <Button asChild size="sm">
               <Link href="/dashboard/sales/invoices/new">
@@ -198,9 +245,12 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
         <TabsContent value="unpaid" className="space-y-4">
           <DataTable
             columns={columns}
-            data={invoices.filter((i) => i.status === "unpaid")}
+            data={filteredInvoices.filter((i) => i.status === "unpaid")}
             searchKey="customer_name"
             searchPlaceholder="Rechercher par client..."
+            customFilters={customFiltersNode}
+            onResetFilters={resetFilters}
+            hasActiveFilters={!!monthFilter || !!dateRange}
           >
             <Button asChild size="sm">
               <Link href="/dashboard/sales/invoices/new">
@@ -213,9 +263,12 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
         <TabsContent value="partial" className="space-y-4">
           <DataTable
             columns={columns}
-            data={invoices.filter((i) => i.status === "partial")}
+            data={filteredInvoices.filter((i) => i.status === "partial")}
             searchKey="customer_name"
             searchPlaceholder="Rechercher par client..."
+            customFilters={customFiltersNode}
+            onResetFilters={resetFilters}
+            hasActiveFilters={!!monthFilter || !!dateRange}
           >
             <Button asChild size="sm">
               <Link href="/dashboard/sales/invoices/new">
@@ -228,9 +281,12 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
         <TabsContent value="paid" className="space-y-4">
           <DataTable
             columns={columns}
-            data={invoices.filter((i) => i.status === "paid")}
+            data={filteredInvoices.filter((i) => i.status === "paid")}
             searchKey="customer_name"
             searchPlaceholder="Rechercher par client..."
+            customFilters={customFiltersNode}
+            onResetFilters={resetFilters}
+            hasActiveFilters={!!monthFilter || !!dateRange}
           >
             <Button asChild size="sm">
               <Link href="/dashboard/sales/invoices/new">
@@ -243,9 +299,12 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
         <TabsContent value="draft" className="space-y-4">
           <DataTable
             columns={columns}
-            data={invoices.filter((i) => i.status === "draft")}
+            data={filteredInvoices.filter((i) => i.status === "draft")}
             searchKey="customer_name"
             searchPlaceholder="Rechercher par client..."
+            customFilters={customFiltersNode}
+            onResetFilters={resetFilters}
+            hasActiveFilters={!!monthFilter || !!dateRange}
           >
             <Button asChild size="sm">
               <Link href="/dashboard/sales/invoices/new">

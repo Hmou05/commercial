@@ -14,6 +14,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog"
 import { useState } from "react"
 
+import { DatePickerWithRange } from "@/components/ui/date-range-picker"
+import { DateRange } from "react-day-picker"
+import { isWithinInterval, startOfDay, endOfDay } from "date-fns"
+
 interface DeliveryNoteWithDetails {
   id: number
   delivery_note_number: string
@@ -36,6 +40,18 @@ export function DeliveryNotesClient({ deliveryNotes }: DeliveryNotesClientProps)
 
   const [deleteId, setDeleteId] = useState<number | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [dateRange, setDateRange] = useState<DateRange | undefined>()
+
+  const filteredNotes = deliveryNotes.filter(dn => {
+    if (dateRange?.from) {
+      const dnDate = new Date(dn.created_at)
+      if (dateRange.to) {
+        return isWithinInterval(dnDate, { start: startOfDay(dateRange.from), end: endOfDay(dateRange.to) })
+      }
+      return dnDate >= startOfDay(dateRange.from)
+    }
+    return true
+  })
 
   const handleDelete = async () => {
     if (!deleteId) return
@@ -189,19 +205,22 @@ export function DeliveryNotesClient({ deliveryNotes }: DeliveryNotesClientProps)
         <TabsContent value="all" className="space-y-4">
           <DataTable
             columns={columns}
-            data={deliveryNotes}
+            data={filteredNotes}
             searchKey="customer_name"
             searchPlaceholder="Search by customer..."
             filters={[
               {
                 columnId: "customer_name",
                 title: "Customer",
-                options: Array.from(new Set(deliveryNotes.map((d) => d.customer_name))).map((name) => ({
+                options: Array.from(new Set(filteredNotes.map((d) => d.customer_name))).map((name) => ({
                   label: name,
                   value: name,
                 })),
               },
             ]}
+            customFilters={<DatePickerWithRange date={dateRange} setDate={setDateRange} />}
+            onResetFilters={() => setDateRange(undefined)}
+            hasActiveFilters={!!dateRange}
           >
             <Button asChild size="sm">
               <Link href="/dashboard/sales/delivery-notes/new">
@@ -214,9 +233,12 @@ export function DeliveryNotesClient({ deliveryNotes }: DeliveryNotesClientProps)
         <TabsContent value="pending" className="space-y-4">
           <DataTable
             columns={columns}
-            data={deliveryNotes.filter((d) => !d.invoiced)}
+            data={filteredNotes.filter((d) => !d.invoiced)}
             searchKey="customer_name"
             searchPlaceholder="Search by customer..."
+            customFilters={<DatePickerWithRange date={dateRange} setDate={setDateRange} />}
+            onResetFilters={() => setDateRange(undefined)}
+            hasActiveFilters={!!dateRange}
           >
             <Button asChild size="sm">
               <Link href="/dashboard/sales/delivery-notes/new">
@@ -229,9 +251,12 @@ export function DeliveryNotesClient({ deliveryNotes }: DeliveryNotesClientProps)
         <TabsContent value="invoiced" className="space-y-4">
           <DataTable
             columns={columns}
-            data={deliveryNotes.filter((d) => d.invoiced)}
+            data={filteredNotes.filter((d) => d.invoiced)}
             searchKey="customer_name"
             searchPlaceholder="Search by customer..."
+            customFilters={<DatePickerWithRange date={dateRange} setDate={setDateRange} />}
+            onResetFilters={() => setDateRange(undefined)}
+            hasActiveFilters={!!dateRange}
           >
             <Button asChild size="sm">
               <Link href="/dashboard/sales/delivery-notes/new">

@@ -361,6 +361,13 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
                 data={products.filter(p => !p.product_type || p.product_type === "simple")}
                 searchKey="name"
                 searchPlaceholder="Rechercher un produit..."
+                filters={[
+                  {
+                    columnId: "category_name",
+                    title: "Catégorie",
+                    options: categories.map(c => ({ label: c.name, value: c.name }))
+                  }
+                ]}
               >
                 <Button onClick={() => openNewForm("product")} className="rounded-xl shadow-sm h-9">
                   <Plus className="mr-2 h-4 w-4" />

@@ -129,7 +129,23 @@ export function SuppliersClient({ suppliers }: SuppliersClientProps) {
 
   return (
     <>
-      <DataTable columns={columns} data={suppliers} searchKey="name" searchPlaceholder="Search suppliers...">
+      <DataTable 
+        columns={columns} 
+        data={suppliers} 
+        searchKey="name" 
+        searchPlaceholder="Search suppliers..."
+        filters={[
+          {
+            columnId: "type",
+            title: "Type",
+            options: [
+              { label: "Personne", value: "person" },
+              { label: "Entreprise", value: "enterprise" },
+              { label: "Association", value: "association" }
+            ]
+          }
+        ]}
+      >
         <Button
           onClick={() => {
             setSelectedSupplier(null)

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { query } from "@/lib/db"
 import { getSession } from "@/lib/auth"
 import type { InvoiceLineItem, InvoiceStatus } from "@/lib/types"
+import { processNotification } from "@/lib/notification-service-server"
 
 export async function createInvoice(data: {
   customer_id: number
@@ -27,7 +28,7 @@ export async function createInvoice(data: {
     )
     const total_tva = total_ttc - total_ht
 
-    const result = await query<{ id: number }>(
+    const result = await query<{ id: number; invoice_number: number }>(
       `INSERT INTO sales_invoices (
         customer_id, 
         date, 
@@ -50,7 +51,7 @@ export async function createInvoice(data: {
         $8,
         $9,
         $10
-      ) RETURNING id`,
+      ) RETURNING id, invoice_number`,
       [
         data.customer_id,
         data.date || new Date().toISOString().split('T')[0],
@@ -66,6 +67,7 @@ export async function createInvoice(data: {
     )
 
     const invoiceId = result[0].id
+    const invoiceNumber = result[0].invoice_number
 
     for (const line of data.lines) {
       await query(
@@ -82,6 +84,15 @@ export async function createInvoice(data: {
         ],
       )
     }
+
+    await processNotification({
+      userId: session.id,
+      title: "Invoice Created",
+      message: `Invoice INV-${invoiceNumber} has been created successfully.`,
+      notificationType: "SYSTEM_ALERT",
+      relatedEntityType: "INVOICE",
+      relatedEntityId: invoiceId,
+    });
 
     revalidatePath("/dashboard/sales/invoices")
     return { success: true, id: invoiceId }
@@ -110,7 +121,7 @@ export async function createInvoiceFromDeliveryNote(
     const ids = Array.isArray(deliveryNoteIds) ? deliveryNoteIds : [deliveryNoteIds]
 
     // 1. Create Invoice
-    const invoiceRes = await query<{ id: number }>(
+    const invoiceRes = await query<{ id: number; invoice_number: number }>(
       `INSERT INTO sales_invoices (
           customer_id, date, due_date, status, total_ht, total_tva, total_ttc, notes, created_by, warehouse_id
         )
@@ -127,11 +138,12 @@ export async function createInvoiceFromDeliveryNote(
           $3
         FROM sales_delivery_notes 
         WHERE id = $1[1]
-        RETURNING id`,
+        RETURNING id, invoice_number`,
       [ids, userId, warehouse_id, date || new Date().toISOString().split('T')[0]],
     )
 
     const invoiceId = invoiceRes[0].id
+    const invoiceNumber = invoiceRes[0].invoice_number
 
     // 2. Link Delivery Notes to Invoice & Mark as Invoiced
     for (const dnId of ids) {
@@ -186,6 +198,15 @@ export async function createInvoiceFromDeliveryNote(
        WHERE id = $1`,
       [invoiceId]
     )
+
+    await processNotification({
+      userId: session.id,
+      title: "Invoice Generated",
+      message: `Invoice INV-${invoiceNumber} has been generated from delivery notes.`,
+      notificationType: "SYSTEM_ALERT",
+      relatedEntityType: "INVOICE",
+      relatedEntityId: invoiceId,
+    });
 
     revalidatePath("/dashboard/sales/invoices")
     return { success: true, id: invoiceId }

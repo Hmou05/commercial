@@ -1,408 +1,248 @@
 "use client"
 
 import { useState } from "react"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { BudgetCategoryForm } from "./budget-category-form"
-import { ExpenseForm } from "./expense-form"
-import { formatCurrency } from "@/lib/utils"
-import {
-    Plus,
-    Trash2,
-    TrendingDown,
-    BarChart3,
-    Receipt,
-    AlertCircle
-} from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { deleteBudget, deleteExpense, createBudget } from "./actions"
-import { undoDelete } from "@/lib/undo-actions"
-import { toast } from "sonner"
+import { Plus, Pencil, Trash2, ListFilter } from "lucide-react"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
-import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog"
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from "@/components/ui/dialog"
-import { Label } from "@/components/ui/label"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { formatCurrency } from "@/lib/utils"
+import { deleteBudget, deleteExpense } from "./actions"
+import { toast } from "sonner"
+import { BudgetForm } from "./budget-form"
+import { ExpenseForm } from "./expense-form"
 
 interface BudgetsClientProps {
-    categories: any[]
-    budgets: any[]
+    initialBudgets: any[]
     expenses: any[]
-    overview: any[]
 }
 
-import { useRouter } from "next/navigation"
+export function BudgetsClient({ initialBudgets, expenses }: BudgetsClientProps) {
+    const [budgets, setBudgets] = useState(initialBudgets)
+    const [isBudgetFormOpen, setIsBudgetFormOpen] = useState(false)
+    const [selectedBudget, setSelectedBudget] = useState<any | null>(null)
 
-export default function BudgetsClient({ categories, budgets, expenses, overview }: BudgetsClientProps) {
-    const router = useRouter()
-    const [budgetDialogOpen, setBudgetDialogOpen] = useState(false)
-    const [deleteId, setDeleteId] = useState<number | null>(null)
-    const [deleteType, setDeleteType] = useState<"budget" | "expense" | null>(null)
-    const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
-    const [loading, setLoading] = useState<string | null>(null)
-
-    async function handleDelete() {
-        if (!deleteId || !deleteType) return
-        setLoading(deleteId.toString())
-
-        let result: any
-        let label = ""
-
-        if (deleteType === "budget") {
-            result = await deleteBudget(deleteId)
-            label = "Budget supprimé"
-        } else {
-            result = await deleteExpense(deleteId)
-            label = "Dépense supprimée"
-        }
-
-        if (result && result.success) {
-            const { id, tableName } = result as { id: number, tableName: string }
-            toast.success(label, {
-                action: {
-                    label: "Annuler",
-                    onClick: async () => {
-                        const undoResult = await undoDelete(tableName, id)
-                        if (undoResult.success) {
-                            toast.success("Élément restauré")
-                            router.refresh()
-                        } else {
-                            toast.error(undoResult.error || "Échec de la restauration")
-                        }
-                    }
-                },
-                duration: 5000
-            })
-            router.refresh()
-        } else {
-            toast.error(result?.error || "Erreur lors de la suppression")
-        }
-
-        setLoading(null)
-        setDeleteId(null)
-        setDeleteType(null)
+    const handleOpenNewBudget = () => {
+        setSelectedBudget(null)
+        setIsBudgetFormOpen(true)
     }
 
-    async function handleDeleteBudget(id: number) {
-        setDeleteId(id)
-        setDeleteType("budget")
-        setDeleteConfirmOpen(true)
+    const handleOpenEditBudget = (b: any) => {
+        setSelectedBudget(b)
+        setIsBudgetFormOpen(true)
     }
 
-    async function handleDeleteExpense(id: number) {
-        setDeleteId(id)
-        setDeleteType("expense")
-        setDeleteConfirmOpen(true)
-    }
+    const handleDeleteBudget = async (id: number) => {
+        if (!confirm("Voulez-vous vraiment supprimer ce budget ?")) return
 
-    async function handleCreateBudget(e: React.FormEvent<HTMLFormElement>) {
-        e.preventDefault()
-        const formData = new FormData(e.currentTarget)
-        const result = await createBudget(formData)
+        const result = await deleteBudget(id)
         if (result.success) {
-            toast.success("Budget créé")
-            setBudgetDialogOpen(false)
+            toast.success("Budget supprimé")
+            setBudgets(budgets.filter((b) => b.id !== id))
         } else {
-            toast.error(result.error || "Erreur")
+            toast.error(result.error || "Échec de la suppression")
         }
     }
 
-    const totalSpent = expenses.reduce((acc, curr) => acc + parseFloat(curr.amount), 0)
+    const handleDeleteExpense = async (id: number) => {
+        if (!confirm("Voulez-vous vraiment supprimer cette dépense ?")) return
+        const result = await deleteExpense(id)
+        if (result.success) {
+            toast.success("Dépense supprimée")
+            window.location.reload()
+        }
+    }
+
+    const onSaved = () => {
+        setIsBudgetFormOpen(false)
+        window.location.reload()
+    }
 
     return (
         <div className="space-y-6">
-            {/* KPI Cards */}
+            {/* Summary Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Card className="border-l-4 border-l-red-500 shadow-sm">
-                    <CardContent className="pt-6">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Total Dépensé</p>
-                                <p className="text-2xl font-black text-gray-900 mt-1">{formatCurrency(totalSpent)}</p>
-                            </div>
-                            <div className="bg-red-100 p-2.5 rounded-xl">
-                                <TrendingDown className="h-6 w-6 text-red-600" />
-                            </div>
-                        </div>
+                <Card className="bg-slate-50 border-none shadow-sm dark:bg-slate-900">
+                    <CardContent className="p-4 flex flex-col justify-between">
+                        <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Total Alloué ({new Date().getFullYear()})</p>
+                        <h3 className="text-2xl font-bold mt-2 font-mono">
+                            {formatCurrency(budgets.reduce((acc, curr) => acc + Number(curr.total_amount), 0))}
+                        </h3>
                     </CardContent>
                 </Card>
-
-                <Card className="border-l-4 border-l-blue-500 shadow-sm">
-                    <CardContent className="pt-6">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Catégories Actives</p>
-                                <p className="text-2xl font-black text-gray-900 mt-1">{categories.length}</p>
-                            </div>
-                            <div className="bg-blue-100 p-2.5 rounded-xl">
-                                <BarChart3 className="h-6 w-6 text-blue-600" />
-                            </div>
-                        </div>
+                <Card className="bg-rose-50 border-none shadow-sm dark:bg-rose-900/10">
+                    <CardContent className="p-4 flex flex-col justify-between">
+                        <p className="text-sm font-medium text-rose-600 dark:text-rose-400 uppercase tracking-wider">Dépenses Totales</p>
+                        <h3 className="text-2xl font-bold mt-2 text-rose-700 dark:text-rose-300 font-mono">
+                            {formatCurrency(budgets.reduce((acc, curr) => acc + Number(curr.spent_amount), 0))}
+                        </h3>
                     </CardContent>
                 </Card>
-
-                <Card className="border-l-4 border-l-green-500 shadow-sm">
-                    <CardContent className="pt-6">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">État Global</p>
-                                <p className="text-2xl font-black text-gray-900 mt-1">
-                                    {totalSpent > overview.reduce((acc, c) => acc + (parseFloat(c.total_budgeted) || 0), 0) ? "Dépassement" : "Sain"}
-                                </p>
-                            </div>
-                            <div className="bg-green-100 p-2.5 rounded-xl">
-                                <TrendingDown className="h-6 w-6 text-green-600 rotate-180" />
-                            </div>
-                        </div>
+                <Card className="bg-emerald-50 border-none shadow-sm dark:bg-emerald-900/10">
+                    <CardContent className="p-4 flex flex-col justify-between">
+                        <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Reste à Dépenser</p>
+                        <h3 className="text-2xl font-bold mt-2 text-emerald-700 dark:text-emerald-300 font-mono">
+                            {formatCurrency(budgets.reduce((acc, curr) => acc + (Number(curr.total_amount) - Number(curr.spent_amount)), 0))}
+                        </h3>
                     </CardContent>
                 </Card>
             </div>
 
-            <Tabs defaultValue="overview" className="space-y-4">
-                <TabsList className="h-10 w-fit mb-4">
-                    <TabsTrigger value="overview">Vue d'ensemble</TabsTrigger>
-                    <TabsTrigger value="budgets">Allocations Budgétaires</TabsTrigger>
-                    <TabsTrigger value="history">Historique des Dépenses</TabsTrigger>
-                    <TabsTrigger value="categories">Catégories</TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="overview">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {overview.map((item: any) => {
-                            const percentage = item.total_budgeted > 0
-                                ? (item.total_spent / item.total_budgeted) * 100
-                                : 0
-                            return (
-                                <Card key={item.category_id} className="shadow-sm">
-                                    <CardHeader className="pb-2">
-                                        <div className="flex items-center justify-between">
-                                            <CardTitle className="text-base font-bold">{item.category_name}</CardTitle>
-                                            <span className="text-xs font-bold bg-muted px-2 py-1 rounded truncate">
-                                                {percentage.toFixed(1)}% Consommé
-                                            </span>
-                                        </div>
-                                    </CardHeader>
-                                    <CardContent className="space-y-4">
-                                        <div className="flex justify-between text-sm">
-                                            <span className="text-muted-foreground">Budgeté: {formatCurrency(item.total_budgeted)}</span>
-                                            <span className="font-bold">Dépensé: {formatCurrency(item.total_spent)}</span>
-                                        </div>
-                                        <Progress
-                                            value={percentage}
-                                            className={`h-2 ${percentage > 90 ? "bg-red-100 [&>div]:bg-red-500" : percentage > 70 ? "bg-orange-100 [&>div]:bg-orange-500" : "bg-green-100 [&>div]:bg-green-500"}`}
-                                        />
-                                        {percentage > 100 && (
-                                            <div className="flex items-center gap-2 text-red-600 text-[10px] font-bold uppercase tracking-widest">
-                                                <AlertCircle className="h-4 w-4" />
-                                                Budget Dépassé de {formatCurrency(item.total_spent - item.total_budgeted)}
-                                            </div>
-                                        )}
-                                    </CardContent>
-                                </Card>
-                            )
-                        })}
+            <Tabs defaultValue="budgets" className="w-full">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
+                    <TabsList className="bg-slate-100 dark:bg-slate-800">
+                        <TabsTrigger value="budgets" className="px-6">Budgets Annuels</TabsTrigger>
+                        <TabsTrigger value="expenses" className="px-6">Journal des Dépenses</TabsTrigger>
+                    </TabsList>
+                    
+                    <div className="flex gap-2">
+                        <ExpenseForm budgets={budgets} />
+                        <Button onClick={handleOpenNewBudget} className="bg-primary gap-2">
+                            <Plus className="h-4 w-4" /> Nouveau Budget
+                        </Button>
                     </div>
-                </TabsContent>
+                </div>
 
-                <TabsContent value="budgets">
-                    <Card className="shadow-sm">
-                        <CardHeader className="flex flex-row items-center justify-between">
-                            <div>
-                                <CardTitle>Allocations</CardTitle>
-                                <CardDescription>Planifiez vos budgets par période et catégorie.</CardDescription>
-                            </div>
-                            <Dialog open={budgetDialogOpen} onOpenChange={setBudgetDialogOpen}>
-                                <DialogTrigger asChild>
-                                    <Button size="sm" className="gap-2">
-                                        <Plus className="h-4 w-4" />
-                                        Ajouter un Budget
-                                    </Button>
-                                </DialogTrigger>
-                                <DialogContent>
-                                    <DialogHeader>
-                                        <DialogTitle>Définir un Budget</DialogTitle>
-                                    </DialogHeader>
-                                    <form onSubmit={handleCreateBudget} className="space-y-4 pt-4">
-                                        <div className="space-y-2">
-                                            <Label htmlFor="category_id">Catégorie</Label>
-                                            <Select name="category_id" required>
-                                                <SelectTrigger>
-                                                    <SelectValue placeholder="Choisir..." />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {categories.map((cat) => (
-                                                        <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div className="space-y-2">
-                                                <Label htmlFor="amount">Montant (MAD)</Label>
-                                                <Input id="amount" name="amount" type="number" step="0.01" required />
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label htmlFor="start_date">Début</Label>
-                                                <Input id="start_date" name="start_date" type="date" required />
-                                            </div>
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div className="space-y-2">
-                                                <Label htmlFor="end_date">Fin</Label>
-                                                <Input id="end_date" name="end_date" type="date" required />
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label htmlFor="notes">Notes</Label>
-                                                <Input id="notes" name="notes" placeholder="Optionnel..." />
-                                            </div>
-                                        </div>
-                                        <Button type="submit" className="w-full">Enregistrer</Button>
-                                    </form>
-                                </DialogContent>
-                            </Dialog>
+                <TabsContent value="budgets" className="mt-0">
+                    <Card className="border-none shadow-xl overflow-hidden">
+                        <CardHeader className="bg-slate-50/50 dark:bg-slate-900/50 py-4 px-6 border-b">
+                            <CardTitle className="text-base flex items-center gap-2">
+                                <ListFilter className="h-4 w-4" />
+                                Liste des Budgets
+                            </CardTitle>
                         </CardHeader>
-                        <CardContent>
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="border-b text-muted-foreground text-xs uppercase tracking-wider">
-                                        <th className="text-left py-3 font-bold">Catégorie</th>
-                                        <th className="text-right py-3 font-bold">Montant</th>
-                                        <th className="text-left py-3 px-4 font-bold">Période</th>
-                                        <th className="text-right py-3 font-bold">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y">
-                                    {budgets.map((b) => (
-                                        <tr key={b.id} className="hover:bg-muted/50 transition-colors">
-                                            <td className="py-4 font-bold">{b.category_name}</td>
-                                            <td className="py-4 text-right font-black text-primary">{formatCurrency(b.amount)}</td>
-                                            <td className="py-4 px-4 text-xs">
-                                                {new Date(b.start_date).toLocaleDateString()} au {new Date(b.end_date).toLocaleDateString()}
-                                            </td>
-                                            <td className="py-4 text-right">
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50"
-                                                    onClick={() => handleDeleteBudget(b.id)}
-                                                    disabled={loading === b.id.toString()}
-                                                >
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                        <CardContent className="p-0 overflow-x-auto">
+                            <Table>
+                                <TableHeader className="bg-slate-50/30 dark:bg-slate-900/30">
+                                    <TableRow>
+                                        <TableHead className="px-6">Budget / Nom</TableHead>
+                                        <TableHead>Année</TableHead>
+                                        <TableHead className="text-right">Allocation</TableHead>
+                                        <TableHead className="text-right">Dépensé</TableHead>
+                                        <TableHead className="text-center w-[250px]">Utilisation</TableHead>
+                                        <TableHead className="w-[100px] text-right px-6">Actions</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {budgets.length === 0 ? (
+                                        <TableRow>
+                                            <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
+                                                Aucun budget configuré pour le moment.
+                                            </TableCell>
+                                        </TableRow>
+                                    ) : (
+                                        budgets.map((budget) => {
+                                            const total = Number(budget.total_amount)
+                                            const spent = Number(budget.spent_amount)
+                                            const percentage = total > 0 ? (spent / total) * 100 : 0
+                                            const isOver = percentage > 100
+
+                                            return (
+                                                <TableRow key={budget.id} className="hover:bg-slate-50/40 dark:hover:bg-slate-900/40 transition-colors">
+                                                    <TableCell className="font-semibold px-6">{budget.name}</TableCell>
+                                                    <TableCell className="text-muted-foreground">{budget.year}</TableCell>
+                                                    <TableCell className="text-right font-medium text-slate-900 dark:text-slate-100">{formatCurrency(total)}</TableCell>
+                                                    <TableCell className="text-right text-rose-600 dark:text-rose-400 font-mono">{formatCurrency(spent)}</TableCell>
+                                                    <TableCell className="px-6">
+                                                        <div className="space-y-1.5">
+                                                            <div className="flex justify-between text-[11px] font-medium">
+                                                                <span className={isOver ? 'text-rose-600' : 'text-slate-500'}>
+                                                                    {percentage.toFixed(1)}% {isOver && '(Dépassement)'}
+                                                                </span>
+                                                                <span className="text-slate-400">{formatCurrency(total - spent)} restants</span>
+                                                            </div>
+                                                            <Progress 
+                                                                value={Math.min(percentage, 100)} 
+                                                                className={`h-1.5 transition-all ${isOver ? '[&>div]:bg-rose-500' : '[&>div]:bg-emerald-500'}`} 
+                                                            />
+                                                        </div>
+                                                    </TableCell>
+                                                    <TableCell className="text-right px-6">
+                                                        <div className="flex justify-end gap-1">
+                                                            <Button variant="ghost" size="icon" className="h-8 w-8 text-indigo-500" onClick={() => handleOpenEditBudget(budget)}>
+                                                                <Pencil className="h-4 w-4" />
+                                                            </Button>
+                                                            <Button variant="ghost" size="icon" className="h-8 w-8 text-rose-500" onClick={() => handleDeleteBudget(budget.id)}>
+                                                                <Trash2 className="h-4 w-4" />
+                                                            </Button>
+                                                        </div>
+                                                    </TableCell>
+                                                </TableRow>
+                                            )
+                                        })
+                                    )}
+                                </TableBody>
+                            </Table>
                         </CardContent>
                     </Card>
                 </TabsContent>
 
-                <TabsContent value="history">
-                    <Card className="shadow-sm">
-                        <CardHeader className="flex flex-row items-center justify-between">
-                            <div>
-                                <CardTitle>Journal des Dépenses</CardTitle>
-                                <CardDescription>Liste de toutes les dépenses enregistrées.</CardDescription>
-                            </div>
-                            <ExpenseForm categories={categories} budgets={budgets} />
+                <TabsContent value="expenses" className="mt-0">
+                    <Card className="border-none shadow-xl overflow-hidden">
+                        <CardHeader className="bg-slate-50/50 dark:bg-slate-900/50 py-4 px-6 border-b">
+                            <CardTitle className="text-base">Journal des Dépenses</CardTitle>
                         </CardHeader>
-                        <CardContent>
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="border-b text-muted-foreground text-xs uppercase tracking-wider">
-                                        <th className="text-left py-3 font-bold">Date</th>
-                                        <th className="text-left py-3 font-bold">Catégorie</th>
-                                        <th className="text-left py-3 font-bold">Type</th>
-                                        <th className="text-left py-3 font-bold">Description</th>
-                                        <th className="text-right py-3 font-bold">Montant</th>
-                                        <th className="text-right py-3 font-bold">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y">
-                                    {expenses.map((e) => (
-                                        <tr key={e.id} className="hover:bg-muted/50 transition-colors">
-                                            <td className="py-4">{new Date(e.date).toLocaleDateString()}</td>
-                                            <td className="py-4">
-                                                <span className="bg-muted px-2 py-0.5 rounded text-[10px] font-bold uppercase">
-                                                    {e.category_name}
-                                                </span>
-                                            </td>
-                                            <td className="py-4">
-                                                <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${e.type === 'monthly' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-700'}`}>
-                                                    {e.type === 'monthly' ? 'Mensuel' : 'Unitaire'}
-                                                </span>
-                                            </td>
-                                            <td className="py-4 text-muted-foreground">{e.description}</td>
-                                            <td className="py-4 text-right font-black text-red-600">{formatCurrency(e.amount)}</td>
-                                            <td className="py-4 text-right">
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50"
-                                                    onClick={() => handleDeleteExpense(e.id)}
-                                                    disabled={loading === e.id.toString()}
-                                                >
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-
-                <TabsContent value="categories">
-                    <Card className="shadow-sm">
-                        <CardHeader className="flex flex-row items-center justify-between">
-                            <div>
-                                <CardTitle>Catégories de Dépenses</CardTitle>
-                                <CardDescription>Configurez vos centres de coûts.</CardDescription>
-                            </div>
-                            <BudgetCategoryForm />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                {categories.map((cat) => (
-                                    <div key={cat.id} className="p-4 border rounded-xl flex items-center justify-between group hover:border-primary/50 transition-colors">
-                                        <div>
-                                            <p className="font-bold text-sm tracking-tight">{cat.name}</p>
-                                            {cat.description && (
-                                                <p className="text-[10px] text-muted-foreground mt-1 line-clamp-1">{cat.description}</p>
-                                            )}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
+                        <CardContent className="p-0 overflow-x-auto">
+                            <Table>
+                                <TableHeader className="bg-slate-50/30 dark:bg-slate-900/30">
+                                    <TableRow>
+                                        <TableHead className="px-6">Date</TableHead>
+                                        <TableHead>Description / Référence</TableHead>
+                                        <TableHead>Budget Lié</TableHead>
+                                        <TableHead>Paiement</TableHead>
+                                        <TableHead className="text-right">Montant</TableHead>
+                                        <TableHead className="w-[60px] px-6"></TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {expenses.length === 0 ? (
+                                        <TableRow>
+                                            <TableCell colSpan={5} className="text-center py-12 text-muted-foreground">
+                                                Aucune dépense enregistrée.
+                                            </TableCell>
+                                        </TableRow>
+                                    ) : (
+                                        expenses.map((expense) => (
+                                            <TableRow key={expense.id} className="hover:bg-slate-50/40 transition-colors border-b last:border-0">
+                                                <TableCell className="px-6 text-sm">
+                                                    {new Date(expense.date).toLocaleDateString()}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <div className="text-sm font-medium">{expense.description}</div>
+                                                    {expense.reference_number && (
+                                                        <div className="text-[10px] text-muted-foreground uppercase">Ref: {expense.reference_number}</div>
+                                                    )}
+                                                </TableCell>
+                                                <TableCell className="text-sm text-muted-foreground">
+                                                    {expense.budget_name || '-'}
+                                                </TableCell>
+                                                <TableCell className="text-[11px] uppercase text-muted-foreground">
+                                                    {expense.payment_method}
+                                                </TableCell>
+                                                <TableCell className="text-right font-bold text-slate-800 dark:text-slate-100 font-mono">
+                                                    -{formatCurrency(Number(expense.amount))}
+                                                </TableCell>
+                                                <TableCell className="px-6">
+                                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-rose-400 hover:text-rose-600" onClick={() => handleDeleteExpense(expense.id)}>
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </Button>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))
+                                    )}
+                                </TableBody>
+                            </Table>
                         </CardContent>
                     </Card>
                 </TabsContent>
             </Tabs>
 
-            <DeleteConfirmDialog
-                open={deleteConfirmOpen}
-                onOpenChange={setDeleteConfirmOpen}
-                onConfirm={handleDelete}
-                title={deleteType === "budget" ? "Supprimer le budget" : "Supprimer la dépense"}
-                description={deleteType === "budget" ? "Voulez-vous vraiment supprimer ce budget ?" : "Voulez-vous vraiment supprimer cette dépense ?"}
-                confirmText="Supprimer"
-                cancelText="Annuler"
+            <BudgetForm 
+                open={isBudgetFormOpen} 
+                onOpenChange={setIsBudgetFormOpen} 
+                initialData={selectedBudget} 
+                onSaved={onSaved} 
             />
         </div>
     )
