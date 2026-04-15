@@ -130,7 +130,23 @@ export function CustomersClient({ customers }: CustomersClientProps) {
 
   return (
     <>
-      <DataTable columns={columns} data={customers} searchKey="name" searchPlaceholder="Search customers...">
+      <DataTable 
+        columns={columns} 
+        data={customers} 
+        searchKey="name" 
+        searchPlaceholder="Search customers..."
+        filters={[
+          {
+            columnId: "type",
+            title: "Type",
+            options: [
+              { label: "Personne", value: "person" },
+              { label: "Entreprise", value: "enterprise" },
+              { label: "Association", value: "association" }
+            ]
+          }
+        ]}
+      >
         <Button
           onClick={() => {
             setSelectedCustomer(null)
