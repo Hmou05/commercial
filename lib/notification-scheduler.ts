@@ -1,4 +1,5 @@
 import { query } from "@/lib/db"
+import { processNotification } from "./notification-service-server"
 
 export type NotificationType =
   | "PAYMENT_REMINDER"
@@ -9,26 +10,21 @@ export type NotificationType =
 
 export async function schedulePaymentReminders(userId: number) {
   try {
-    const userPrefs = await query<{
-      notification_payment_reminder_days_before: number
-      notification_payment_reminder_days_after: number
-    }>(
-      `
-      SELECT 
-        notification_payment_reminder_days_before,
-        notification_payment_reminder_days_after
-      FROM user_preferences
-      WHERE user_id = $1
-    `,
-      [userId],
-    )
+    // Get user preferences from JSONB settings
+    const userSettings = await query<{ settings: any }>(
+      `SELECT settings FROM settings WHERE user_id = $1 AND category = 'notifications'`,
+      [userId]
+    );
 
-    if (!userPrefs.length) {
-      return
+    const settings = userSettings.length > 0 ? userSettings[0].settings : {};
+    
+    // Check if reminders are enabled, default to true
+    if (settings.payment_reminders_enabled === false) {
+      return { success: true, notificationsScheduled: 0 };
     }
 
-    const daysBefore = userPrefs[0].notification_payment_reminder_days_before || 3
-    const daysAfter = userPrefs[0].notification_payment_reminder_days_after || 3
+    const daysBefore = settings.payment_reminder_days_before || 3
+    const daysAfter = settings.payment_reminder_days_after || 3
 
     const upcomingInvoices = await query<{
       id: number
@@ -66,29 +62,16 @@ export async function schedulePaymentReminders(userId: number) {
       const scheduledFor = new Date()
       scheduledFor.setHours(scheduledFor.getHours() + 1)
 
-      await query(
-        `
-        INSERT INTO scheduled_notifications (
-          user_id,
-          notification_type,
-          title,
-          message,
-          related_entity_type,
-          related_entity_id,
-          scheduled_for
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7)
-        ON CONFLICT DO NOTHING
-      `,
-        [
-          userId,
-          "PAYMENT_REMINDER",
-          `Payment Reminder - ${isOverdue ? "OVERDUE" : "DUE SOON"}`,
-          message,
-          "INVOICE",
-          invoice.id,
-          scheduledFor,
-        ],
-      )
+      await processNotification({
+        userId,
+        title: `Payment Reminder - ${isOverdue ? "OVERDUE" : "DUE SOON"}`,
+        message,
+        notificationType: "PAYMENT_REMINDER",
+        relatedEntityType: "INVOICE",
+        relatedEntityId: invoice.id,
+        scheduledFor,
+        priority: isOverdue ? "HIGH" : "MEDIUM"
+      });
     }
 
     return { success: true, notificationsScheduled: upcomingInvoices.length }
@@ -100,17 +83,15 @@ export async function schedulePaymentReminders(userId: number) {
 
 export async function scheduleEndOfMonthReminders(userId: number) {
   try {
-    const userPrefs = await query<{ notification_end_of_month_enabled: boolean }>(
-      `
-      SELECT notification_end_of_month_enabled
-      FROM user_preferences
-      WHERE user_id = $1
-    `,
-      [userId],
-    )
+    const userSettings = await query<{ settings: any }>(
+      `SELECT settings FROM settings WHERE user_id = $1 AND category = 'notifications'`,
+      [userId]
+    );
 
-    if (!userPrefs.length || !userPrefs[0].notification_end_of_month_enabled) {
-      return
+    const settings = userSettings.length > 0 ? userSettings[0].settings : {};
+
+    if (settings.end_of_month_enabled === false) {
+      return { success: true, notificationsScheduled: 0 };
     }
 
     const now = new Date()
@@ -122,25 +103,13 @@ export async function scheduleEndOfMonthReminders(userId: number) {
       const scheduledFor = new Date()
       scheduledFor.setHours(9, 0, 0) // 9 AM
 
-      await query(
-        `
-        INSERT INTO scheduled_notifications (
-          user_id,
-          notification_type,
-          title,
-          message,
-          scheduled_for
-        ) VALUES ($1, $2, $3, $4, $5)
-        ON CONFLICT DO NOTHING
-      `,
-        [
-          userId,
-          "END_OF_MONTH_INVOICE",
-          "End of Month Reminder",
-          `Reminder: ${daysUntilEndOfMonth} day(s) until end of month. Create customer invoices if needed.`,
-          scheduledFor,
-        ],
-      )
+      await processNotification({
+        userId,
+        title: "End of Month Reminder",
+        message: `Reminder: ${daysUntilEndOfMonth} day(s) until end of month. Create customer invoices if needed.`,
+        notificationType: "END_OF_MONTH_INVOICE",
+        scheduledFor,
+      });
     }
 
     return { success: true }
@@ -152,6 +121,7 @@ export async function scheduleEndOfMonthReminders(userId: number) {
 
 export async function processScheduledNotifications() {
   try {
+    // Process all PENDING notifications that are due
     const notifications = await query<{
       id: number
       user_id: number
@@ -160,6 +130,7 @@ export async function processScheduledNotifications() {
       message: string
       related_entity_type: string
       related_entity_id: number
+      priority: any
     }>(`
       SELECT 
         sn.id,
@@ -168,46 +139,40 @@ export async function processScheduledNotifications() {
         sn.title,
         sn.message,
         sn.related_entity_type,
-        sn.related_entity_id
+        sn.related_entity_id,
+        sn.priority
       FROM scheduled_notifications sn
-      WHERE sn.is_sent = false
+      WHERE sn.status = 'PENDING'
         AND sn.scheduled_for <= NOW()
       ORDER BY sn.scheduled_for ASC
       LIMIT 100
     `)
 
     for (const scheduledNotif of notifications) {
-      await query(
-        `
-        INSERT INTO notifications (
-          user_id,
-          title,
-          message,
-          notification_type,
-          related_entity_type,
-          related_entity_id,
-          is_read,
-          created_at
-        ) VALUES ($1, $2, $3, $4, $5, $6, false, NOW())
-      `,
-        [
-          scheduledNotif.user_id,
-          scheduledNotif.title,
-          scheduledNotif.message,
-          scheduledNotif.notification_type,
-          scheduledNotif.related_entity_type,
-          scheduledNotif.related_entity_id,
-        ],
-      )
+      try {
+        // Send actual notification using our central server service method
+        await processNotification({
+          userId: scheduledNotif.user_id,
+          title: scheduledNotif.title,
+          message: scheduledNotif.message,
+          notificationType: scheduledNotif.notification_type,
+          relatedEntityType: scheduledNotif.related_entity_type,
+          relatedEntityId: scheduledNotif.related_entity_id,
+          priority: scheduledNotif.priority,
+        });
 
-      await query(
-        `
-        UPDATE scheduled_notifications
-        SET is_sent = true, sent_at = NOW()
-        WHERE id = $1
-      `,
-        [scheduledNotif.id],
-      )
+        // Mark as processed
+        await query(
+          `UPDATE scheduled_notifications SET status = 'PROCESSED', updated_at = NOW() WHERE id = $1`,
+          [scheduledNotif.id]
+        );
+      } catch (err) {
+        console.error(`Failed to process scheduled notification ${scheduledNotif.id}`, err);
+        await query(
+          `UPDATE scheduled_notifications SET status = 'FAILED', error_message = $1, updated_at = NOW() WHERE id = $2`,
+          [String(err), scheduledNotif.id]
+        );
+      }
     }
 
     return { success: true, notificationsProcessed: notifications.length }

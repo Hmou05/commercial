@@ -1,98 +1,101 @@
 "use client"
 
 import { useState } from "react"
-import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Trash2 } from "lucide-react"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
+import { Card, CardHeader, CardContent, CardTitle } from "@/components/ui/card"
+import { Plus, Trash2, CheckCircle2 } from "lucide-react"
+import { Switch } from "@/components/ui/switch"
+import { togglePaymentMethod, addPaymentMethod, deletePaymentMethod } from "./actions"
+import { toast } from "sonner"
 
 export function PaymentMethodsClient({ initialMethods }: { initialMethods: any[] }) {
   const [methods, setMethods] = useState(initialMethods)
-  const [open, setOpen] = useState(false)
-  const [formData, setFormData] = useState({ name: "", number: "" })
+  const [newName, setNewName] = useState("")
+  const [loading, setLoading] = useState(false)
 
-  const handleAdd = () => {
-    if (!formData.name.trim()) return
-    setMethods([
-      ...methods,
-      {
-        id: Math.random(),
-        name: formData.name,
-        number: formData.number,
-        created_at: new Date(),
-      },
-    ])
-    setFormData({ name: "", number: "" })
-    setOpen(false)
+  const handleToggle = async (id: number, current: boolean) => {
+    const updated = !current
+    setMethods(methods.map(m => m.id === id ? { ...m, is_active: updated } : m))
+    
+    const res = await togglePaymentMethod(id, updated)
+    if (!res.success) {
+      toast.error(res.error)
+      setMethods(methods) // revert
+    }
   }
 
-  const handleDelete = (id: number) => {
-    setMethods(methods.filter((m) => m.id !== id))
+  const handleAdd = async () => {
+    setLoading(true)
+    const res = await addPaymentMethod(newName)
+    if (res.success) {
+      toast.success("Method added")
+      setNewName("")
+      setTimeout(() => window.location.reload(), 500)
+    } else {
+      toast.error(res.error)
+    }
+    setLoading(false)
+  }
+
+  const handleDelete = async (id: number) => {
+    if (!confirm("Are you sure you want to permanently delete this payment method? Usually it is better to just disable it.")) return
+    
+    const res = await deletePaymentMethod(id)
+    if (res.success) {
+      toast.success("Method deleted")
+      setMethods(methods.filter(m => m.id !== id))
+    } else {
+      toast.error(res.error)
+    }
   }
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4">
-        {methods.map((method) => (
-          <Card key={method.id}>
-            <CardContent className="flex items-center justify-between pt-6">
-              <div>
-                <p className="font-semibold">{method.name}</p>
-                {method.number && <p className="text-sm text-muted-foreground">••• {method.number.slice(-4)}</p>}
-              </div>
-              <Button variant="destructive" size="sm" onClick={() => handleDelete(method.id)}>
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger asChild>
-          <Button variant="outline" className="w-full bg-transparent">
-            Add Payment Method
-          </Button>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add Payment Method</DialogTitle>
-            <DialogDescription>Add a new payment method for invoices</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="name">Method Name *</Label>
-              <Input
-                id="name"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="e.g., Credit Card, Bank Transfer"
-              />
-            </div>
-            <div>
-              <Label htmlFor="number">Account Number (Optional)</Label>
-              <Input
-                id="number"
-                value={formData.number}
-                onChange={(e) => setFormData({ ...formData, number: e.target.value })}
-                placeholder="Last 4 digits"
-              />
-            </div>
-            <Button onClick={handleAdd} className="w-full">
-              Add Method
+    <div className="max-w-3xl space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Add New Method</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex gap-2">
+            <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="e.g. PayPal, Crypto..." />
+            <Button onClick={handleAdd} disabled={loading || !newName.trim()}>
+               <Plus className="h-4 w-4 mr-2" /> Add Method
             </Button>
           </div>
-        </DialogContent>
-      </Dialog>
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-4">
+        {methods.map(m => (
+          <div key={m.id} className="flex justify-between items-center p-4 bg-white dark:bg-slate-900 border rounded-lg shadow-sm">
+            <div className="flex items-center gap-4">
+              <div className={`p-2 rounded-full ${m.is_active ? 'bg-green-100 text-green-600' : 'bg-slate-100 text-slate-400'}`}>
+                <CheckCircle2 className="h-5 w-5" />
+              </div>
+              <span className={`font-semibold text-lg ${!m.is_active && 'text-muted-foreground'}`}>{m.name}</span>
+            </div>
+            
+            <div className="flex items-center gap-6">
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">{m.is_active ? 'Enabled' : 'Disabled'}</span>
+                <Switch 
+                  checked={m.is_active} 
+                  onCheckedChange={() => handleToggle(m.id, m.is_active)} 
+                />
+              </div>
+              <Button variant="ghost" size="icon" onClick={() => handleDelete(m.id)} className="text-red-500 hover:text-red-700 hover:bg-red-50">
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        ))}
+        {methods.length === 0 && (
+          <div className="text-center py-8 text-muted-foreground border border-dashed rounded-lg">
+            No payment methods configured. Add one above.
+          </div>
+        )}
+      </div>
     </div>
   )
 }

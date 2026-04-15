@@ -85,19 +85,6 @@ CREATE TABLE suppliers (
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
-CREATE TABLE workers (
-    id SERIAL PRIMARY KEY,
-    first_name VARCHAR(255) NOT NULL,
-    last_name VARCHAR(255) NOT NULL,
-    email VARCHAR(255),
-    phone VARCHAR(50),
-    role VARCHAR(50),
-    salary DECIMAL(10, 2) NOT NULL,
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
-    created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
-);
 -- Inventory & Products
 CREATE TABLE categories (
     id SERIAL PRIMARY KEY,
@@ -116,6 +103,7 @@ CREATE TABLE tax (
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
+
 CREATE TABLE products (
     id SERIAL PRIMARY KEY,
     category_id INTEGER REFERENCES categories(id) ON DELETE
@@ -159,7 +147,7 @@ CREATE TABLE warehouses (
 CREATE TABLE stock (
     warehouse_id INTEGER REFERENCES warehouses(id),
     product_id INTEGER REFERENCES products(id) ON DELETE CASCADE,
-    qty NUMERIC(20, 3) NOT NULL DEFAULT 0 CHECK (qty >= 0),
+    qty NUMERIC(20, 3) NOT NULL DEFAULT 0,
     PRIMARY KEY (warehouse_id, product_id)
 );
 CREATE TABLE stock_movements (
@@ -418,30 +406,54 @@ CREATE TABLE supplier_payments (
     updated_by INTEGER REFERENCES appuser(id),
     updated_at TIMESTAMP DEFAULT NOW()
 );
--- Budgeting Module
-CREATE TABLE budget_categories (
+CREATE TABLE IF NOT EXISTS payment_methods (
     id SERIAL PRIMARY KEY,
-    name VARCHAR(150) NOT NULL UNIQUE,
-    description TEXT,
-    created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
+    name VARCHAR(100) NOT NULL UNIQUE,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-CREATE TABLE budgets (
+-- Budgeting Module
+CREATE TABLE workers (
     id SERIAL PRIMARY KEY,
-    category_id INTEGER REFERENCES budget_categories(id) ON DELETE CASCADE,
-    amount NUMERIC(20, 2) NOT NULL DEFAULT 0,
-    start_date DATE NOT NULL,
-    end_date DATE NOT NULL,
-    notes TEXT,
+    first_name VARCHAR(100) NOT NULL,
+    last_name VARCHAR(100) NOT NULL,
+    email VARCHAR(255) UNIQUE,
+    phone VARCHAR(20),
+    role VARCHAR(100),
+    salary NUMERIC(15, 2) DEFAULT 0,
+    status VARCHAR(50) DEFAULT 'active',
+    hire_date DATE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS tasks (
+    id SERIAL PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    status VARCHAR(50) DEFAULT 'todo',
+    -- 'todo', 'in_progress', 'review', 'done'
+    priority VARCHAR(50) DEFAULT 'medium',
+    position_index INTEGER DEFAULT 0,
+    worker_id INTEGER REFERENCES workers(id) ON DELETE
+    SET NULL,
+        created_by INTEGER REFERENCES appuser(id),
+        due_date DATE,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS budgets (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+
+    year INTEGER NOT NULL,
+    total_amount NUMERIC(15, 2) NOT NULL DEFAULT 0,
+    spent_amount NUMERIC(15, 2) NOT NULL DEFAULT 0,
     created_by INTEGER REFERENCES appuser(id),
-    created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW(),
-    CONSTRAINT valid_period CHECK (end_date >= start_date)
+    updated_by INTEGER REFERENCES appuser(id),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE expenses (
     id SERIAL PRIMARY KEY,
-    category_id INTEGER REFERENCES budget_categories(id) ON DELETE
-    SET NULL,
         budget_id INTEGER REFERENCES budgets(id) ON DELETE
     SET NULL,
         type VARCHAR(20) DEFAULT 'one-time' CHECK (type IN ('one-time', 'monthly')),
@@ -474,6 +486,15 @@ CREATE TABLE document_relationships (
     child_document_id INTEGER NOT NULL,
     created_at TIMESTAMP DEFAULT NOW()
 );
+CREATE TABLE IF NOT EXISTS document_templates (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    document_type VARCHAR(50) NOT NULL,
+    content_html TEXT,
+    is_default BOOLEAN DEFAULT false,
+    created_by INTEGER REFERENCES appuser(id),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 CREATE TABLE notification (
     id SERIAL PRIMARY KEY,
     user_id INTEGER REFERENCES appuser(id) ON DELETE CASCADE,
@@ -493,9 +514,26 @@ CREATE TABLE notification_preference (
     in_app_enabled BOOLEAN DEFAULT TRUE,
     desktop_enabled BOOLEAN DEFAULT FALSE,
     sound_enabled BOOLEAN DEFAULT FALSE,
+    email_enabled BOOLEAN DEFAULT FALSE,
+    whatsapp_enabled BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW(),
     UNIQUE(user_id, notification_type)
+);
+CREATE TABLE scheduled_notifications (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES appuser(id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    message TEXT,
+    notification_type VARCHAR(50),
+    related_entity_type VARCHAR(50),
+    related_entity_id INTEGER,
+    priority VARCHAR(20) DEFAULT 'LOW',
+    scheduled_for TIMESTAMP NOT NULL,
+    status VARCHAR(20) DEFAULT 'PENDING',
+    error_message TEXT,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE settings (
     id SERIAL PRIMARY KEY,
@@ -537,9 +575,9 @@ CREATE INDEX idx_doc_rel_child ON document_relationships(child_document_id);
 CREATE INDEX idx_product_components_kit ON product_components(kit_product_id);
 CREATE INDEX idx_product_components_component ON product_components(component_product_id);
 -- Budget Indexes
-CREATE INDEX idx_budgets_category ON budgets(category_id);
-CREATE INDEX idx_budgets_period ON budgets(start_date, end_date);
-CREATE INDEX idx_expenses_category ON expenses(category_id);
+
+CREATE INDEX idx_budgets_year ON budgets(year);
+
 CREATE INDEX idx_expenses_budget ON expenses(budget_id);
 CREATE INDEX idx_expenses_date ON expenses(date);
 -- Audit & Relationship Performance
@@ -618,8 +656,7 @@ CREATE TRIGGER trg_sales_dn_updated BEFORE
 UPDATE ON sales_delivery_notes FOR EACH ROW EXECUTE FUNCTION update_timestamp();
 CREATE TRIGGER trg_sales_inv_updated BEFORE
 UPDATE ON sales_invoices FOR EACH ROW EXECUTE FUNCTION update_timestamp();
-CREATE TRIGGER trg_budget_categories_updated BEFORE
-UPDATE ON budget_categories FOR EACH ROW EXECUTE FUNCTION update_timestamp();
+
 CREATE TRIGGER trg_budgets_updated BEFORE
 UPDATE ON budgets FOR EACH ROW EXECUTE FUNCTION update_timestamp();
 CREATE TRIGGER trg_expenses_updated BEFORE
@@ -1192,3 +1229,346 @@ VALUES (
         'admin123',
         'admin'
     );
+-- ============================================
+-- 10. SEED DATA
+-- ============================================
+-- Tax Rates
+INSERT INTO tax (name, rate, created_by)
+VALUES ('TVA 20%', 20.00, 1),
+    ('TVA 14%', 14.00, 1),
+    ('TVA 10%', 10.00, 1),
+    ('TVA 7%', 7.00, 1),
+    ('Exonéré (0%)', 0.00, 1);
+-- Categories
+INSERT INTO categories (name, created_by)
+VALUES ('Tubes PVC', 1),
+    ('Raccords', 1),
+    ('Vannes', 1),
+    ('Quincaillerie', 1),
+    ('Matériaux de construction', 1);
+INSERT INTO payment_methods (name)
+VALUES ('Cash'),
+    ('Bank Transfer'),
+    ('Cheque'),
+    ('Credit Card'),
+    ('LCR') ON CONFLICT (name) DO NOTHING;
+-- Warehouses (Entrepôts)
+INSERT INTO warehouses (name, location, created_by)
+VALUES (
+        'Entrepôt Principal (Casa)',
+        'Casablanca, Zone Industrielle',
+        1
+    ),
+    (
+        'Dépôt Secondaire (Rabat)',
+        'Rabat, Route de Kénitra',
+        1
+    ),
+    ('Magasin Central', 'Centre Ville', 1);
+-- Customers
+INSERT INTO customers (
+        name,
+        type,
+        balance,
+        ice,
+        phone,
+        email,
+        address,
+        created_by
+    )
+VALUES (
+        'Client Alpha SARL',
+        'enterprise',
+        0.00,
+        '123456789012345',
+        '0600112233',
+        'contact@alpha.ma',
+        'Casablanca',
+        1
+    ),
+    (
+        'M. Ahmed Benkirane',
+        'person',
+        0.00,
+        NULL,
+        '0611223344',
+        'ahmed@email.com',
+        'Rabat',
+        1
+    ),
+    (
+        'BTP Construction SA',
+        'enterprise',
+        5000.00,
+        '987654321098765',
+        '0522334455',
+        'achats@btp.ma',
+        'Tanger',
+        1
+    );
+-- Suppliers
+INSERT INTO suppliers (
+        name,
+        type,
+        balance,
+        ice,
+        phone,
+        email,
+        address,
+        created_by
+    )
+VALUES (
+        'Fournisseur Industriel Maroc',
+        'enterprise',
+        0.00,
+        '111222333444555',
+        '0522111111',
+        'commercial@fim.ma',
+        'Casablanca',
+        1
+    ),
+    (
+        'Plastique & Raccords S.A',
+        'enterprise',
+        0.00,
+        '555444333222111',
+        '0522222222',
+        'ventes@plastique.ma',
+        'Mohammedia',
+        1
+    );
+-- Products
+INSERT INTO products (
+        category_id,
+        name,
+        product_type,
+        buy_price_ht,
+        tax_id,
+        buy_price_ttc,
+        pricing,
+        sell_price,
+        stock_alert,
+        created_by
+    )
+VALUES (
+        1,
+        'TUBE PVC PRESSION 06 BARS AC D',
+        'simple',
+        100.00,
+        1,
+        120.00,
+        'fixed',
+        150.00,
+        50,
+        1
+    ),
+    (
+        1,
+        'TUBE PVC PRESSION 10 BARS AC D',
+        'simple',
+        120.00,
+        1,
+        144.00,
+        'fixed',
+        180.00,
+        50,
+        1
+    ),
+    (
+        2,
+        'COUDE 90 PVC PRESSION D110',
+        'simple',
+        25.00,
+        1,
+        30.00,
+        'fixed',
+        40.00,
+        100,
+        1
+    ),
+    (
+        3,
+        'VANNE A BOISSEAU SPHÉRIQUE 2"',
+        'simple',
+        80.00,
+        1,
+        96.00,
+        'fixed',
+        120.00,
+        20,
+        1
+    ),
+    (
+        5,
+        'CIMENT CPJ 45 SAC 50KG',
+        'simple',
+        55.00,
+        2,
+        62.70,
+        'fixed',
+        70.00,
+        200,
+        1
+    );
+-- We just directly update the stock table to give initial quantities since it's seed data.
+UPDATE stock
+SET qty = 500
+WHERE product_id = 1
+    AND warehouse_id = 1;
+UPDATE stock
+SET qty = 300
+WHERE product_id = 2
+    AND warehouse_id = 1;
+UPDATE stock
+SET qty = 1000
+WHERE product_id = 3
+    AND warehouse_id = 1;
+UPDATE stock
+SET qty = 100
+WHERE product_id = 4
+    AND warehouse_id = 1;
+UPDATE stock
+SET qty = 600
+WHERE product_id = 5
+    AND warehouse_id = 1;
+UPDATE stock
+SET qty = 200
+WHERE product_id = 1
+    AND warehouse_id = 2;
+UPDATE stock
+SET qty = 150
+WHERE product_id = 2
+    AND warehouse_id = 2;
+-- Bons (Sales Delivery Notes)
+INSERT INTO sales_delivery_notes (
+        customer_id,
+        partner_name,
+        partner_address,
+        warehouse_id,
+        date,
+        total_ht,
+        tva,
+        total_ttc,
+        status,
+        invoiced,
+        created_by
+    )
+VALUES (
+        1,
+        'Client Alpha SARL',
+        'Casablanca',
+        1,
+        CURRENT_DATE - INTERVAL '5 days',
+        1500.00,
+        300.00,
+        1800.00,
+        'validated',
+        false,
+        1
+    ),
+    (
+        3,
+        'BTP Construction SA',
+        'Tanger',
+        1,
+        CURRENT_DATE - INTERVAL '2 days',
+        3500.00,
+        700.00,
+        4200.00,
+        'validated',
+        true,
+        1
+    );
+INSERT INTO sales_delivery_note_items (
+        delivery_note_id,
+        product_id,
+        qty,
+        price,
+        total,
+        order_no
+    )
+VALUES (1, 1, 10, 150.00, 1500.00, 1),
+    (2, 5, 50, 70.00, 3500.00, 1);
+-- Factures (Sales Invoices)
+-- Corresponding to Bon 2
+INSERT INTO sales_invoices (
+        warehouse_id,
+        customer_id,
+        partner_name,
+        partner_address,
+        date,
+        due_date,
+        total_ht,
+        total_tva,
+        total_ttc,
+        amount_paid,
+        status,
+        created_by
+    )
+VALUES (
+        1,
+        3,
+        'BTP Construction SA',
+        'Tanger',
+        CURRENT_DATE - INTERVAL '1 day',
+        CURRENT_DATE + INTERVAL '29 days',
+        3500.00,
+        700.00,
+        4200.00,
+        0.00,
+        'unpaid',
+        1
+    );
+INSERT INTO sales_invoice_items (
+        invoice_id,
+        product_id,
+        qty,
+        price,
+        total,
+        order_no
+    )
+VALUES (1, 5, 50, 70.00, 3500.00, 1);
+-- And link them using document_relationships
+INSERT INTO document_relationships (
+        parent_document_type,
+        parent_document_id,
+        child_document_type,
+        child_document_id
+    )
+VALUES ('sales_delivery_notes', 2, 'sales_invoices', 1);
+-- Bons de Réception (Purchase Delivery Notes)
+INSERT INTO purchase_delivery_notes (
+        supplier_id,
+        partner_name,
+        partner_address,
+        warehouse_id,
+        delivery_note_id,
+        date,
+        total_ht,
+        total_ttc,
+        status,
+        invoiced,
+        created_by
+    )
+VALUES (
+        1,
+        'Fournisseur Industriel Maroc',
+        'Casablanca',
+        1,
+        'BR-2023-001',
+        CURRENT_DATE - INTERVAL '10 days',
+        5000.00,
+        6000.00,
+        'received',
+        false,
+        1
+    );
+INSERT INTO purchase_delivery_note_items (
+        delivery_note_id,
+        product_id,
+        qty,
+        price,
+        total,
+        order_no
+    )
+VALUES (1, 1, 50, 100.00, 5000.00, 1);
