@@ -1,7 +1,7 @@
 
 import { query } from "@/lib/db"
 import { JournalClient } from "../../sales/journal/journal-client"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import PageHeader from "@/components/layout/PageHeader"
 
 async function getPurchaseJournal() {
     // This query combines Purchase Orders, BL, Invoices, Payments, and Returns into a single chronological journal
@@ -97,7 +97,7 @@ export default async function PurchaseJournalPage() {
 
     return (
         <div className="space-y-6">
-            <PageHeader title="Journal Fournisseur" description="Historique chronologique des opérations d'achat" />
+            <PageHeader title="Journal Achats" description="Consultez le journal complet de vos transactions d'achat, y compris les commandes, les bons de réception, les factures, les paiements et les retours." />
             <JournalClient data={data} title="Journal Achats" />
         </div>
     )

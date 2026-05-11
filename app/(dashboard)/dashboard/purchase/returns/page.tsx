@@ -2,7 +2,7 @@ import { Suspense } from "react"
 import { query } from "@/lib/db"
 import type { PurchaseReturn } from "@/lib/types"
 import SupplierReturnsClient from "./supplier-returns-client"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import PageHeader from "@/components/layout/PageHeader"
 
 async function getReturns() {
   const returns = await query<PurchaseReturn>(

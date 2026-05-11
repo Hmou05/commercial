@@ -1,6 +1,5 @@
 "use client"
 
-import { formatCurrency } from "@/lib/utils"
 import { amountToWordsFr } from "@/lib/number-to-words-fr"
 
 interface PrintItem {
@@ -47,20 +46,13 @@ export function DocumentPrintTemplate({
     type,
     number,
     date,
-    dueDate,
     partnerName,
     partnerAddress,
     partnerPhone,
-    partnerEmail,
-    partnerIce,
     partnerCode,
     items,
     totalHt,
     totalTtc,
-    taxRate,
-    taxName,
-    notes,
-    status,
     company,
 }: DocumentPrintTemplateProps) {
     const taxAmount = totalTtc - totalHt

@@ -2,7 +2,7 @@
 import { query } from "@/lib/db"
 import type { Customer } from "@/lib/types"
 import { CustomerBalanceClient } from "./balance-client"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import PageHeader from "@/components/layout/PageHeader"
 
 async function getCustomerBalances() {
     const customers = await query<Customer>(`
@@ -19,7 +19,7 @@ export default async function CustomerBalancePage() {
 
     return (
         <div className="space-y-6">
-            <PageHeader title="Solde Clientèle" description="État des soldes impayés par client" />
+            <PageHeader title="Customer Balances" description="View and manage customer balances" />
             <CustomerBalanceClient data={customers} />
         </div>
     )

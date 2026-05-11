@@ -2,7 +2,7 @@ import { query } from "@/lib/db"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Package, AlertTriangle, CheckCircle, XCircle } from "lucide-react"
 import { StockTable } from "./stock-table"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import PageHeader from "@/components/layout/PageHeader"
 
 interface StockItem {
   id: number
@@ -64,8 +64,6 @@ export default async function InventoryPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Inventaire" description="Surveillez les niveaux de stock dans les entrepôts" />
-
       <div className="grid gap-4 md:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">

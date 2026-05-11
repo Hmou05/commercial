@@ -2,6 +2,7 @@ import { query } from "@/lib/db"
 import { getSession } from "@/lib/auth"
 import { FinanceOverview } from "./finance-overview"
 import { format, differenceInDays } from "date-fns"
+import PageHeader from "@/components/layout/PageHeader"
 
 async function getFinanceData() {
     const data = await query<any>(`
@@ -64,10 +65,7 @@ export default async function FinancePage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex flex-col gap-1">
-                <h1 className="text-3xl font-black tracking-tight">Financial Hub</h1>
-                <p className="text-muted-foreground">Real-time revenue and collections insights.</p>
-            </div>
+            <PageHeader title="Financial Overview" description="Get insights into your financial health and performance." />
 
             <FinanceOverview stats={stats} agingData={agingData} />
         </div>

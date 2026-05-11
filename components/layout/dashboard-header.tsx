@@ -11,21 +11,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { LogOut, User, Settings, Search } from "lucide-react"
+import { LogOut, User, Settings } from "lucide-react"
 import { logoutAction } from "@/app/(auth)/actions"
 import type { UserSession } from "@/lib/types"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { CommandPalette } from "@/components/command-palette"
-import Link from "next/link"
 import { useModule } from "@/app/providers/module-provider"
-import { useHeader } from "@/app/providers/header-context"
 interface DashboardHeaderProps {
   user: UserSession
 }
 
 export function DashboardHeader({ user }: DashboardHeaderProps) {
   const router = useRouter()
-  const pathname = usePathname()
 
   async function handleLogout() {
     await logoutAction()
@@ -34,21 +31,11 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
   }
 
   const { currentModule, setModule } = useModule()
-  const { title, description } = useHeader()
 
   return (
     <header className="sticky top-0 z-10 flex h-24 items-center justify-between gap-8 bg-background/40 backdrop-blur-2xl px-12 border-b border-border/20">
       <div className="flex items-center gap-6">
         <SidebarTrigger className="h-11 w-11 rounded-2xl hover:bg-primary/10 hover:text-primary transition-all border-none bg-white/50 shadow-sm" />
-
-        {title && (
-          <div className="flex flex-col">
-            <h2 className="text-xl font-black text-gray-900 leading-tight">{title}</h2>
-            {description && (
-              <p className="text-xs font-bold text-muted-foreground leading-tight mt-0.5">{description}</p>
-            )}
-          </div>
-        )}
       </div>
 
       <div className="flex items-center p-1.5 bg-white/60 rounded-2xl border border-border/30 shadow-sm">

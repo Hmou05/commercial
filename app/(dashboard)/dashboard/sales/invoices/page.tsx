@@ -1,7 +1,7 @@
 import { query } from "@/lib/db"
 import type { SalesInvoice } from "@/lib/types"
 import { InvoicesClient } from "./invoices-client"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import PageHeader from "@/components/layout/PageHeader"
 
 async function getInvoices() {
   const invoices = await query<SalesInvoice>(`
@@ -16,7 +16,7 @@ export default async function InvoicesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Factures Client" description="Gérer les factures de vente et suivre les paiements" />
+      <PageHeader title="Invoices" description="Manage your sales invoices" />
       <InvoicesClient invoices={invoices} />
     </div>
   )

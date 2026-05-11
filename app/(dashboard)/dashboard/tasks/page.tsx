@@ -1,6 +1,6 @@
 import { query } from "@/lib/db"
 import { TasksBoard } from "./tasks-board"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import PageHeader from "@/components/layout/PageHeader"
 
 export default async function TasksPage() {
   const tasks = await query(`

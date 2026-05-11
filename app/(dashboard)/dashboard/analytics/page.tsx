@@ -10,7 +10,7 @@ import {
 } from "./queries"
 import { SalesTrendChart, InventoryHealthChart } from "./analytics-charts"
 import { DollarSign, TrendingUp, Package } from "lucide-react"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import PageHeader from "@/components/layout/PageHeader"
 
 const COLORS = ["#3b82f6", "#2563eb", "#1d4ed8", "#1e40af", "#1e3a8a"]
 
@@ -31,7 +31,7 @@ export default async function AnalyticsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Analytics & Reports" description="Comprehensive business metrics and insights" />
+      <PageHeader title="Analytics Dashboard" description={`Welcome back, ${session?.user?.name || "User"}! Here's an overview of your business performance.`} />
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>

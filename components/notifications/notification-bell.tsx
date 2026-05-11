@@ -29,7 +29,6 @@ interface Notification {
 export function NotificationBell() {
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [open, setOpen] = useState(false)
-  const [loading, setLoading] = useState(false)
   const [lastCount, setLastCount] = useState(0)
 
   useEffect(() => {

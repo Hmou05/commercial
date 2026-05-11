@@ -31,7 +31,6 @@ import { KitForm } from "./kit-form"
 import { deleteProduct, getKitComponents } from "./actions"
 import { undoDelete } from "@/lib/undo-actions"
 import { adjustStock } from "../inventory/actions"
-import { useHeader } from "@/app/providers/header-context"
 import { ExportButton } from "@/components/export/export-button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -49,13 +48,8 @@ interface ProductsClientProps {
 }
 
 export function ProductsClient({ products, taxes, categories, warehouses }: ProductsClientProps) {
-  const { setHeader } = useHeader()
   useAutoRefresh()
   const router = useRouter()
-
-  useEffect(() => {
-    setHeader("Catalogue Articles", "Gérez l'ensemble de vos produits, services et kits")
-  }, [setHeader])
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)

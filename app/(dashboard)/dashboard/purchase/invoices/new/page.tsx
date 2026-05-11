@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import type { Supplier, Product } from "@/lib/types"
 import { SupplierInvoiceForm } from "../invoice-form"
+import PageHeader from "@/components/layout/PageHeader"
 
 async function getSuppliers() {
   return await query<Supplier>(`
@@ -73,10 +74,7 @@ export default async function NewSupplierInvoicePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">New Supplier Invoice</h1>
-        <p className="text-muted-foreground">Record a new invoice from a supplier</p>
-      </div>
+      <PageHeader title="New Purchase Invoice" description="Create a new purchase invoice for received deliveries." />
       <SupplierInvoiceForm
         suppliers={suppliers}
         products={products}

@@ -2,7 +2,7 @@ import { Suspense } from "react"
 import { query } from "@/lib/db"
 import type { SalesReturn } from "@/lib/types"
 import ReturnsClient from "./returns-client"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import PageHeader from "@/components/layout/PageHeader"
 
 async function getReturns() {
   const returns = await query<SalesReturn>(
@@ -30,7 +30,7 @@ export default async function ReturnsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Customer Returns" description="Manage product returns and credit notes from customers" />
+      <PageHeader title="Customer Returns" description="Manage customer returns and credit notes" />
 
       <Suspense fallback={<div>Loading...</div>}>
         <ReturnsClient returns={returns} customers={customers} />

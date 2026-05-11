@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import type { PurchaseInvoice, PaymentMethod } from "@/lib/types"
 import { SupplierPaymentForm } from "../payment-form"
+import PageHeader from "@/components/layout/PageHeader"
 
 interface LocalInvoiceOption extends PurchaseInvoice {
   supplier_name: string
@@ -35,14 +36,11 @@ export default async function NewSupplierPaymentPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Enregistrer un paiement</h1>
-        <p className="text-muted-foreground">Enregistrer un paiement pour une facture fournisseur</p>
-      </div>
+      <PageHeader title="New Supplier Payment" description="Record a payment for a supplier invoice." />
       <SupplierPaymentForm
         invoices={invoices}
         paymentMethods={paymentMethods}
-        preselectedInvoiceId={preselectedInvoice}
+        preselectedInvoiceId={preselectedInvoice ? parseInt(preselectedInvoice, 10) : undefined}
       />
     </div>
   )

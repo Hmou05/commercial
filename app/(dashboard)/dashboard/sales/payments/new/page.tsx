@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import type { SalesInvoice, PaymentMethod } from "@/lib/types"
 import { PaymentForm } from "../payment-form"
+import PageHeader from "@/components/layout/PageHeader"
 
 interface LocalInvoiceOption extends SalesInvoice {
   customer_name: string
@@ -30,16 +31,14 @@ export default async function NewPaymentPage({
 }: {
   searchParams: Promise<{ invoice?: string }>
 }) {
-  const { invoice: preselectedInvoice } = await searchParams
+  const { invoice } = await searchParams
+  const preselectedInvoiceId = invoice ? Number(invoice) : undefined
   const [invoices, paymentMethods] = await Promise.all([getUnpaidInvoices(), getPaymentMethods()])
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Enregistrer un paiement</h1>
-        <p className="text-muted-foreground">Enregistrer un paiement pour une facture client</p>
-      </div>
-      <PaymentForm invoices={invoices} paymentMethods={paymentMethods} preselectedInvoiceId={preselectedInvoice} />
+      <PageHeader title="New Payment" description="Record a payment for a customer invoice" />
+      <PaymentForm invoices={invoices} paymentMethods={paymentMethods} preselectedInvoiceId={preselectedInvoiceId} />
     </div>
   )
 }

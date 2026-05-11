@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import type { Supplier, Product } from "@/lib/types"
 import { OrderForm } from "../order-form"
+import PageHeader from "@/components/layout/PageHeader"
 
 async function getSuppliers() {
   return await query<Supplier>(`
@@ -23,10 +24,7 @@ export default async function NewOrderPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">New Purchase Order</h1>
-        <p className="text-muted-foreground">Create a purchase order for a supplier</p>
-      </div>
+      <PageHeader title="New Purchase Order" description="Create a new purchase order to send to your suppliers." />
       <OrderForm suppliers={suppliers} products={products} />
     </div>
   )

@@ -1,7 +1,7 @@
 import { query } from "@/lib/db"
 import type { Quote, Customer, Product } from "@/lib/types"
 import { QuotesClient } from "./quotes-client"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import PageHeader from "@/components/layout/PageHeader"
 
 interface QuoteWithCustomer extends Quote {
   customer_name: string

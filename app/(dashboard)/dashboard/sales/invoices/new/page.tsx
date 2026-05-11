@@ -2,6 +2,7 @@ import { query } from "@/lib/db"
 import type { Customer, Product } from "@/lib/types"
 import { InvoiceForm } from "../invoice-form"
 import { getValidatedDeliveryNotes } from "../actions"
+import PageHeader from "@/components/layout/PageHeader"
 
 async function getCustomers() {
   return await query<Customer>(`
@@ -36,10 +37,7 @@ export default async function NewInvoicePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">New Invoice</h1>
-        <p className="text-muted-foreground">Choose a source or create manually</p>
-      </div>
+      <PageHeader title="New Invoice" description="Create a new manual invoice" />
       <InvoiceForm
         customers={customers}
         products={products}

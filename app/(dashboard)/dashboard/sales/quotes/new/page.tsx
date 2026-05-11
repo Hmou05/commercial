@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import type { Customer, Product } from "@/lib/types"
 import { QuoteForm } from "../quote-form"
+import PageHeader from "@/components/layout/PageHeader"
 
 async function getCustomers() {
   return await query<Customer>(`
@@ -24,10 +25,7 @@ export default async function NewQuotePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">New Quote</h1>
-        <p className="text-muted-foreground">Create a new quotation for a customer</p>
-      </div>
+      <PageHeader title="New Quote" description="Create a new quotation for a customer" />
       <QuoteForm customers={customers} products={products} />
     </div>
   )

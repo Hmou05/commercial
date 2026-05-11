@@ -1,6 +1,6 @@
 "use server"
 
-export async function exportToCSV(data: any[], filename: string): Promise<string> {
+export async function exportToCSV(data: any[]): Promise<string> {
   if (data.length === 0) return ""
 
   const headers = Object.keys(data[0])
@@ -23,7 +23,7 @@ export async function exportToCSV(data: any[], filename: string): Promise<string
 export async function exportToExcel(data: any[], filename: string) {
   // For now, we'll use CSV format which Excel can open
   // In a real implementation, you would use a library like xlsx
-  return exportToCSV(data, filename)
+  return exportToCSV(data)
 }
 
 export async function generatePDF(html: string): Promise<Blob> {

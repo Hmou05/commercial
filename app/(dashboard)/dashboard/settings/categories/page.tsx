@@ -1,6 +1,6 @@
 import { query } from "@/lib/db"
 import { ProductCategoriesClient } from "./categories-client"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import PageHeader from "@/components/layout/PageHeader"
 
 interface ProductCategory {
   id: number

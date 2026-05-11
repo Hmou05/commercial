@@ -17,7 +17,6 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from "@/components/ui/popover"
-import type { Product } from "@/lib/types"
 
 interface ProductSearchProps {
     products: any[]

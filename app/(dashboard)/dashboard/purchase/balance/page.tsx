@@ -2,7 +2,7 @@
 import { query } from "@/lib/db"
 import type { Supplier } from "@/lib/types"
 import { SupplierBalanceClient } from "./balance-client"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import PageHeader from "@/components/layout/PageHeader"
 
 async function getSupplierBalances() {
     const suppliers = await query<Supplier>(`
@@ -19,7 +19,7 @@ export default async function SupplierBalancePage() {
 
     return (
         <div className="space-y-6">
-            <PageHeader title="Solde Fournisseur" description="État des soldes dus aux fournisseurs" />
+            <PageHeader title="Supplier Balance" description="View outstanding balances with suppliers." />
             <SupplierBalanceClient data={suppliers} />
         </div>
     )

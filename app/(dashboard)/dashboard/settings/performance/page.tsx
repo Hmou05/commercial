@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ArrowLeft, Zap, Database, RefreshCw, Trash2, Loader2 } from "lucide-react"
 import Link from "next/link"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+
 import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog"
 import { useSettings } from "@/app/providers/settings-context"
 import {
@@ -20,6 +20,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import PageHeader from "@/components/layout/PageHeader"
 
 export default function PerformanceSettingsPage() {
   const [isLoading, setIsLoading] = useState(true)

@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import type { CustomerPayment } from "@/lib/types"
 import { PaymentsClient } from "./payments-client"
+import PageHeader from "@/components/layout/PageHeader"
 
 interface PaymentWithDetails extends CustomerPayment {
   invoice_number: number
@@ -28,10 +29,7 @@ export default async function PaymentsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Paiements Clients</h1>
-        <p className="text-muted-foreground">Suivi des paiements reçus des clients</p>
-      </div>
+      <PageHeader title="Payments" description="Track payments received from customers" />
       <PaymentsClient payments={payments} />
     </div>
   )

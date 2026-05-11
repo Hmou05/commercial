@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import { UsersManagementClient } from "./users-management-client"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import PageHeader from "@/components/layout/PageHeader"
+
 
 interface UserWithRole {
   id: number

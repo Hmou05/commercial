@@ -1,12 +1,12 @@
 import { getSession } from "@/lib/auth";
 import { DashboardMetrics } from "./dashboard-metrics";
 import { TrendingUp, MoreHorizontal, History, Zap } from "lucide-react";
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
 import { getDashboardData } from "./actions";
 import { formatDistanceToNow } from "date-fns";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import PageHeader from "@/components/layout/PageHeader";
 
 export default async function DashboardPage() {
   const session = await getSession();
@@ -17,14 +17,7 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-12 animate-in-fade fill-mode-forwards pb-20">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-8 px-2">
-        <PageHeader
-          title="Dashboard Overview"
-          description={
-            <>
-              Welcome back, <span className="text-primary font-black underline underline-offset-8 decoration-primary/20">{session?.name?.split(' ')[0]}</span>. Your commercial ecosystem is performing at peak efficiency today.
-            </>
-          }
-        />
+        <PageHeader title="Dashboard Overview" description={`Welcome back, ${session?.name?.split(' ')[0]}. Your commercial ecosystem is performing at peak efficiency today.`} />
 
         <div className="animate-in-slide-up stagger-2 flex items-center gap-4">
           <Button className="h-14 px-8 rounded-2xl bg-primary text-primary-foreground font-black text-sm shadow-2xl shadow-primary/30 hover:scale-105 active:scale-95 transition-all flex items-center gap-3">

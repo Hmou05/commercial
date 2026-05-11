@@ -35,7 +35,6 @@ export function LineItemsTable({
   onSelectProduct,
   onRemoveLine,
   onMoveLine,
-  taxRate = 0,
   emptyMessage = "No items added",
   currency = "MAD",
   disabled = false,

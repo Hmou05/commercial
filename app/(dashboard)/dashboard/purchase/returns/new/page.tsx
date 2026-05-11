@@ -2,6 +2,7 @@ import { query } from "@/lib/db"
 import { getSession } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import SupplierReturnForm from "./supplier-return-form"
+import PageHeader from "@/components/layout/PageHeader"
 
 async function getSuppliers() {
   const suppliers = await query<{ id: number; name: string }>(
@@ -25,10 +26,7 @@ export default async function NewSupplierReturnPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">New Supplier Return</h1>
-        <p className="text-muted-foreground">Create a return to supplier</p>
-      </div>
+      <PageHeader title="New Supplier Return" description="Create a return to supplier" />
       <SupplierReturnForm suppliers={suppliers} products={products} />
     </div>
   )

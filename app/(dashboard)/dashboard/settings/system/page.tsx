@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { ArrowLeft, Loader2 } from "lucide-react"
 import Link from "next/link"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+
 import { useSettings } from "@/app/providers/settings-context"
 import {
   AlertDialog,
@@ -19,6 +19,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import PageHeader from "@/components/layout/PageHeader"
 
 export default function SystemSettingsPage() {
   const [isLoading, setIsLoading] = useState(true)

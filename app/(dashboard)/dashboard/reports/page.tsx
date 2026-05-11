@@ -1,5 +1,6 @@
 import { Metadata } from "next"
 import { ReportsClient } from "./reports-client"
+import PageHeader from "@/components/layout/PageHeader"
 
 export const metadata: Metadata = {
     title: "Reports | Dashboard",
@@ -9,9 +10,7 @@ export const metadata: Metadata = {
 export default function ReportsPage() {
     return (
         <div className="flex-1 space-y-4 p-8 pt-6">
-            <div className="flex items-center justify-between space-y-2">
-                <h2 className="text-3xl font-bold tracking-tight">Reports</h2>
-            </div>
+            <PageHeader title="Reports" description="Financial reports and analytics" />
             <ReportsClient />
         </div>
     )

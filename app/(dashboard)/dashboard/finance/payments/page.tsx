@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge"
 import { format, differenceInDays } from "date-fns"
 import type { ColumnDef } from "@tanstack/react-table"
 import Link from "next/link"
-import { Eye, Clock, AlertCircle } from "lucide-react"
+import { Eye, AlertCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 async function getUnpaidInvoices() {

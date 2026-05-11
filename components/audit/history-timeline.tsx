@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 
 interface HistoryTimelineProps {
-  recordid: number
+  recordId: number
   tableName: string
 }
 

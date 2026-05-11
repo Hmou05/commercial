@@ -47,7 +47,7 @@ export async function logAuditEntry(
   }
 }
 
-export async function getAuditHistory(tableName?: string, recordId?: string): Promise<AuditEntry[]> {
+export async function getAuditHistory(tableName?: string, recordId?: number): Promise<AuditEntry[]> {
   try {
     let sql = `
       SELECT

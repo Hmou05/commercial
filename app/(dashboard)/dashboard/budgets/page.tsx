@@ -1,6 +1,6 @@
 import { getBudgets, getExpenses } from "./queries"
 import { BudgetsClient } from "./budgets-client"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import PageHeader from "@/components/layout/PageHeader"
 
 export default async function BudgetsPage() {
   const [budgets, expenses] = await Promise.all([
@@ -10,10 +10,7 @@ export default async function BudgetsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader 
-        title="Gestion des Budgets & Dépenses" 
-        description="Suivez vos budgets et enregistrez vos dépenses en temps réel." 
-      />
+      <PageHeader title="Budgets & Expenses" description="Track and manage your budgets and expenses effectively." />
       <BudgetsClient 
         initialBudgets={budgets} 
         expenses={expenses}

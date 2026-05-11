@@ -8,11 +8,11 @@ import { Package, Truck, ShoppingCart, ArrowDown, ArrowUp } from "lucide-react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { getSupplierMovements, getCustomerMovements } from "./actions"
 import { formatDate } from "@/lib/date-utils"
-import { useHeader } from "@/app/providers/header-context"
 import { useEffect } from "react"
 import { Input } from "@/components/ui/input"
 import { Search } from "lucide-react"
 import Link from "next/link"
+import PageHeader from "@/components/layout/PageHeader"
 
 interface Product {
     id: number
@@ -53,16 +53,11 @@ interface MovementsClientProps {
 }
 
 export function MovementsClient({ products }: MovementsClientProps) {
-    const { setHeader } = useHeader()
     const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
     const [supplierMovements, setSupplierMovements] = useState<SupplierMovement[]>([])
     const [customerMovements, setCustomerMovements] = useState<CustomerMovement[]>([])
     const [loading, setLoading] = useState(false)
     const [searchQuery, setSearchQuery] = useState("")
-
-    useEffect(() => {
-        setHeader("Mouvements de Stock", "Consultez les entrées et sorties de stock par produit")
-    }, [setHeader])
 
     const filteredProducts = products.filter(product =>
         product.name.toLowerCase().includes(searchQuery.toLowerCase())

@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import type { SupplierPayment } from "@/lib/types"
 import { SupplierPaymentsClient } from "./payments-client"
+import PageHeader from "@/components/layout/PageHeader"
 
 interface PaymentWithDetails extends SupplierPayment {
   invoice_number: number
@@ -28,10 +29,7 @@ export default async function SupplierPaymentsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Paiements Fournisseurs</h1>
-        <p className="text-muted-foreground">Suivi des paiements effectués aux fournisseurs</p>
-      </div>
+      <PageHeader title="Supplier Payments" description="Manage and track payments made to suppliers for purchase invoices." />
       <SupplierPaymentsClient payments={payments} />
     </div>
   )

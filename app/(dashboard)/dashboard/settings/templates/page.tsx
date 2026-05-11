@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import { TemplateBuilder } from "./template-builder"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import PageHeader from "@/components/layout/PageHeader"
+
 
 export default async function TemplatesPage() {
   const templates = await query(`

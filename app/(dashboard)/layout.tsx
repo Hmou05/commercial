@@ -6,7 +6,6 @@ import { DashboardHeader } from "@/components/layout/dashboard-header"
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
 import { KeyboardShortcutsProvider } from "@/components/keyboard-shortcuts-provider"
 import { ModuleProvider } from "@/app/providers/module-provider"
-import { HeaderProvider } from "@/app/providers/header-context"
 import { SettingsProvider } from "@/app/providers/settings-context"
 
 
@@ -23,7 +22,6 @@ export default async function DashboardLayout({
 
   return (
     <SettingsProvider>
-      <HeaderProvider>
         <ModuleProvider>
           <SidebarProvider>
             <DashboardSidebar user={session} />
@@ -38,7 +36,6 @@ export default async function DashboardLayout({
             <KeyboardShortcutsProvider />
           </SidebarProvider>
         </ModuleProvider>
-      </HeaderProvider>
     </SettingsProvider>
   )
 }

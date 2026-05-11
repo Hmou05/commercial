@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import type { Supplier, Product } from "@/lib/types"
 import { SupplierDeliveryNoteForm } from "../delivery-note-form"
+import PageHeader from "@/components/layout/PageHeader"
 
 async function getSuppliers() {
   return await query<Supplier>(`
@@ -34,10 +35,7 @@ export default async function NewSupplierDeliveryNotePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">New Supplier Delivery Note</h1>
-        <p className="text-muted-foreground">Record a new delivery from a supplier</p>
-      </div>
+      <PageHeader title="New Delivery Note" description="Create a new delivery note for incoming products." />
       <SupplierDeliveryNoteForm
         suppliers={suppliers}
         products={products}

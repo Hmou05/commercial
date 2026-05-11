@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import type { Product, Category, Tax, Warehouse } from "@/lib/types"
 import { ProductsClient } from "./products-client"
+import PageHeader from "@/components/layout/PageHeader"
 
 async function getProducts() {
   const products = await query<Product>(`
@@ -43,6 +44,7 @@ export default async function ProductsPage() {
 
   return (
     <div className="space-y-6">
+      <PageHeader title="Products" description="Manage your product catalog, including details, pricing, and inventory." />
       <ProductsClient
         products={products}
         taxes={taxes}

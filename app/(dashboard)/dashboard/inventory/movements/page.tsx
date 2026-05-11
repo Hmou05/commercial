@@ -1,4 +1,4 @@
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import PageHeader from "@/components/layout/PageHeader"
 import { getProductsWithStock } from "./actions"
 import { MovementsClient } from "./movements-client"
 
@@ -7,7 +7,7 @@ export default async function MovementsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Mouvements de Stock" description="Consultez les entrées et sorties de stock par produit" />
+      <PageHeader title="Movements" description="View and manage inventory movements." />
       <MovementsClient products={products} />
     </div>
   )

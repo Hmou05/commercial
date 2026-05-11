@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import { RolesClient } from "./roles-client"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import PageHeader from "@/components/layout/PageHeader"
+
 
 interface Role {
   id: number

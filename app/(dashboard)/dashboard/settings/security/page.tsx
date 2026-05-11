@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ArrowLeft, Lock, Shield, Key, Clock, Loader2 } from "lucide-react"
 import Link from "next/link"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+
 import { Badge } from "@/components/ui/badge"
 import { useSettings } from "@/app/providers/settings-context"
 import {
@@ -20,6 +20,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import PageHeader from "@/components/layout/PageHeader"
 
 export default function SecuritySettingsPage() {
   const [isLoading, setIsLoading] = useState(true)

@@ -1,7 +1,7 @@
 import { query } from "@/lib/db"
 import type { Warehouse } from "@/lib/types"
 import { WarehousesClient } from "./warehouses-client"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import PageHeader from "@/components/layout/PageHeader"
 
 async function getWarehouses() {
   const warehouses = await query<Warehouse>(`

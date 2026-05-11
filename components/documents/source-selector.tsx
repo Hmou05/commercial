@@ -3,9 +3,8 @@
 import { useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { FileText, Plus, Check, Search } from "lucide-react"
+import { FileText, Plus, Search } from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Label } from "@/components/ui/label"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
 
@@ -21,7 +20,7 @@ interface DocumentSourceSelectorProps {
     type: "delivery-note" | "invoice"
     sourceDocuments: SourceDocument[]
     onSelectManual: () => void
-    onSelectSources: (ids: string[]) => void
+    onSelectSources: (ids: number[]) => void
 }
 
 export function DocumentSourceSelector({
@@ -30,7 +29,7 @@ export function DocumentSourceSelector({
     onSelectManual,
     onSelectSources,
 }: DocumentSourceSelectorProps) {
-    const [selectedIds, setSelectedIds] = useState<string[]>([])
+    const [selectedIds, setSelectedIds] = useState<number[]>([])
     const [search, setSearch] = useState("")
 
     const filteredDocs = sourceDocuments.filter(

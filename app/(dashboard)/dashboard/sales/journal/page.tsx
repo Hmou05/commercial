@@ -1,7 +1,7 @@
 
 import { query } from "@/lib/db"
 import { JournalClient } from "./journal-client"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import PageHeader from "@/components/layout/PageHeader"
 
 async function getSalesJournal() {
     // This query combines BL, Invoices, Payments, and Returns into a single chronological journal
@@ -84,7 +84,7 @@ export default async function SalesJournalPage() {
 
     return (
         <div className="space-y-6">
-            <PageHeader title="Journal Clientèle" description="Historique chronologique des opérations de vente" />
+            <PageHeader title="Sales Journal" description="Chronological history of sales operations" />
             <JournalClient data={data} title="Journal Ventes" />
         </div>
     )

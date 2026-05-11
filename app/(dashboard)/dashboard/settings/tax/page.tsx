@@ -2,7 +2,8 @@ import { query } from "@/lib/db"
 import { getSession } from "@/lib/auth"
 import { TaxClient } from "./tax-client"
 import { redirect } from "next/navigation"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import PageHeader from "@/components/layout/PageHeader"
+
 
 async function getTaxes() {
   try {

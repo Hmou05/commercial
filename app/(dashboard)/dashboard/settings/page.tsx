@@ -3,7 +3,7 @@ import { redirect } from "next/navigation"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import Link from "next/link"
 import { Settings, CreditCard, Bell, Lock, Zap, BarChart3, BookPlus } from "lucide-react"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+import PageHeader from "@/components/layout/PageHeader"
 
 export default async function SettingsPage() {
   const session = await getSession()

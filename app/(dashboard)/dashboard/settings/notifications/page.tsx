@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import { ArrowLeft, Bell, Volume2, Monitor } from "lucide-react"
 import Link from "next/link"
-import PageHeader from "@/app/(dashboard)/dashboard/components/dashboard-page-header"
+
 import { requestNotificationPermission } from "@/lib/notification-channels"
 import {
   AlertDialog,
@@ -18,6 +18,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import PageHeader from "@/components/layout/PageHeader"
 
 export default function NotificationsPage() {
   const [preferences, setPreferences] = useState<any[]>([])

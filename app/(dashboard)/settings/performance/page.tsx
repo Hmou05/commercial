@@ -2,14 +2,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { indexingRecommendations } from "@/lib/indexing-strategy"
 import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import PageHeader from "@/components/layout/PageHeader"
 
 export default function PerformancePage() {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Performance Optimization</h1>
-        <p className="text-muted-foreground">Database optimization and caching strategies</p>
-      </div>
+      <PageHeader title="Performance Optimization" description="Database optimization and caching strategies" />
 
       <Card>
         <CardHeader>

@@ -21,7 +21,7 @@ interface ExportDocumentButtonProps {
   fileName: string
 }
 
-export function ExportDocumentButton({ document, documentType, fileName }: ExportDocumentButtonProps) {
+export function ExportDocumentButton({ document, fileName }: ExportDocumentButtonProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [showErrorDialog, setShowErrorDialog] = useState(false)
 

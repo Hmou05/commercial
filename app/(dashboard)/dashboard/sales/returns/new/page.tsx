@@ -1,5 +1,6 @@
 import { query } from "@/lib/db"
 import ReturnForm from "../return-form"
+import PageHeader from "@/components/layout/PageHeader";
 
 async function getCustomers() {
   const customers = await query<{ id: number; name: string }>(
@@ -33,10 +34,7 @@ export default async function NewReturnPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">New Customer Return</h1>
-        <p className="text-muted-foreground">Create a new return/credit note for a customer</p>
-      </div>
+      <PageHeader title="New Return" description="Create a new return for a customer" />
 
       <ReturnForm customers={customers} products={products} />
     </div>
