@@ -31,7 +31,7 @@ export function LoginForm() {
   return (
     <Card>
       <form action={handleSubmit}>
-        <CardContent className="pt-6 space-y-4">
+        <CardContent className="space-y-4">
           {error && <div className="p-3 text-sm text-destructive bg-destructive/10 rounded-md">{error}</div>}
 
           <div className="space-y-2">
@@ -59,7 +59,7 @@ export function LoginForm() {
           </div>
         </CardContent>
 
-        <CardFooter>
+        <CardFooter className="pt-6">
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? "Signing in..." : "Sign in"}
           </Button>
