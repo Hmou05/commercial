@@ -13,7 +13,6 @@ import {
     UserCog,
     HardHat,
     History,
-    Boxes,
     ArrowLeftRight,
     Wallet,
     BarChart3,

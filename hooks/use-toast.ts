@@ -53,7 +53,7 @@ interface State {
   toasts: ToasterToast[]
 }
 
-const toastTimeouts = new Map<string, ReturnType<typeof setTimeout>>()
+const toastTimeouts = new Map<number, ReturnType<typeof setTimeout>>()
 
 const addToRemoveQueue = (toastId: number) => {
   if (toastTimeouts.has(toastId)) {
@@ -64,7 +64,7 @@ const addToRemoveQueue = (toastId: number) => {
     toastTimeouts.delete(toastId)
     dispatch({
       type: 'REMOVE_TOAST',
-      toastId: toastId,
+      toastId: toastId
     })
   }, TOAST_REMOVE_DELAY)
 
@@ -184,7 +184,7 @@ function useToast() {
   return {
     ...state,
     toast,
-    dismiss: (toastId?: string) => dispatch({ type: 'DISMISS_TOAST', toastId }),
+    dismiss: (toastId?: number) => dispatch({ type: 'DISMISS_TOAST', toastId }),
   }
 }
 
