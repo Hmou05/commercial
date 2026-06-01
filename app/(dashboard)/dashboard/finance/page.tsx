@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth"
 import { FinanceOverview } from "./finance-overview"
 import { format, differenceInDays } from "date-fns"
 import PageHeader from "@/components/layout/PageHeader"
+import { getCashFlowForecast, getAccountBalance } from "../finance/payments-report/actions"
 
 async function getFinanceData() {
     const data = await query<any>(`
@@ -62,12 +63,16 @@ async function getFinanceData() {
 
 export default async function FinancePage() {
     const { stats, agingData } = await getFinanceData()
+    const [forecast, accountBalance] = await Promise.all([
+        getCashFlowForecast(),
+        getAccountBalance(),
+    ])
 
     return (
         <div className="space-y-6">
             <PageHeader title="Financial Overview" description="Get insights into your financial health and performance." />
 
-            <FinanceOverview stats={stats} agingData={agingData} />
+            <FinanceOverview stats={stats} agingData={agingData} forecast={forecast} accountBalance={accountBalance} />
         </div>
     )
 }

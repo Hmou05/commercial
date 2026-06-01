@@ -48,6 +48,7 @@ export const purchasingNavItems = [
 
 export const adminNavItems = [
     { title: "Finance Hub", href: "/dashboard/finance", icon: Wallet },
+    { title: "Rapport Paiements", href: "/dashboard/finance/payments-report", icon: BarChart3 },
     { title: "Rapports", href: "/dashboard/reports", icon: BarChart3 },
     { title: "Gestion Utilisateurs", href: "/dashboard/settings/users", icon: UserCog },
     { title: "Logs d'audit", href: "/dashboard/settings/audit-logs", icon: History },

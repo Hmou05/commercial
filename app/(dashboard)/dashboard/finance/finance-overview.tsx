@@ -7,8 +7,17 @@ import {
     Clock,
     AlertCircle,
     TrendingUp,
-    Receipt
+    Receipt,
+    Banknote,
 } from "lucide-react"
+import { Line, LineChart, CartesianGrid, XAxis, YAxis } from "recharts"
+import {
+    ChartConfig,
+    ChartContainer,
+    ChartTooltip,
+    ChartTooltipContent,
+} from "@/components/ui/chart"
+import type { ForecastDay } from "../finance/payments-report/actions"
 
 interface FinanceOverviewProps {
     stats: {
@@ -24,9 +33,18 @@ interface FinanceOverviewProps {
         count: number
         color: string
     }>
+    forecast: ForecastDay[]
+    accountBalance: number
 }
 
-export function FinanceOverview({ stats, agingData }: FinanceOverviewProps) {
+const balanceChartConfig = {
+    balance: {
+        label: "Solde prévu",
+        color: "#3b82f6",
+    },
+} satisfies ChartConfig
+
+export function FinanceOverview({ stats, agingData, forecast, accountBalance }: FinanceOverviewProps) {
     return (
         <div className="space-y-8">
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -148,6 +166,74 @@ export function FinanceOverview({ stats, agingData }: FinanceOverviewProps) {
                     </CardContent>
                 </Card>
             </div>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <Banknote className="h-5 w-5" />
+                        Évolution du Solde - 5 Mois
+                    </CardTitle>
+                    <CardDescription>
+                        Projection basée sur les factures impayées (échéances) et les frais bancaires
+                        {accountBalance > 0 && <> — Solde actuel : {accountBalance.toLocaleString("fr-FR")} MAD</>}
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <ChartContainer config={balanceChartConfig} className="h-[350px] w-full">
+                        <LineChart
+                            accessibilityLayer
+                            data={forecast.map((d) => ({
+                                label: d.dateLabel,
+                                balance: Math.round(d.balance * 100) / 100,
+                            }))}
+                        >
+                            <CartesianGrid vertical={false} />
+                            <XAxis
+                                dataKey="label"
+                                tickLine={false}
+                                tickMargin={10}
+                                axisLine={false}
+                                interval={Math.max(1, Math.floor(forecast.length / 10))}
+                                tickFormatter={(value, index) => {
+                                    const day = forecast[index]
+                                    return day && new Date(day.date).getDate() === 1 ? day.dateLabel : ""
+                                }}
+                            />
+                            <YAxis
+                                tickLine={false}
+                                axisLine={false}
+                                tickFormatter={(value: number) => `${(value / 1000).toFixed(0)}k`}
+                                domain={[
+                                    Math.min(...forecast.map((d) => d.balance), 0) < 0
+                                        ? Math.min(...forecast.map((d) => d.balance)) * 1.1
+                                        : 0,
+                                    "auto",
+                                ]}
+                            />
+                            <ChartTooltip
+                                content={
+                                    <ChartTooltipContent
+                                        formatter={(value: any) =>
+                                            new Intl.NumberFormat("fr-FR", {
+                                                style: "currency",
+                                                currency: "MAD",
+                                            }).format(Number(value))
+                                        }
+                                    />
+                                }
+                            />
+                            <Line
+                                type="monotone"
+                                dataKey="balance"
+                                stroke="var(--color-balance)"
+                                strokeWidth={2}
+                                dot={false}
+                                activeDot={{ r: 4 }}
+                            />
+                        </LineChart>
+                    </ChartContainer>
+                </CardContent>
+            </Card>
         </div>
     )
 }
