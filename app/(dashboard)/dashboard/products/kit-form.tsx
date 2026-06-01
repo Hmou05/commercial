@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { toast } from "sonner"
+import { cn } from "@/lib/utils"
 import { Plus, Trash2, Package } from "lucide-react"
 import type { Product, Tax, ProductComponent } from "@/lib/types"
 import { createKit, updateKit } from "./actions"
@@ -23,11 +24,13 @@ interface KitFormProps {
 }
 
 interface ComponentLine {
-    id: number | number
+    id: number
     product_id: number | ""
     product_name: string
     quantity: number
     price: number
+    buy_price_ht: number
+    buy_price_ttc: number
 }
 
 export function KitForm({ kit, kitComponents, taxes, categories, products, onSuccess }: KitFormProps) {
@@ -45,29 +48,54 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
     const productCategories = categories.filter(c => c.name !== "Service")
     const availableProducts = products.filter(p => p.product_type !== "composed" && p.product_type !== "service")
 
+    // Find matching component product to get buy prices
+    function getProductById(productId: number | "") {
+        if (!productId) return null
+        return availableProducts.find(p => p.id === productId)
+    }
+
     // Initialize components from kit
     useEffect(() => {
         if (kitComponents && kitComponents.length > 0) {
-            const initialComponents = kitComponents.map(kc => ({
-                id: kc.id,
-                product_id: kc.component_product_id,
-                product_name: kc.component_name || "",
-                quantity: Number(kc.quantity),
-                price: Number(kc.component_price) || 0,
-            }))
+            const initialComponents = kitComponents.map(kc => {
+                const product = getProductById(kc.component_product_id)
+                return {
+                    id: kc.id,
+                    product_id: kc.component_product_id,
+                    product_name: kc.component_name || "",
+                    quantity: Number(kc.quantity),
+                    price: Number(kc.component_price) || Number(product?.sell_price) || 0,
+                    buy_price_ht: Number(kc.component_buy_price_ht ?? product?.buy_price_ht) || 0,
+                    buy_price_ttc: Number(kc.component_buy_price_ttc ?? product?.buy_price_ttc) || 0,
+                }
+            })
             setComponents(initialComponents)
         }
     }, [kitComponents])
 
+    // Selected tax rate
+    const selectedTax = taxes.find(t => t.id === selectedTaxId)
+    const taxRate = selectedTax ? selectedTax.rate / 100 : 0
+
     // Calculate totals
     const totals = useMemo(() => {
         const productsTotal = components.reduce((sum, c) => sum + (c.price * c.quantity), 0)
-        const total = productsTotal + Number(installationCost)
+        const totalCost = components.reduce((sum, c) => sum + (c.buy_price_ht * c.quantity), 0)
+        const instCost = Number(installationCost) || 0
+        const ht = productsTotal + instCost
+        const ttc = ht * (1 + taxRate)
+        const margin = ht - totalCost
+        const marginRate = totalCost > 0 ? (margin / totalCost) * 100 : 0
         return {
             productsTotal,
-            total
+            totalCost,
+            installationCost: instCost,
+            ht,
+            ttc,
+            margin,
+            marginRate,
         }
-    }, [components, installationCost])
+    }, [components, installationCost, taxRate])
 
     function handleAddComponent() {
         setComponents([
@@ -78,15 +106,17 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                 product_name: "",
                 quantity: 1,
                 price: 0,
+                buy_price_ht: 0,
+                buy_price_ttc: 0,
             }
         ])
     }
 
-    function handleRemoveComponent(id: number | number) {
+    function handleRemoveComponent(id: number) {
         setComponents(components.filter(c => c.id !== id))
     }
 
-    function handleSelectProduct(lineId: number | number, productId: number) {
+    function handleSelectProduct(lineId: number, productId: number) {
         const product = availableProducts.find(p => p.id === productId)
         if (!product) return
 
@@ -97,13 +127,15 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                     product_id: productId,
                     product_name: product.name,
                     price: product.sell_price,
+                    buy_price_ht: product.buy_price_ht || 0,
+                    buy_price_ttc: product.buy_price_ttc || 0,
                 }
             }
             return c
         }))
     }
 
-    function handleUpdateQuantity(lineId: number | number, quantity: number) {
+    function handleUpdateQuantity(lineId: number, quantity: number) {
         setComponents(components.map(c => {
             if (c.id === lineId) {
                 return { ...c, quantity: Math.max(0.001, quantity) }
@@ -134,7 +166,7 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
         const data = {
             name: name.trim(),
             tax_id: selectedTaxId,
-            installation_cost: Number(installationCost),
+            installation_cost: Number(installationCost) || 0,
             components: validComponents.map(c => ({
                 product_id: Number(c.product_id),
                 quantity: c.quantity,
@@ -231,14 +263,19 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                                 <TableHeader className="sticky top-0 bg-muted/30 backdrop-blur-sm z-10 shadow-sm">
                                     <TableRow className="border-border/40 hover:bg-transparent">
                                         <TableHead className="text-[10px] uppercase font-black tracking-widest py-2">Article</TableHead>
-                                        <TableHead className="text-[10px] uppercase font-black tracking-widest py-2 text-center w-[100px]">Quantité</TableHead>
+                                        <TableHead className="text-[10px] uppercase font-black tracking-widest py-2 text-center w-[100px]">Qté</TableHead>
+                                        <TableHead className="text-[10px] uppercase font-black tracking-widest py-2 text-right">Prix Revient</TableHead>
                                         <TableHead className="text-[10px] uppercase font-black tracking-widest py-2 text-right">P.U HT</TableHead>
                                         <TableHead className="text-[10px] uppercase font-black tracking-widest py-2 text-right">Total HT</TableHead>
+                                        <TableHead className="text-[10px] uppercase font-black tracking-widest py-2 text-center w-[60px]">Stock</TableHead>
                                         <TableHead className="w-[40px]"></TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {components.map((comp) => (
+                                    {components.map((comp) => {
+                                        const product = getProductById(comp.product_id)
+                                        const stock = Number(product?.total_stock ?? product?.stock ?? 0)
+                                        return (
                                         <TableRow key={comp.id} className="border-border/20 group">
                                             <TableCell className="py-2">
                                                 <ProductSearch
@@ -248,7 +285,7 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                                                     placeholder="Rechercher..."
                                                 />
                                             </TableCell>
-                                            <TableCell className="py-2 flex justify-center">
+                                            <TableCell className="py-2">
                                                 <Input
                                                     type="number"
                                                     step="0.001"
@@ -259,10 +296,25 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                                                 />
                                             </TableCell>
                                             <TableCell className="py-2 text-right font-mono text-xs text-muted-foreground">
+                                                {comp.buy_price_ht.toFixed(2)}
+                                            </TableCell>
+                                            <TableCell className="py-2 text-right font-mono text-xs text-muted-foreground">
                                                 {comp.price.toFixed(2)}
                                             </TableCell>
                                             <TableCell className="py-2 text-right font-mono text-xs font-bold text-primary">
                                                 {(comp.price * comp.quantity).toFixed(2)}
+                                            </TableCell>
+                                            <TableCell className="py-2 text-center">
+                                                {product ? (
+                                                    <span className={cn(
+                                                        "text-[10px] font-mono px-1.5 py-0.5 rounded-full",
+                                                        stock > 0 ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                                                    )}>
+                                                        {stock}
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-[10px] text-muted-foreground">—</span>
+                                                )}
                                             </TableCell>
                                             <TableCell className="py-2">
                                                 <Button
@@ -276,7 +328,7 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                                                 </Button>
                                             </TableCell>
                                         </TableRow>
-                                    ))}
+                                    )})}
                                 </TableBody>
                             </Table>
                         </div>
@@ -286,21 +338,42 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
 
             {/* Totals & Submit */}
             <div className="flex flex-col sm:flex-row items-end sm:items-center justify-between gap-4 pt-2 border-t border-border/40">
-                <div className="flex gap-6">
+                <div className="flex flex-wrap gap-6">
+                    <div className="flex flex-col">
+                        <span className="text-[9px] font-black uppercase tracking-widest opacity-50">Total Coût HT</span>
+                        <span className="font-mono text-sm font-bold text-muted-foreground">{totals.totalCost.toFixed(2)} MAD</span>
+                    </div>
                     <div className="flex flex-col">
                         <span className="text-[9px] font-black uppercase tracking-widest opacity-50">Articles HT</span>
                         <span className="font-mono text-sm font-bold">{totals.productsTotal.toFixed(2)} MAD</span>
                     </div>
                     <div className="flex flex-col">
                         <span className="text-[9px] font-black uppercase tracking-widest opacity-50">Pose HT</span>
-                        <span className="font-mono text-sm font-bold">{Number(installationCost).toFixed(2)} MAD</span>
+                        <span className="font-mono text-sm font-bold">{totals.installationCost.toFixed(2)} MAD</span>
+                    </div>
+                    {selectedTax && (
+                        <div className="flex flex-col">
+                            <span className="text-[9px] font-black uppercase tracking-widest opacity-50">TVA ({selectedTax.rate}%)</span>
+                            <span className="font-mono text-sm font-bold text-orange-600">{(totals.ht * taxRate).toFixed(2)} MAD</span>
+                        </div>
+                    )}
+                    <div className="flex flex-col">
+                        <span className="text-[9px] font-black uppercase tracking-widest opacity-50">Marge</span>
+                        <span className={cn(
+                            "font-mono text-sm font-bold",
+                            totals.margin >= 0 ? "text-emerald-600" : "text-red-600"
+                        )}>
+                            {totals.margin.toFixed(2)} MAD ({totals.marginRate.toFixed(1)}%)
+                        </span>
                     </div>
                 </div>
 
                 <div className="flex items-center gap-6">
                     <div className="flex flex-col items-end">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-primary">Prix de Vente Kit (TTC)</span>
-                        <span className="text-xl font-black text-primary tracking-tight">{totals.total.toFixed(2)} <span className="text-[10px]">MAD</span></span>
+                        <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Total HT</span>
+                        <span className="text-base font-bold">{totals.ht.toFixed(2)} MAD</span>
+                        <span className="text-[10px] font-black uppercase tracking-widest text-primary">Total TTC</span>
+                        <span className="text-xl font-black text-primary tracking-tight">{totals.ttc.toFixed(2)} <span className="text-[10px]">MAD</span></span>
                     </div>
 
                     <Button

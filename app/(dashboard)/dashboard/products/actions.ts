@@ -208,7 +208,7 @@ export async function createService(formData: FormData) {
     await query(
       `
       INSERT INTO products (name, product_type, category_id, tax_id, buy_price_ht, buy_price_ttc, pricing, percentage, sell_price, stock_alert, created_by)
-      VALUES ($1, 'service', $2, $3, 0, 0, 'fixed', -1, $4, -1, $5)
+      VALUES ($1, 'service', $2, $3, 0, 0, 'fixed', -1, $4, 0, $5)
     `,
       [name, categoryIdNum, tax_id, sell_price, session.id],
     )
@@ -406,6 +406,8 @@ export async function getKitComponents(kitId: number): Promise<ProductComponent[
         pc.quantity,
         p.name as component_name,
         p.sell_price as component_price,
+        p.buy_price_ht as component_buy_price_ht,
+        p.buy_price_ttc as component_buy_price_ttc,
         t.rate as component_tax_rate
       FROM product_components pc
       JOIN products p ON pc.component_product_id = p.id
