@@ -29,6 +29,11 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
   const [invoiceId, setInvoiceId] = useState<number | "">(preselectedInvoiceId ? Number(preselectedInvoiceId) : "")
   const [amount, setAmount] = useState("")
   const [paymentMethodId, setPaymentMethodId] = useState("")
+  const [chequeDate, setChequeDate] = useState("")
+  const [claimingDate, setClaimingDate] = useState("")
+  const [chequeStatus, setChequeStatus] = useState("unclaimed")
+
+  const showChequeFields = paymentMethodId === "cheque" || paymentMethodId === "LCN"
 
   // Get unique customers from invoices
   const uniqueCustomers = Array.from(
@@ -62,8 +67,8 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
     }
 
     const amountValue = Number.parseFloat(amount)
-    if (amountValue <= 0) {
-      toast.error("Veuillez saisir un montant valide supérieur à 0")
+    if (amountValue <= 0 || amountValue > balance) {
+      toast.error("Montant du paiement invalide")
       return
     }
 
@@ -170,12 +175,13 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
               type="number"
               step="0.01"
               min="0.01"
+              max={balance}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               required
             />
-            {amount && Number.parseFloat(amount) <= 0 && (
-              <p className="text-sm text-destructive">Le montant doit être supérieur à 0</p>
+            {amount && (Number.parseFloat(amount) > balance || Number.parseFloat(amount) <= 0) && (
+              <p className="text-sm text-destructive">Le montant doit être compris entre 0,01 et {balance.toFixed(2)}</p>
             )}
           </div>
 
@@ -195,6 +201,35 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
               </SelectContent>
             </Select>
           </div>
+
+          {showChequeFields && (
+            <>
+              <div className="grid grid-cols-2 gap-4 p-4 border rounded-lg bg-muted/30">
+                <div className="space-y-2">
+                  <Label>Date du {paymentMethodId === "LCN" ? "LCN" : "chèque"}</Label>
+                  <Input type="date" name="cheque_date" value={chequeDate} onChange={(e) => setChequeDate(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Date d'encaissement</Label>
+                  <Input type="date" name="claiming_date" value={claimingDate} onChange={(e) => setClaimingDate(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Statut</Label>
+                  <input type="hidden" name="cheque_status" value={chequeStatus} />
+                  <Select value={chequeStatus} onValueChange={setChequeStatus}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="unclaimed">Non encaissé</SelectItem>
+                      <SelectItem value="claimed">Encaissé</SelectItem>
+                      <SelectItem value="cancelled">Annulé</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="description">Description (optionnel)</Label>

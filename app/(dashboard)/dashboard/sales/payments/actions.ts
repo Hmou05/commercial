@@ -9,31 +9,42 @@ export async function createPayment(formData: FormData) {
     return { success: false, error: "Unauthorized" }
   }
 
-  const invoice_id = Number(formData.get("invoice_id"))
+    const invoice_id = Number(formData.get("invoice_id"))
   const method_val = formData.get("payment_method_id") as string
   const amount = Number.parseFloat(formData.get("amount") as string)
   const notes = (formData.get("description") as string) || null
+  const chequeDate = (formData.get("cheque_date") as string) || null
+  const claimingDate = (formData.get("claiming_date") as string) || null
+  const chequeStatus = (formData.get("cheque_status") as string) || null
 
-  if (!invoice_id || !method_val || isNaN(amount)) {
+  if (!invoice_id || !method_val || isNaN(amount) || amount <= 0) {
     return { success: false, error: "Données de paiement incomplètes" }
   }
 
   const method = method_val.toLowerCase() as any
 
   try {
-    // Get customer_id from invoice
-    const invoice = await queryOne<{ customer_id: number }>(`SELECT customer_id FROM sales_invoices WHERE id = $1`, [invoice_id])
+    // Get customer_id and balance from invoice
+    const invoice = await queryOne<{ customer_id: number; total_ttc: number; amount_paid: number }>(
+      `SELECT customer_id, total_ttc, amount_paid FROM sales_invoices WHERE id = $1`,
+      [invoice_id],
+    )
     if (!invoice) {
       return { success: false, error: "Facture non trouvée" }
+    }
+
+    const balance = invoice.total_ttc - invoice.amount_paid
+    if (amount > balance) {
+      return { success: false, error: "Le montant du paiement dépasse le solde de la facture" }
     }
 
     // Create payment
     await query(
       `
-      INSERT INTO customer_payments (invoice_id, method, amount, notes, created_at, created_by, updated_at)
-      VALUES ($1, $2::payment_method, $3, $4, NOW(), $5, NOW())
+      INSERT INTO customer_payments (invoice_id, method, amount, notes, cheque_date, claiming_date, cheque_status, created_at, created_by, updated_at)
+      VALUES ($1, $2::payment_method, $3, $4, $5::date, $6::date, $7::cheque_status, NOW(), $8, NOW())
     `,
-      [invoice_id, method, amount, notes, session.id],
+      [invoice_id, method, amount, notes, chequeDate, claimingDate, chequeStatus, session.id],
     )
 
     // Note: The database trigger 'trg_customer_payment_status' will automatically:
@@ -72,6 +83,9 @@ export async function updatePayment(id: number, formData: FormData) {
   const amount = Number.parseFloat(formData.get("amount") as string)
   const notes = (formData.get("description") as string) || null
   const dateStr = formData.get("date") as string
+  const chequeDate = (formData.get("cheque_date") as string) || null
+  const claimingDate = (formData.get("claiming_date") as string) || null
+  const chequeStatus = (formData.get("cheque_status") as string) || null
 
   if (!method_val || isNaN(amount)) {
     return { success: false, error: "Données de paiement incomplètes" }
@@ -87,10 +101,13 @@ export async function updatePayment(id: number, formData: FormData) {
           amount = $3, 
           notes = $4,
           created_at = COALESCE($5::timestamp, created_at),
+          cheque_date = $6::date,
+          claiming_date = $7::date,
+          cheque_status = $8::cheque_status,
           updated_at = NOW()
       WHERE id = $1
       `,
-      [id, method, amount, notes, dateStr || null],
+      [id, method, amount, notes, dateStr || null, chequeDate, claimingDate, chequeStatus],
     )
 
     return { success: true }

@@ -9,7 +9,7 @@ import { DataTable } from "@/components/ui/data-table"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Eye, Pencil, Trash2, Plus } from "lucide-react"
-import type { SupplierPayment } from "@/lib/types"
+import type { SupplierPayment, ChequeStatus } from "@/lib/types"
 import { formatCurrency } from "@/lib/utils"
 import { toast } from "sonner"
 import { deleteSupplierPayment, updateSupplierPayment } from "./actions"
@@ -78,6 +78,9 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
   const [editMethod, setEditMethod] = useState("")
   const [editNotes, setEditNotes] = useState("")
   const [editDate, setEditDate] = useState("")
+  const [editChequeDate, setEditChequeDate] = useState("")
+  const [editClaimingDate, setEditClaimingDate] = useState("")
+  const [editChequeStatus, setEditChequeStatus] = useState<ChequeStatus>("unclaimed")
 
   const handleDelete = async () => {
     if (!deleteId) return
@@ -101,6 +104,9 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
     setEditMethod(payment.method)
     setEditNotes(payment.notes || "")
     setEditDate(payment.created_at ? new Date(payment.created_at).toISOString().split('T')[0] : "")
+    setEditChequeDate(payment.cheque_date ? new Date(payment.cheque_date).toISOString().split('T')[0] : "")
+    setEditClaimingDate(payment.claiming_date ? new Date(payment.claiming_date).toISOString().split('T')[0] : "")
+    setEditChequeStatus((payment.cheque_status as ChequeStatus) || "unclaimed")
     setEditDialogOpen(true)
   }
 
@@ -114,6 +120,9 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
     formData.append("payment_method_id", editMethod)
     formData.append("description", editNotes)
     formData.append("date", editDate)
+    formData.append("cheque_date", editChequeDate)
+    formData.append("claiming_date", editClaimingDate)
+    formData.append("cheque_status", editChequeStatus)
 
     const result = await updateSupplierPayment(editingPayment.id, formData)
 
@@ -169,6 +178,18 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
       accessorKey: "payment_method_name",
       header: "Méthode",
       cell: ({ row }) => <Badge variant="outline" className="capitalize">{row.getValue("payment_method_name")}</Badge>,
+    },
+    {
+      id: "cheque_status",
+      header: "Statut",
+      cell: ({ row }) => {
+        const method = row.original.method
+        const status = row.original.cheque_status
+        if (method !== "cheque" && method !== "LCN") return <span className="text-muted-foreground text-sm">—</span>
+        const variant = status === "claimed" ? "default" as const : status === "cancelled" ? "destructive" as const : "secondary" as const
+        const label = status === "claimed" ? "Encaissé" : status === "cancelled" ? "Annulé" : "Non encaissé"
+        return <Badge variant={variant}>{label}</Badge>
+      },
     },
     {
       accessorKey: "notes",
@@ -298,12 +319,38 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="cash">Espèces</SelectItem>
-                  <SelectItem value="check">Chèque</SelectItem>
-                  <SelectItem value="bank_transfer">Virement</SelectItem>
+                  <SelectItem value="cheque">Chèque</SelectItem>
+                  <SelectItem value="bank">Virement</SelectItem>
                   <SelectItem value="card">Carte Bancaire</SelectItem>
+                  <SelectItem value="LCN">LCN</SelectItem>
                 </SelectContent>
               </Select>
             </div>
+            {(editMethod === "cheque" || editMethod === "LCN") && (
+              <div className="grid grid-cols-2 gap-4 p-3 border rounded-lg bg-muted/30">
+                <div className="space-y-2">
+                  <Label>Date du {editMethod === "LCN" ? "LCN" : "chèque"}</Label>
+                  <Input type="date" value={editChequeDate} onChange={(e) => setEditChequeDate(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Date d'encaissement</Label>
+                  <Input type="date" value={editClaimingDate} onChange={(e) => setEditClaimingDate(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Statut</Label>
+                  <Select value={editChequeStatus} onValueChange={(v) => setEditChequeStatus(v as ChequeStatus)}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="unclaimed">Non encaissé</SelectItem>
+                      <SelectItem value="claimed">Encaissé</SelectItem>
+                      <SelectItem value="cancelled">Annulé</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            )}
             <div className="space-y-2">
               <Label>Notes</Label>
               <Textarea

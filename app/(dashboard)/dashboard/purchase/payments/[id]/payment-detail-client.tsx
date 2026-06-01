@@ -188,9 +188,10 @@ export function PaymentDetailClient({ payment }: PaymentDetailClientProps) {
                                     <span className="text-xs font-bold uppercase text-gray-500 block mb-1">Mode de Paiement</span>
                                     <span className="font-medium uppercase border border-black px-2 py-1 rounded inline-block">
                                         {payment.method === 'card' ? 'Carte Bancaire' :
-                                            payment.method === 'check' || payment.method === 'cheque' ? 'Chèque' :
-                                                payment.method === 'bank_transfer' || payment.method === 'bank' ? 'Virement' :
-                                                    'Espèces'}
+                                            payment.method === 'cheque' ? 'Chèque' :
+                                                payment.method === 'LCN' ? 'LCN' :
+                                                    payment.method === 'bank' ? 'Virement' :
+                                                        'Espèces'}
                                     </span>
                                 </div>
                                 {payment.invoice_number && (
@@ -202,6 +203,27 @@ export function PaymentDetailClient({ payment }: PaymentDetailClientProps) {
                                     </div>
                                 )}
                             </div>
+
+                            {/* Cheque / LCN Details */}
+                            {(payment.method === 'cheque' || payment.method === 'LCN') && (
+                                <div className="grid grid-cols-3 gap-4 pb-4 border-b border-dotted border-gray-400">
+                                    <div>
+                                        <span className="text-xs font-bold uppercase text-gray-500 block mb-1">Date du {payment.method === 'LCN' ? 'LCN' : 'chèque'}</span>
+                                        <span className="font-medium">{payment.cheque_date ? new Date(payment.cheque_date).toLocaleDateString("fr-FR") : "—"}</span>
+                                    </div>
+                                    <div>
+                                        <span className="text-xs font-bold uppercase text-gray-500 block mb-1">Date d'encaissement</span>
+                                        <span className="font-medium">{payment.claiming_date ? new Date(payment.claiming_date).toLocaleDateString("fr-FR") : "—"}</span>
+                                    </div>
+                                    <div>
+                                        <span className="text-xs font-bold uppercase text-gray-500 block mb-1">Statut</span>
+                                        <span className={`font-medium uppercase ${payment.cheque_status === 'claimed' ? 'text-green-600' : payment.cheque_status === 'cancelled' ? 'text-red-600' : 'text-amber-600'}`}>
+                                            {payment.cheque_status === 'claimed' ? 'Encaissé' :
+                                                payment.cheque_status === 'cancelled' ? 'Annulé' : 'Non encaissé'}
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
 
                             {/* Reference / Notes */}
                             {payment.notes && (

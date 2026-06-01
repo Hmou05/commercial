@@ -15,7 +15,8 @@ async function getPayments() {
       pp.*,
       pi.invoice_number,
       s.name as supplier_name,
-      pp.method::text as payment_method_name
+      pp.method::text as payment_method_name,
+      pp.cheque_status::text as cheque_status
     FROM supplier_payments pp
     JOIN purchase_invoices pi ON pp.invoice_id = pi.id
     JOIN suppliers s ON pi.supplier_id = s.id

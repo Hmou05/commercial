@@ -2,13 +2,14 @@
 export type PartnerType = "person" | "enterprise" | "association"
 export type SalesQuoteStatus = "draft" | "accepted" | "rejected"
 export type DeliveryNoteStatus = "draft" | "validated"
-export type InvoiceStatus = "draft" | "paid" | "unpaid" | "partial"
+export type InvoiceStatus = "draft" | "paid" | "unpaid" | "partial" | "overdue"
 export type PurchaseOrderStatus = "draft" | "ordered" | "received"
 export type PurchaseDeliveryStatus = "received" | "pending"
-export type PurchaseInvoiceStatus = "unpaid" | "paid" | "partial"
+export type PurchaseInvoiceStatus = "draft" | "unpaid" | "paid" | "partial" | "overdue"
 export type StockMovementType = "in" | "out"
 export type StockMovementSource = "sale" | "purchase" | "manual"
-export type PaymentMethod = "cash" | "card" | "bank" | "cheque"
+export type PaymentMethod = "cash" | "card" | "bank" | "cheque" | "LCN"
+export type ChequeStatus = "unclaimed" | "claimed" | "cancelled"
 export type PricingType = "fixed" | "percentage"
 export type ProductType = "simple" | "composed" | "service"
 
@@ -122,6 +123,8 @@ export interface ProductComponent {
   // Joins
   component_name?: string
   component_price?: number
+  component_buy_price_ht?: number
+  component_buy_price_ttc?: number
   component_tax_rate?: number
 }
 
@@ -244,11 +247,14 @@ export interface PurchaseInvoice extends AuditableEntity {
   invoice_number: string
   invoice_id: number
   supplier_id: number
+  warehouse_id?: number | null
+  date?: string | null
+  due_date?: string | null
   notes?: string | null
   total_ht: number
   total_ttc: number
   amount_paid: number
-  status: 'draft' | 'unpaid' | 'paid' | 'partial' | 'overdue'
+  status: PurchaseInvoiceStatus
   // Joins
   supplier_name?: string
 }
@@ -327,6 +333,9 @@ export interface CustomerPayment {
   amount: number
   method: PaymentMethod
   notes?: string | null
+  cheque_date?: string | null
+  claiming_date?: string | null
+  cheque_status?: ChequeStatus | null
   created_at: string
   // Joins
   customer_name?: string
@@ -340,6 +349,9 @@ export interface SupplierPayment {
   amount: number
   method: PaymentMethod
   notes?: string | null
+  cheque_date?: string | null
+  claiming_date?: string | null
+  cheque_status?: ChequeStatus | null
   created_at: string
   // Joins
   supplier_name?: string

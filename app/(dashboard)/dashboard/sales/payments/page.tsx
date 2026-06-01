@@ -15,7 +15,8 @@ async function getPayments() {
       cp.*,
       si.invoice_number,
       c.name as customer_name,
-      cp.method::text as payment_method_name
+      cp.method::text as payment_method_name,
+      cp.cheque_status::text as cheque_status
     FROM customer_payments cp
     JOIN sales_invoices si ON cp.invoice_id = si.id
     JOIN customers c ON si.customer_id = c.id

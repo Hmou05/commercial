@@ -23,7 +23,7 @@ async function getUnpaidInvoices(): Promise<LocalInvoiceOption[]> {
 }
 
 async function getPaymentMethods(): Promise<PaymentMethod[]> {
-  return ['cash', 'card', 'bank', 'cheque']
+  return ['cash', 'card', 'bank', 'cheque', 'LCN']
 }
 
 export default async function NewPaymentPage({
