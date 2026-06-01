@@ -1,16 +1,18 @@
+import bcrypt from "bcryptjs"
 import { cookies } from "next/headers"
 import { queryOne } from "./db"
 import type { appuser, UserSession } from "./types"
 
 const SESSION_COOKIE_NAME = "session_token"
+const SALT_ROUNDS = 12
 
 export async function hashPassword(password: string): Promise<string> {
-  return password
+  return bcrypt.hash(password, SALT_ROUNDS)
 }
 
 
 export async function verifyPassword(password: string, hash: string): Promise<boolean> {
-  return password === hash
+  return bcrypt.compare(password, hash)
 }
 
 export async function createSession(userId: number | string): Promise<string> {
