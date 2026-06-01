@@ -26,7 +26,68 @@ export async function createDeliveryNote(data: {
     return { success: false, error: "Unauthorized" }
   }
 
+  let noteId: number | undefined
   try {
+    if (!data.lines || data.lines.length === 0) {
+      return { success: false, error: "Le bon de livraison ne peut pas être vide. Veuillez ajouter au moins un article." }
+    }
+
+    // Validate stock before creating the delivery note
+    if (data.warehouse_id) {
+      const productIds = [...new Set(data.lines.map((l) => l.product_id))]
+      const products = await query<{ id: number; product_type: string }>(
+        `SELECT id, product_type FROM products WHERE id = ANY($1::int[])`,
+        [productIds],
+      )
+      const productTypeMap = new Map(products.map((p) => [p.id, p.product_type]))
+
+      for (const line of data.lines) {
+        const ptype = productTypeMap.get(line.product_id)
+        if (ptype === "service") continue
+
+        if (ptype === "composed") {
+          const components = await query<{ component_product_id: number; quantity: number }>(
+            `SELECT component_product_id, quantity FROM product_components WHERE kit_product_id = $1`,
+            [line.product_id],
+          )
+          for (const comp of components) {
+            const compStock = await query<{ qty: number }>(
+              `SELECT COALESCE(SUM(qty), 0) as qty FROM stock WHERE product_id = $1 AND warehouse_id = $2`,
+              [comp.component_product_id, data.warehouse_id],
+            )
+            const needed = line.qte * Number(comp.quantity)
+            const available = Number(compStock[0]?.qty || 0)
+            if (needed > available) {
+              const compName = await query<{ name: string }>(
+                `SELECT name FROM products WHERE id = $1`,
+                [comp.component_product_id],
+              )
+              return {
+                success: false,
+                error: `Stock insuffisant pour le composant "${compName[0]?.name || "#" + comp.component_product_id}" du kit. Requis: ${needed}, disponible: ${available}`,
+              }
+            }
+          }
+        } else {
+          const stock = await query<{ qty: number }>(
+            `SELECT COALESCE(SUM(qty), 0) as qty FROM stock WHERE product_id = $1 AND warehouse_id = $2`,
+            [line.product_id, data.warehouse_id],
+          )
+          const available = Number(stock[0]?.qty || 0)
+          if (line.qte > available) {
+            const productName = await query<{ name: string }>(
+              `SELECT name FROM products WHERE id = $1`,
+              [line.product_id],
+            )
+            return {
+              success: false,
+              error: `Stock insuffisant pour "${productName[0]?.name || "#" + line.product_id}". Requis: ${line.qte}, disponible: ${available}`,
+            }
+          }
+        }
+      }
+    }
+
     // Calculate totals
     const total_ht = data.lines.reduce((sum, line) => sum + line.net_amount, 0)
     const tva = data.lines.reduce((sum, line) => sum + line.tax_amount, 0)
@@ -39,7 +100,7 @@ export async function createDeliveryNote(data: {
       [data.customer_id, data.warehouse_id || null, data.date || new Date().toISOString(), total_ht, tva, total_ttc, session.id],
     )
 
-    const noteId = noteResult[0].id
+    noteId = noteResult[0].id
 
     for (const line of data.lines) {
       await query(
@@ -73,6 +134,9 @@ export async function createDeliveryNote(data: {
     return { success: true, deliveryNoteId: noteId }
   } catch (error: any) {
     console.error("Error creating delivery note:", error)
+    if (noteId && (error.message?.includes("stock") || error.message?.includes("stock_qty_check"))) {
+      try { await query("DELETE FROM sales_delivery_notes WHERE id = $1", [noteId]) } catch {}
+    }
     const message = error.message?.includes("Insufficient stock")
       ? error.message.replace("Database query error: ", "")
       : (error.message || "Failed to create delivery note")

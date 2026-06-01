@@ -20,7 +20,68 @@ export async function createInvoice(data: {
     return { success: false, error: "Unauthorized" }
   }
 
+  let invoiceId: number | undefined
   try {
+    if (!data.lines || data.lines.length === 0) {
+      return { success: false, error: "L'article ne peut pas être vide. Veuillez ajouter au moins un article." }
+    }
+
+    // Validate stock before creating the invoice
+    if (data.warehouse_id) {
+      const productIds = [...new Set(data.lines.map((l) => l.product_id))]
+      const products = await query<{ id: number; product_type: string }>(
+        `SELECT id, product_type FROM products WHERE id = ANY($1::int[])`,
+        [productIds],
+      )
+      const productTypeMap = new Map(products.map((p) => [p.id, p.product_type]))
+
+      for (const line of data.lines) {
+        const ptype = productTypeMap.get(line.product_id)
+        if (ptype === "service") continue
+
+        if (ptype === "composed") {
+          const components = await query<{ component_product_id: number; quantity: number }>(
+            `SELECT component_product_id, quantity FROM product_components WHERE kit_product_id = $1`,
+            [line.product_id],
+          )
+          for (const comp of components) {
+            const compStock = await query<{ qty: number }>(
+              `SELECT COALESCE(SUM(qty), 0) as qty FROM stock WHERE product_id = $1 AND warehouse_id = $2`,
+              [comp.component_product_id, data.warehouse_id],
+            )
+            const needed = line.qty * Number(comp.quantity)
+            const available = Number(compStock[0]?.qty || 0)
+            if (needed > available) {
+              const compName = await query<{ name: string }>(
+                `SELECT name FROM products WHERE id = $1`,
+                [comp.component_product_id],
+              )
+              return {
+                success: false,
+                error: `Stock insuffisant pour le composant "${compName[0]?.name || "#" + comp.component_product_id}" du kit. Requis: ${needed}, disponible: ${available}`,
+              }
+            }
+          }
+        } else {
+          const stock = await query<{ qty: number }>(
+            `SELECT COALESCE(SUM(qty), 0) as qty FROM stock WHERE product_id = $1 AND warehouse_id = $2`,
+            [line.product_id, data.warehouse_id],
+          )
+          const available = Number(stock[0]?.qty || 0)
+          if (line.qty > available) {
+            const productName = await query<{ name: string }>(
+              `SELECT name FROM products WHERE id = $1`,
+              [line.product_id],
+            )
+            return {
+              success: false,
+              error: `Stock insuffisant pour "${productName[0]?.name || "#" + line.product_id}". Requis: ${line.qty}, disponible: ${available}`,
+            }
+          }
+        }
+      }
+    }
+
     const total_ht = data.lines.reduce((acc, line) => acc + line.price * line.qty, 0)
     const total_ttc = data.lines.reduce(
       (acc, line) => acc + line.price * line.qty * (1 + (line.tax_rate || 20) / 100),
@@ -66,7 +127,7 @@ export async function createInvoice(data: {
       ],
     )
 
-    const invoiceId = result[0].id
+    invoiceId = result[0].id
     const invoiceNumber = result[0].invoice_number
 
     for (const line of data.lines) {
@@ -98,6 +159,12 @@ export async function createInvoice(data: {
     return { success: true, id: invoiceId }
   } catch (error: any) {
     console.error("Error creating invoice:", error)
+    // Clean up orphan invoice header if items failed
+    if (typeof invoiceId !== "undefined" && (error.message?.includes("stock") || error.message?.includes("stock_qty_check"))) {
+      try {
+        await query("DELETE FROM sales_invoices WHERE id = $1", [invoiceId])
+      } catch {}
+    }
     const message = error.message?.includes("Insufficient stock")
       ? error.message.replace("Database query error: ", "")
       : (error.message || "Failed to create invoice")
@@ -199,6 +266,27 @@ export async function createInvoiceFromDeliveryNote(
       [invoiceId]
     )
 
+    // 5. Record customer product prices
+    const customerRows = await query<{ customer_id: number }>(
+      `SELECT customer_id FROM sales_delivery_notes WHERE id = $1 LIMIT 1`,
+      [ids[0]],
+    )
+    if (customerRows.length > 0) {
+      const items = await query<{ product_id: number; price: number }>(
+        `SELECT product_id, price FROM sales_invoice_items WHERE invoice_id = $1`,
+        [invoiceId],
+      )
+      for (const item of items) {
+        await query(
+          `INSERT INTO customer_product_prices (customer_id, product_id, price)
+           VALUES ($1, $2, $3)
+           ON CONFLICT (customer_id, product_id)
+           DO UPDATE SET price = $3, updated_at = NOW()`,
+          [customerRows[0].customer_id, item.product_id, Number(item.price)],
+        )
+      }
+    }
+
     await processNotification({
       userId: session.id,
       title: "Invoice Generated",
@@ -245,6 +333,48 @@ export async function deleteInvoice(id: number) {
   } catch (error) {
     console.error("Error deleting invoice:", error)
     return { success: false, error: "Failed to delete invoice" }
+  }
+}
+
+export async function getCustomerProductPrices(customerId: number): Promise<Record<number, number>> {
+  const session = await getSession()
+  if (!session) return {}
+
+  try {
+    const rows = await query<{ product_id: number; price: number }>(
+      `SELECT product_id, price FROM customer_product_prices WHERE customer_id = $1`,
+      [customerId],
+    )
+    const map: Record<number, number> = {}
+    for (const row of rows) {
+      map[row.product_id] = Number(row.price)
+    }
+    return map
+  } catch (error) {
+    console.error("Error fetching customer product prices:", error)
+    return {}
+  }
+}
+
+export async function updateCustomerProductPrices(
+  customerId: number,
+  lines: { product_id: number; price: number }[],
+) {
+  const session = await getSession()
+  if (!session) return
+
+  try {
+    for (const line of lines) {
+      await query(
+        `INSERT INTO customer_product_prices (customer_id, product_id, price)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (customer_id, product_id)
+         DO UPDATE SET price = $3, updated_at = NOW()`,
+        [customerId, line.product_id, line.price],
+      )
+    }
+  } catch (error) {
+    console.error("Error updating customer product prices:", error)
   }
 }
 

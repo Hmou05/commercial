@@ -21,11 +21,11 @@ CREATE TYPE delivery_note_status AS ENUM ('draft', 'validated');
 CREATE TYPE invoice_status AS ENUM ('draft', 'paid', 'unpaid', 'partial', 'overdue');
 CREATE TYPE purchase_order_status AS ENUM ('draft', 'ordered', 'received');
 CREATE TYPE purchase_delivery_status AS ENUM ('received', 'pending');
-CREATE TYPE purchase_invoice_status AS ENUM ('draft', 'unpaid', 'paid', 'partial');
+CREATE TYPE purchase_invoice_status AS ENUM ('draft', 'unpaid', 'paid', 'partial', 'overdue');
 CREATE TYPE stock_movement_type AS ENUM ('in', 'out');
 CREATE TYPE stock_movement_source AS ENUM ('sale', 'purchase', 'manual');
-CREATE TYPE payment_method AS ENUM ('cash', 'card', 'bank', 'cheque');
--- Added 'box' type
+CREATE TYPE payment_method AS ENUM ('cash', 'card', 'bank', 'cheque', 'LCN');
+CREATE TYPE cheque_status AS ENUM ('unclaimed', 'claimed', 'cancelled');
 CREATE TYPE product_type AS ENUM ('simple', 'composed', 'service');
 -- ============================================
 -- 2. EXTENSIONS
@@ -51,7 +51,7 @@ CREATE TABLE appuser (
     last_name VARCHAR(20) NOT NULL,
     username VARCHAR(150) NOT NULL,
     email VARCHAR(150) UNIQUE NOT NULL,
-    password TEXT NOT NULL,
+    password VARCHAR(60) NOT NULL,
     role VARCHAR(10) NOT NULL,
     is_active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT NOW(),
@@ -98,7 +98,7 @@ CREATE TABLE categories (
 CREATE TABLE tax (
     id SERIAL PRIMARY KEY,
     name VARCHAR(50) NOT NULL UNIQUE,
-    rate DECIMAL(5, 2) NOT NULL UNIQUE,
+    rate DECIMAL(5, 2) NOT NULL,
     created_by INTEGER REFERENCES appuser(id),
     updated_by INTEGER REFERENCES appuser(id),
     created_at TIMESTAMP DEFAULT NOW(),
@@ -120,7 +120,7 @@ CREATE TABLE products (
         pricing pricing_method NOT NULL,
         percentage NUMERIC(5, 2) DEFAULT -1,
         sell_price NUMERIC(20, 2) NOT NULL,
-        stock_alert NUMERIC(20, 2) DEFAULT 0,
+        stock_alert NUMERIC(20, 2) DEFAULT 0 CHECK (stock_alert >= 0),
         installation_cost NUMERIC(20, 2) DEFAULT 0,
         created_by INTEGER REFERENCES appuser(id),
         updated_by INTEGER REFERENCES appuser(id),
@@ -131,7 +131,7 @@ CREATE TABLE product_components (
     id SERIAL PRIMARY KEY,
     kit_product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
     component_product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    quantity NUMERIC(20, 3) NOT NULL DEFAULT 1,
+    quantity NUMERIC(20, 3) NOT NULL DEFAULT 1 CHECK (quantity > 0),
     created_at TIMESTAMP DEFAULT NOW(),
     UNIQUE(kit_product_id, component_product_id)
 );
@@ -148,7 +148,7 @@ CREATE TABLE warehouses (
 CREATE TABLE stock (
     warehouse_id INTEGER REFERENCES warehouses(id),
     product_id INTEGER REFERENCES products(id) ON DELETE CASCADE,
-    qty NUMERIC(20, 3) NOT NULL DEFAULT 0,
+    qty NUMERIC(20, 3) NOT NULL DEFAULT 0 CHECK (qty >= 0),
     PRIMARY KEY (warehouse_id, product_id)
 );
 CREATE TABLE stock_movements (
@@ -391,10 +391,21 @@ CREATE TABLE customer_payments (
     amount NUMERIC NOT NULL,
     method payment_method NOT NULL,
     notes TEXT,
+    cheque_date DATE,
+    claiming_date DATE,
+    cheque_status cheque_status DEFAULT 'unclaimed',
     created_at TIMESTAMP DEFAULT NOW(),
     created_by INTEGER REFERENCES appuser(id),
     updated_by INTEGER REFERENCES appuser(id),
     updated_at TIMESTAMP DEFAULT NOW()
+);
+CREATE TABLE customer_product_prices (
+    id SERIAL PRIMARY KEY,
+    customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    price NUMERIC(20, 2) NOT NULL,
+    updated_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE(customer_id, product_id)
 );
 CREATE TABLE supplier_payments (
     id SERIAL PRIMARY KEY,
@@ -402,6 +413,9 @@ CREATE TABLE supplier_payments (
     amount NUMERIC NOT NULL,
     method payment_method NOT NULL,
     notes TEXT,
+    cheque_date DATE,
+    claiming_date DATE,
+    cheque_status cheque_status DEFAULT 'unclaimed',
     created_at TIMESTAMP DEFAULT NOW(),
     created_by INTEGER REFERENCES appuser(id),
     updated_by INTEGER REFERENCES appuser(id),
@@ -565,8 +579,13 @@ CREATE INDEX idx_purchase_delivery_notes_number ON purchase_delivery_notes(deliv
 CREATE INDEX idx_purchase_invoices_number ON purchase_invoices(invoice_number);
 -- Relationship & Status Indexes
 CREATE INDEX idx_sales_invoices_customer ON sales_invoices(customer_id);
+CREATE INDEX idx_sales_invoices_customer_status ON sales_invoices(customer_id, status);
 CREATE INDEX idx_purchase_invoices_supplier ON purchase_invoices(supplier_id);
+CREATE INDEX idx_purchase_invoices_supplier_status ON purchase_invoices(supplier_id, status);
 CREATE INDEX idx_quotes_status ON quotes(status);
+CREATE INDEX idx_quotes_customer_status ON quotes(customer_id, status);
+CREATE INDEX idx_sales_delivery_notes_customer_status ON sales_delivery_notes(customer_id, status);
+CREATE INDEX idx_purchase_orders_supplier_status ON purchase_orders(supplier_id, status);
 CREATE INDEX idx_sales_invoices_due_date ON sales_invoices(due_date);
 CREATE INDEX idx_customer_payments_invoice ON customer_payments(invoice_id);
 CREATE INDEX idx_supplier_payments_invoice ON supplier_payments(invoice_id);
@@ -1214,6 +1233,21 @@ INSERT
     OR
 UPDATE
     OR DELETE ON supplier_payments FOR EACH ROW EXECUTE FUNCTION fn_update_purchase_invoice_status();
+-- Overdue Auto-Marking Function (call via scheduled job)
+CREATE OR REPLACE FUNCTION fn_mark_overdue_invoices() RETURNS void AS $$
+BEGIN
+    UPDATE sales_invoices
+    SET status = 'overdue'::invoice_status
+    WHERE status IN ('unpaid', 'partial')
+        AND due_date IS NOT NULL
+        AND due_date < CURRENT_DATE;
+    UPDATE purchase_invoices
+    SET status = 'overdue'::purchase_invoice_status
+    WHERE status IN ('unpaid', 'partial')
+        AND due_date IS NOT NULL
+        AND due_date < CURRENT_DATE;
+END;
+$$ LANGUAGE plpgsql;
 INSERT INTO appuser (
         first_name,
         last_name,
@@ -1227,7 +1261,7 @@ VALUES (
         'HAMMOU',
         'admin',
         'hammou@gmail.com',
-        'admin123',
+        '$2b$12$x8QN4C7ue7FwFzrDQbOgquDlT9N7v3i965ckVz9egCuCVToCW9DjC',
         'admin'
     );
 -- ============================================
@@ -1252,7 +1286,7 @@ VALUES ('Cash'),
     ('Bank Transfer'),
     ('Cheque'),
     ('Credit Card'),
-    ('LCR') ON CONFLICT (name) DO NOTHING;
+    ('LCN') ON CONFLICT (name) DO NOTHING;
 -- Warehouses (Entrepôts)
 INSERT INTO warehouses (name, location, created_by)
 VALUES (
@@ -1337,239 +1371,5 @@ VALUES (
         'ventes@plastique.ma',
         'Mohammedia',
         1
-    );
--- Products
-INSERT INTO products (
-        category_id,
-        name,
-        product_type,
-        buy_price_ht,
-        tax_id,
-        buy_price_ttc,
-        pricing,
-        sell_price,
-        stock_alert,
-        created_by
     )
-VALUES (
-        1,
-        'TUBE PVC PRESSION 06 BARS AC D',
-        'simple',
-        100.00,
-        1,
-        120.00,
-        'fixed',
-        150.00,
-        50,
-        1
-    ),
-    (
-        1,
-        'TUBE PVC PRESSION 10 BARS AC D',
-        'simple',
-        120.00,
-        1,
-        144.00,
-        'fixed',
-        180.00,
-        50,
-        1
-    ),
-    (
-        2,
-        'COUDE 90 PVC PRESSION D110',
-        'simple',
-        25.00,
-        1,
-        30.00,
-        'fixed',
-        40.00,
-        100,
-        1
-    ),
-    (
-        3,
-        'VANNE A BOISSEAU SPHÉRIQUE 2"',
-        'simple',
-        80.00,
-        1,
-        96.00,
-        'fixed',
-        120.00,
-        20,
-        1
-    ),
-    (
-        5,
-        'CIMENT CPJ 45 SAC 50KG',
-        'simple',
-        55.00,
-        2,
-        62.70,
-        'fixed',
-        70.00,
-        200,
-        1
-    );
--- We just directly update the stock table to give initial quantities since it's seed data.
-UPDATE stock
-SET qty = 500
-WHERE product_id = 1
-    AND warehouse_id = 1;
-UPDATE stock
-SET qty = 300
-WHERE product_id = 2
-    AND warehouse_id = 1;
-UPDATE stock
-SET qty = 1000
-WHERE product_id = 3
-    AND warehouse_id = 1;
-UPDATE stock
-SET qty = 100
-WHERE product_id = 4
-    AND warehouse_id = 1;
-UPDATE stock
-SET qty = 600
-WHERE product_id = 5
-    AND warehouse_id = 1;
-UPDATE stock
-SET qty = 200
-WHERE product_id = 1
-    AND warehouse_id = 2;
-UPDATE stock
-SET qty = 150
-WHERE product_id = 2
-    AND warehouse_id = 2;
--- Bons (Sales Delivery Notes)
-INSERT INTO sales_delivery_notes (
-        customer_id,
-        partner_name,
-        partner_address,
-        warehouse_id,
-        date,
-        total_ht,
-        tva,
-        total_ttc,
-        status,
-        invoiced,
-        created_by
-    )
-VALUES (
-        1,
-        'Client Alpha SARL',
-        'Casablanca',
-        1,
-        CURRENT_DATE - INTERVAL '5 days',
-        1500.00,
-        300.00,
-        1800.00,
-        'validated',
-        false,
-        1
-    ),
-    (
-        3,
-        'BTP Construction SA',
-        'Tanger',
-        1,
-        CURRENT_DATE - INTERVAL '2 days',
-        3500.00,
-        700.00,
-        4200.00,
-        'validated',
-        true,
-        1
-    );
-INSERT INTO sales_delivery_note_items (
-        delivery_note_id,
-        product_id,
-        qty,
-        price,
-        total,
-        order_no
-    )
-VALUES (1, 1, 10, 150.00, 1500.00, 1),
-    (2, 5, 50, 70.00, 3500.00, 1);
--- Factures (Sales Invoices)
--- Corresponding to Bon 2
-INSERT INTO sales_invoices (
-        warehouse_id,
-        customer_id,
-        partner_name,
-        partner_address,
-        date,
-        due_date,
-        total_ht,
-        total_tva,
-        total_ttc,
-        amount_paid,
-        status,
-        created_by
-    )
-VALUES (
-        1,
-        3,
-        'BTP Construction SA',
-        'Tanger',
-        CURRENT_DATE - INTERVAL '1 day',
-        CURRENT_DATE + INTERVAL '29 days',
-        3500.00,
-        700.00,
-        4200.00,
-        0.00,
-        'unpaid',
-        1
-    );
-INSERT INTO sales_invoice_items (
-        invoice_id,
-        product_id,
-        qty,
-        price,
-        total,
-        order_no
-    )
-VALUES (1, 5, 50, 70.00, 3500.00, 1);
--- And link them using document_relationships
-INSERT INTO document_relationships (
-        parent_document_type,
-        parent_document_id,
-        child_document_type,
-        child_document_id
-    )
-VALUES ('sales_delivery_notes', 2, 'sales_invoices', 1);
--- Bons de Réception (Purchase Delivery Notes)
-INSERT INTO purchase_delivery_notes (
-        supplier_id,
-        partner_name,
-        partner_address,
-        warehouse_id,
-        delivery_note_id,
-        date,
-        total_ht,
-        total_ttc,
-        status,
-        invoiced,
-        created_by
-    )
-VALUES (
-        1,
-        'Fournisseur Industriel Maroc',
-        'Casablanca',
-        1,
-        'BR-2023-001',
-        CURRENT_DATE - INTERVAL '10 days',
-        5000.00,
-        6000.00,
-        'received',
-        false,
-        1
-    );
-INSERT INTO purchase_delivery_note_items (
-        delivery_note_id,
-        product_id,
-        qty,
-        price,
-        total,
-        order_no
-    )
-VALUES (1, 1, 50, 100.00, 5000.00, 1);
+;

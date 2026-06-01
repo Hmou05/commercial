@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner"
 import type { Customer, Product } from "@/lib/types"
 import { createQuote } from "./actions"
+import { getCustomerProductPrices } from "../invoices/actions"
 import { useLineItems } from "@/hooks/use-line-items"
 import { LineItemsTable } from "@/components/documents/line-items-table"
 import { EntitySearch } from "@/components/documents/entity-search"
@@ -29,6 +30,16 @@ export function QuoteForm({ customers, products }: QuoteFormProps) {
   // Form State
   const [customerId, setCustomerId] = useState<number | "">("")
   const [date, setDate] = useState<Date | undefined>(new Date())
+  const [customerPrices, setCustomerPrices] = useState<Record<number, number>>({})
+
+  // Fetch customer product prices when customer changes
+  useEffect(() => {
+    if (customerId) {
+      getCustomerProductPrices(Number(customerId)).then(setCustomerPrices)
+    } else {
+      setCustomerPrices({})
+    }
+  }, [customerId])
 
   const {
     lines,
@@ -148,6 +159,7 @@ export function QuoteForm({ customers, products }: QuoteFormProps) {
           onMoveLine={moveLine}
           isSales={false}
           emptyMessage="Aucun article ajouté"
+          customerPrices={customerPrices}
         />
 
         <Card>

@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useMemo } from "react"
+import React, { useState, useMemo, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner"
 import type { Customer, Product } from "@/lib/types"
 import { createDeliveryNote, updateDeliveryNote } from "./actions"
+import { getCustomerProductPrices, updateCustomerProductPrices } from "../invoices/actions"
 import { useLineItems } from "@/hooks/use-line-items"
 import { LineItemsTable } from "@/components/documents/line-items-table"
 import { EntitySearch } from "@/components/documents/entity-search"
@@ -37,6 +38,20 @@ export function DeliveryNoteForm({ customers, products, warehouses, initialData 
   const [customerId, setCustomerId] = useState<number | "">(initialData?.customer_id || "")
   const [warehouseId, setWarehouseId] = useState<number | "">(initialData?.warehouse_id || "")
   const [date, setDate] = useState<Date | undefined>(initialData?.date ? new Date(initialData.date) : new Date())
+  const [customerPrices, setCustomerPrices] = useState<Record<number, number>>({})
+
+  // Fetch customer product prices when customer changes
+  const fetchPrices = async () => {
+    if (customerId) {
+      await getCustomerProductPrices(Number(customerId)).then(setCustomerPrices)
+    } else {
+      setCustomerPrices({})
+    }
+  }
+
+  useEffect(() => {
+    fetchPrices()
+  }, [customerId])
 
   // Calculate products with stock for the selected warehouse
   const productsWithStock = useMemo(() => {
@@ -107,13 +122,21 @@ export function DeliveryNoteForm({ customers, products, warehouses, initialData 
       })
 
     if (result.success) {
-      toast.success(initialData ? "Bon de livraison mis à jour avec succès" : "Bon de livraison créé avec succès")
-      router.push("/dashboard/sales/delivery-notes")
+      try {
+        setLoading(false)
+        if (customerId && !initialData) {
+          await updateCustomerProductPrices(
+            Number(customerId),
+            getSubmitData().map((l) => ({ product_id: Number(l.product_id), price: Number(l.price) })),
+          )
+        }
+      } finally {
+        toast.success(initialData ? "Bon de livraison mis à jour avec succès" : "Bon de livraison créé avec succès")
+        router.push("/dashboard/sales/delivery-notes")
+      }
     } else {
       toast.error(result.error || "Échec de la création du bon de livraison")
     }
-
-    setLoading(false)
   }
 
   return (
@@ -170,6 +193,7 @@ export function DeliveryNoteForm({ customers, products, warehouses, initialData 
         onMoveLine={moveLine}
         isSales={true}
         emptyMessage="Aucun article ajouté"
+        customerPrices={customerPrices}
       />
 
       <div className="flex justify-end gap-4">

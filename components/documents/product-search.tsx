@@ -24,9 +24,10 @@ interface ProductSearchProps {
     value?: number | ""
     placeholder?: string
     disabled?: boolean
+    customerPrices?: Record<number, number>
 }
 
-export function ProductSearch({ products, onSelect, value, placeholder = "Search product...", disabled }: ProductSearchProps) {
+export function ProductSearch({ products, onSelect, value, placeholder = "Search product...", disabled, customerPrices }: ProductSearchProps) {
     const [open, setOpen] = React.useState(false)
     const [searchQuery, setSearchQuery] = React.useState("")
 
@@ -109,6 +110,11 @@ export function ProductSearch({ products, onSelect, value, placeholder = "Search
                                         </div>
                                         {product.sell_price !== undefined && (
                                             <span className="text-[10px] text-muted-foreground">{product.sell_price.toFixed(2)} MAD</span>
+                                        )}
+                                        {customerPrices?.[product.id] !== undefined && (
+                                            <span className="text-[10px] text-blue-600 font-medium">
+                                                Dernier prix client: {customerPrices[product.id].toFixed(2)} MAD
+                                            </span>
                                         )}
                                     </div>
                                 </CommandItem>

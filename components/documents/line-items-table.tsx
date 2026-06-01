@@ -24,6 +24,7 @@ export interface LineItemsTableProps {
   currency?: string
   disabled?: boolean
   isSales?: boolean
+  customerPrices?: Record<number, number>
 }
 
 export function LineItemsTable({
@@ -39,6 +40,7 @@ export function LineItemsTable({
   currency = "MAD",
   disabled = false,
   isSales = false,
+  customerPrices,
 }: LineItemsTableProps) {
   const columnCount = 8
 
@@ -83,6 +85,7 @@ export function LineItemsTable({
                         value={line.product_id}
                         onSelect={(v) => onSelectProduct(line.id, v)}
                         disabled={disabled}
+                        customerPrices={customerPrices}
                       />
                     </div>
                     {line.product_id && products.find(p => p.id === line.product_id)?.stock !== undefined && (

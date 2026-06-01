@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useMemo } from "react"
+import React, { useState, useMemo, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "sonner"
 import type { Customer, Product } from "@/lib/types"
-import { createInvoice, createInvoiceFromDeliveryNote } from "./actions"
+import { createInvoice, createInvoiceFromDeliveryNote, getCustomerProductPrices, updateCustomerProductPrices } from "./actions"
 import { useLineItems } from "@/hooks/use-line-items"
 import { LineItemsTable } from "@/components/documents/line-items-table"
 import { EntitySearch } from "@/components/documents/entity-search"
@@ -42,6 +42,16 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
   const [date, setDate] = useState<Date | undefined>(initialData?.date ? new Date(initialData.date) : new Date())
   const [mode, setMode] = useState<"manual" | "from_dn">(initialData?.sourceDeliveryNoteIds?.length ? "from_dn" : "manual")
   const [selectedDNs, setSelectedDNs] = useState<number[]>(initialData?.sourceDeliveryNoteIds || [])
+  const [customerPrices, setCustomerPrices] = useState<Record<number, number>>({})
+
+  // Fetch customer product prices when customer changes
+  useEffect(() => {
+    if (customerId) {
+      getCustomerProductPrices(Number(customerId)).then(setCustomerPrices)
+    } else {
+      setCustomerPrices({})
+    }
+  }, [customerId])
 
   // Calculate products with stock for the selected warehouse
   const productsWithStock = useMemo(() => {
@@ -130,6 +140,13 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
     }
 
     if (result.success) {
+      if (customerId) {
+        const submitData = getSubmitData()
+        updateCustomerProductPrices(
+          Number(customerId),
+          submitData.map((l: any) => ({ product_id: Number(l.product_id), price: Number(l.price) })),
+        )
+      }
       toast.success("Invoice created successfully")
       router.push("/dashboard/sales/invoices")
     } else {
@@ -204,6 +221,7 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
             onMoveLine={moveLine}
             isSales={true}
             emptyMessage="Aucun article ajouté"
+            customerPrices={customerPrices}
           />
 
           <Card>

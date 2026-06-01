@@ -1,7 +1,6 @@
 import { query } from "@/lib/db"
 import type { Customer, Product } from "@/lib/types"
 import { DeliveryNoteForm } from "../delivery-note-form"
-import Page from "../../../advanced/page"
 import PageHeader from "@/components/layout/PageHeader"
 
 async function getCustomers() {
