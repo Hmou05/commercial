@@ -39,7 +39,7 @@ interface MetricCardProps {
 function MetricCard({ title, value, description, icon: Icon, trend, index }: MetricCardProps) {
     return (
         <Card
-            className={`glass group hover:shadow-2xl transition-all duration-700 border-none rounded-[2.5rem] p-2 animate-in-slide-up opacity-0 fill-mode-forwards stagger-${(index % 6) + 1}`}
+            className={`glass group hover:shadow-2xl transition-all duration-700 border-none rounded-lg p-4 animate-in-slide-up opacity-0 fill-mode-forwards stagger-${(index % 6) + 1}`}
         >
             <CardHeader className="flex flex-row items-center gap-3 pb-2 space-y-0">
                 <div className="p-2.5 bg-primary/10 text-primary rounded-xl group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-500 shadow-inner">
