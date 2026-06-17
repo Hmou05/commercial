@@ -2,6 +2,7 @@ import { notFound } from "next/navigation"
 import { query } from "@/lib/db"
 import type { PurchaseInvoice, PurchaseInvoiceItem } from "@/lib/types"
 import { SupplierInvoiceDetail } from "./invoice-detail"
+import { requirePermission } from "@/lib/auth"
 
 interface InvoiceWithDetails extends PurchaseInvoice {
   supplier_name: string
@@ -83,6 +84,7 @@ async function getInvoice(id: number) {
 }
 
 export default async function InvoiceDetailPage({ params }: { params: Promise<{ id: number }> }) {
+  const session = await requirePermission("manage_invoices")
   const { id } = await params
   const numericId = Number(id)
 

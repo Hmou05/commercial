@@ -1,35 +1,33 @@
 "use client"
 
-import type React from "react"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "sonner"
-import type { Customer, Product } from "@/lib/types"
-import { createQuote } from "./actions"
+import type { Customer, Product, Quote } from "@/lib/types"
+import { createQuote, updateQuote } from "./actions"
 import { getCustomerProductPrices } from "../invoices/actions"
-import { useLineItems } from "@/hooks/use-line-items"
+import { useLineItems, type LineItem } from "@/hooks/use-line-items"
 import { LineItemsTable } from "@/components/documents/line-items-table"
 import { EntitySearch } from "@/components/documents/entity-search"
 import { DatePicker } from "@/components/ui/date-picker"
-import { cn } from "@/lib/utils"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Plus } from "lucide-react"
 
 interface QuoteFormProps {
   customers: Customer[]
   products: (Product & { tax_rate?: number })[]
+  initialData?: (Quote & { items?: any[]; tax_id?: number | null; tax_rate?: number }) | null
 }
 
-export function QuoteForm({ customers, products }: QuoteFormProps) {
+export function QuoteForm({ customers, products, initialData }: QuoteFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
+  const isEdit = !!initialData
 
   // Form State
-  const [customerId, setCustomerId] = useState<number | "">("")
-  const [date, setDate] = useState<Date | undefined>(new Date())
+  const [customerId, setCustomerId] = useState<number | "">(initialData?.customer_id || "")
+  const [date, setDate] = useState<Date | undefined>(initialData?.date ? new Date(initialData.date) : new Date())
   const [customerPrices, setCustomerPrices] = useState<Record<number, number>>({})
 
   // Fetch customer product prices when customer changes
@@ -41,6 +39,39 @@ export function QuoteForm({ customers, products }: QuoteFormProps) {
     }
   }, [customerId])
 
+  const initialLines: LineItem[] = initialData?.items && initialData.items.length > 0
+    ? initialData.items.map((item: any) => {
+        const product = products.find((p) => p.id === item.product_id)
+        const qty = Number(item.qty ?? 0)
+        const price = Number(item.price ?? 0)
+        const taxRate = Number((product as any)?.tax_rate ?? item.tax_rate ?? 0)
+        const netAmount = qty * price
+        const taxAmount = (netAmount * taxRate) / 100
+        const totalAmount = netAmount + taxAmount
+        return {
+          id: Math.random(),
+          product_id: Number(item.product_id),
+          product_name: product?.name ?? item.product_name ?? "",
+          qte: qty,
+          price: price,
+          tax_rate: taxRate,
+          net_amount: netAmount,
+          tax_amount: taxAmount,
+          total_amount: totalAmount,
+        }
+      })
+    : [{
+        id: Math.random(),
+        product_id: "" as any,
+        product_name: "",
+        qte: 1,
+        price: 0,
+        tax_rate: 0,
+        net_amount: 0,
+        tax_amount: 0,
+        total_amount: 0,
+      }]
+
   const {
     lines,
     addLine,
@@ -51,17 +82,7 @@ export function QuoteForm({ customers, products }: QuoteFormProps) {
     totals
   } = useLineItems({
     products,
-    initialLines: [{
-      id: Math.random(),
-      product_id: "" as any,
-      product_name: "",
-      qte: 1,
-      price: 0,
-      tax_rate: 0,
-      net_amount: 0,
-      tax_amount: 0,
-      total_amount: 0,
-    }]
+    initialLines,
   })
 
   function handleAddLine() {
@@ -78,15 +99,19 @@ export function QuoteForm({ customers, products }: QuoteFormProps) {
   const totalTtc = totals.totalTtc
 
   function getSubmitData() {
-    return lines.map((l, index) => ({
-      order_no: index + 1,
-      product_id: Number(l.product_id),
-      qte: l.qte,
-      price: l.price,
-      net_amount: l.net_amount,
-      tax_amount: l.tax_amount,
-      total_amount: l.total_amount
-    }))
+    return lines.map((l, index) => {
+      const product = products.find((p) => p.id === Number(l.product_id))
+      return {
+        order_no: index + 1,
+        product_id: Number(l.product_id),
+        qte: l.qte,
+        price: l.price,
+        net_amount: l.net_amount,
+        tax_amount: l.tax_amount,
+        total_amount: l.total_amount,
+        tax_id: (product as any)?.tax_id ?? null,
+      }
+    })
   }
 
   async function handleSubmit() {
@@ -102,18 +127,24 @@ export function QuoteForm({ customers, products }: QuoteFormProps) {
 
     setLoading(true)
 
-    const result = await createQuote({
-      customer_id: Number(customerId),
-      date: date?.toISOString(),
-      lines: getSubmitData(),
-    })
+    const result = isEdit
+      ? await updateQuote(initialData!.id, {
+          customer_id: Number(customerId),
+          date: date?.toISOString(),
+          lines: getSubmitData(),
+        })
+      : await createQuote({
+          customer_id: Number(customerId),
+          date: date?.toISOString(),
+          lines: getSubmitData(),
+        })
 
     if (result.success) {
-      toast.success("Quote created successfully")
+      toast.success(isEdit ? "Quote updated successfully" : "Quote created successfully")
       router.push("/dashboard/sales/quotes")
       router.refresh()
     } else {
-      toast.error(result.error || "Failed to create quote")
+      toast.error(result.error || (isEdit ? "Failed to update quote" : "Failed to create quote"))
     }
 
     setLoading(false)
@@ -124,7 +155,7 @@ export function QuoteForm({ customers, products }: QuoteFormProps) {
       <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle>Détails du Devis</CardTitle>
+            <CardTitle>{isEdit ? "Modifier le Devis" : "Détails du Devis"}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -188,7 +219,9 @@ export function QuoteForm({ customers, products }: QuoteFormProps) {
             Annuler
           </Button>
           <Button onClick={handleSubmit} disabled={loading}>
-            {loading ? "Création..." : "Créer le Devis"}
+            {loading
+              ? (isEdit ? "Enregistrement..." : "Création...")
+              : (isEdit ? "Enregistrer le Devis" : "Créer le Devis")}
           </Button>
         </div>
       </form>

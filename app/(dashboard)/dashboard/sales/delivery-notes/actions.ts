@@ -164,7 +164,7 @@ export async function updateDeliveryNote(id: number, data: {
       WHERE dr.parent_document_id = $1 AND dr.child_document_type = 'sales_invoices'
     `, [id])
 
-    const hasPaidInvoices = invoiceStatus.some((i: any) => i.status === 'paid' || i.status === 'partially_paid')
+    const hasPaidInvoices = invoiceStatus.some((i: any) => i.status === 'paid' || i.status === 'partial')
 
     if (hasPaidInvoices) {
       return {
@@ -293,12 +293,16 @@ export async function createDeliveryNoteFromQuote(
     const quoteRes = await queryOne<any>("SELECT * FROM quotes WHERE id = $1", [quoteId])
     if (!quoteRes) throw new Error("Quote not found")
 
+    // Determine warehouse_id - use the first available warehouse if not set
+    const warehouse = await queryOne<{ id: number }>("SELECT id FROM warehouses ORDER BY id LIMIT 1")
+    const warehouseId = warehouse?.id ?? null
+
     // 2. Create Delivery Note
     const dnRes = await query<{ id: number }>(
       `INSERT INTO sales_delivery_notes (
-        customer_id, date, status, total_ht, tva, total_ttc, notes, created_by
-      ) VALUES ($1, NOW(), 'draft', 0, 0, 0, $2, $3) RETURNING id`,
-      [quoteRes.customer_id, notes || `Created from Quote #${quoteRes.quote_number}`, session.id]
+        customer_id, warehouse_id, date, status, total_ht, tva, total_ttc, notes, created_by
+      ) VALUES ($1, $2, NOW(), 'draft', 0, 0, 0, $3, $4) RETURNING id`,
+      [quoteRes.customer_id, warehouseId, notes || `Created from Quote #${quoteRes.quote_number}`, session.id]
     )
     const dnId = dnRes[0].id
 
@@ -311,13 +315,25 @@ export async function createDeliveryNoteFromQuote(
       selectedLineItems ? [dnId, quoteId, selectedLineItems] : [dnId, quoteId]
     )
 
-    // 4. Update DN totals
+    // 4. Update DN totals - compute tax from products.tax_id and tax.rate
     await query(
-      `UPDATE sales_delivery_notes 
-       SET 
+      `UPDATE sales_delivery_notes
+       SET
          total_ht = (SELECT COALESCE(SUM(total), 0) FROM sales_delivery_note_items WHERE delivery_note_id = $1),
-         total_ttc = (SELECT COALESCE(SUM(total), 0) FROM sales_delivery_note_items WHERE delivery_note_id = $1), -- Simplified for now
-         tva = 0
+         total_ttc = (
+           SELECT COALESCE(SUM(sdni.total * (1 + COALESCE(t.rate, 0) / 100)), 0)
+           FROM sales_delivery_note_items sdni
+           JOIN products p ON sdni.product_id = p.id
+           LEFT JOIN tax t ON p.tax_id = t.id
+           WHERE sdni.delivery_note_id = $1
+         ),
+         tva = (
+           SELECT COALESCE(SUM(sdni.total * COALESCE(t.rate, 0) / 100), 0)
+           FROM sales_delivery_note_items sdni
+           JOIN products p ON sdni.product_id = p.id
+           LEFT JOIN tax t ON p.tax_id = t.id
+           WHERE sdni.delivery_note_id = $1
+         )
        WHERE id = $1`,
       [dnId]
     )
@@ -336,3 +352,5 @@ export async function createDeliveryNoteFromQuote(
     return { success: false, error: error.message || "Failed to convert quote" }
   }
 }
+
+

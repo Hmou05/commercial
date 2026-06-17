@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache"
 
 interface CreateSupplierInvoiceParams {
   supplier_id: number
-  invoice_id: number // N° Facture Fournisseur
+  invoice_id: string // N° Facture Fournisseur (TEXT in schema)
   warehouse_id?: number
   date?: string
   lines: Array<{
@@ -103,7 +103,7 @@ export async function deleteSupplierInvoice(id: number) {
   }
 }
 
-export async function createSupplierInvoiceFromDN(deliveryNoteIds: number | number[], invoice_id: number, warehouse_id?: number, date?: string) {
+export async function createSupplierInvoiceFromDN(deliveryNoteIds: number | number[], invoice_id: string, warehouse_id?: number, date?: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -198,3 +198,5 @@ export async function createSupplierInvoiceFromDN(deliveryNoteIds: number | numb
     return { success: false, error: message }
   }
 }
+
+

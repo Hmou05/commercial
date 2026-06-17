@@ -5,14 +5,14 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "@/components/ui/data-table"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Eye, Pencil, Trash2, Receipt } from "lucide-react"
+import { Plus, Eye, Pencil, Trash2, Receipt, MoreVertical } from "lucide-react"
 import { deleteDeliveryNote } from "./actions"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import { format } from "date-fns"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog"
 import { useState } from "react"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
 import { DatePickerWithRange } from "@/components/ui/date-range-picker"
 import { DateRange } from "react-day-picker"
@@ -41,6 +41,7 @@ export function DeliveryNotesClient({ deliveryNotes }: DeliveryNotesClientProps)
   const [deleteId, setDeleteId] = useState<number | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [dateRange, setDateRange] = useState<DateRange | undefined>()
+
 
   const filteredNotes = deliveryNotes.filter(dn => {
     if (dateRange?.from) {
@@ -118,38 +119,27 @@ export function DeliveryNotesClient({ deliveryNotes }: DeliveryNotesClientProps)
         const isEditDisabled = Number(dn.invoiced_count) > 0 && Number(dn.unpaid_invoice_count) === 0
 
         return (
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
             <Link href={`/dashboard/sales/delivery-notes/${dn.id}`}>
-              <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted" title="View">
-                <Eye className="h-4 w-4" />
+              <Button variant="ghost" size="icon" className="size-7 hover:bg-muted" title="View">
+                <Eye className="size-3.5" />
               </Button>
             </Link>
             {isEditDisabled ? (
-              <Button
-                variant="ghost"
-                size="icon"
-                disabled
-                className="h-8 w-8 text-gray-400 opacity-50"
-                title="Cannot edit invoiced delivery note"
-              >
-                <Pencil className="h-4 w-4" />
+              <Button variant="ghost" size="icon" disabled className="size-7 text-gray-400 opacity-50" title="Cannot edit invoiced delivery note">
+                <Pencil className="size-3.5" />
               </Button>
             ) : (
               <Link href={`/dashboard/sales/delivery-notes/${dn.id}/edit`}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                  title="Edit"
-                >
-                  <Pencil className="h-4 w-4" />
+                <Button variant="ghost" size="icon" className="size-7 text-blue-600 hover:text-blue-700 hover:bg-blue-50" title="Edit">
+                  <Pencil className="size-3.5" />
                 </Button>
               </Link>
             )}
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+              className="size-7 text-red-600 hover:text-red-700 hover:bg-red-50"
               onClick={() => {
                 setDeleteId(dn.id)
                 setDeleteDialogOpen(true)
@@ -157,116 +147,105 @@ export function DeliveryNotesClient({ deliveryNotes }: DeliveryNotesClientProps)
               disabled={isDeleteDisabled}
               title={isDeleteDisabled ? "Cannot delete invoiced delivery note" : "Delete"}
             >
-              <Trash2 className={`h-4 w-4 ${isDeleteDisabled ? "opacity-50" : ""}`} />
+              <Trash2 className={`size-3.5 ${isDeleteDisabled ? "opacity-50" : ""}`} />
             </Button>
             {dn.status === 'validated' && !dn.invoiced && (
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-purple-600 hover:text-purple-700 hover:bg-purple-50"
+                className="size-7 text-purple-600 hover:text-purple-700 hover:bg-purple-50"
                 title="Convert to Invoice"
                 onClick={async () => {
-                  if (confirm("Convert this delivery note to an invoice?")) {
-                    try {
-                      const { createInvoiceFromDeliveryNote } = await import("../invoices/actions")
-                      const result = await createInvoiceFromDeliveryNote(dn.id)
-                      if (result.success) {
-                        toast.success("Converted to Invoice")
-                        router.push(`/dashboard/sales/invoices/${result.id}`)
-                      } else {
-                        toast.error(result.error || "Conversion failed")
-                      }
-                    } catch (err) {
-                      toast.error("Error converting")
+                  try {
+                    const { createInvoiceFromDeliveryNote } = await import("../invoices/actions")
+                    const result = await createInvoiceFromDeliveryNote(dn.id)
+                    if (result.success) {
+                      toast.success("Converted to Invoice")
+                      router.push(`/dashboard/sales/invoices/${result.id}`)
+                    } else {
+                      toast.error(result.error || "Conversion failed")
                     }
+                  } catch (err) {
+                    toast.error("Error converting")
                   }
                 }}
               >
-                < Receipt className="h-4 w-4" />
+                <Receipt className="size-3.5" />
               </Button>
             )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="size-7">
+                  <MoreVertical className="size-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-[160px]">
+                <DropdownMenuItem asChild>
+                  <Link href={`/dashboard/sales/delivery-notes/${dn.id}/edit`} className="cursor-pointer">Edit</Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         )
       },
     },
   ]
 
+  const statuses = [
+    { value: "all", label: "All" },
+    { value: "pending", label: "Pending" },
+    { value: "invoiced", label: "Invoiced" },
+  ]
+
+  const [statusFilter, setStatusFilter] = useState("all")
+
+  const displayData = statusFilter === "all"
+    ? filteredNotes
+    : statusFilter === "invoiced"
+      ? filteredNotes.filter((d) => d.invoiced)
+      : filteredNotes.filter((d) => !d.invoiced)
+
   return (
     <>
-      <Tabs defaultValue="all" className="space-y-4">
-        <div className="mb-4">
-          <TabsList className="h-10 w-fit">
-            <TabsTrigger value="all">All</TabsTrigger>
-            <TabsTrigger value="pending">Pending</TabsTrigger>
-            <TabsTrigger value="invoiced">Invoiced</TabsTrigger>
-          </TabsList>
-        </div>
+      <div className="flex items-center gap-1 bg-muted/50 p-0.5 rounded-lg w-fit mb-4">
+        {statuses.map((s) => (
+          <button
+            key={s.value}
+            data-active={statusFilter === s.value}
+            className="px-3 py-1.5 text-xs font-medium rounded-md transition-colors data-[active=true]:bg-background data-[active=true]:shadow-xs data-[active=true]:text-foreground text-muted-foreground hover:text-foreground"
+            onClick={() => setStatusFilter(s.value)}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
 
-        <TabsContent value="all" className="space-y-4">
-          <DataTable
-            columns={columns}
-            data={filteredNotes}
-            searchKey="customer_name"
-            searchPlaceholder="Search by customer..."
-            filters={[
-              {
-                columnId: "customer_name",
-                title: "Customer",
-                options: Array.from(new Set(filteredNotes.map((d) => d.customer_name))).map((name) => ({
-                  label: name,
-                  value: name,
-                })),
-              },
-            ]}
-            customFilters={<DatePickerWithRange date={dateRange} setDate={setDateRange} />}
-            onResetFilters={() => setDateRange(undefined)}
-            hasActiveFilters={!!dateRange}
-          >
-            <Button asChild size="sm">
-              <Link href="/dashboard/sales/delivery-notes/new">
-                <Plus className="mr-2 h-4 w-4" />
-                New Delivery Note
-              </Link>
-            </Button>
-          </DataTable>
-        </TabsContent>
-        <TabsContent value="pending" className="space-y-4">
-          <DataTable
-            columns={columns}
-            data={filteredNotes.filter((d) => !d.invoiced)}
-            searchKey="customer_name"
-            searchPlaceholder="Search by customer..."
-            customFilters={<DatePickerWithRange date={dateRange} setDate={setDateRange} />}
-            onResetFilters={() => setDateRange(undefined)}
-            hasActiveFilters={!!dateRange}
-          >
-            <Button asChild size="sm">
-              <Link href="/dashboard/sales/delivery-notes/new">
-                <Plus className="mr-2 h-4 w-4" />
-                New Delivery Note
-              </Link>
-            </Button>
-          </DataTable>
-        </TabsContent>
-        <TabsContent value="invoiced" className="space-y-4">
-          <DataTable
-            columns={columns}
-            data={filteredNotes.filter((d) => d.invoiced)}
-            searchKey="customer_name"
-            searchPlaceholder="Search by customer..."
-            customFilters={<DatePickerWithRange date={dateRange} setDate={setDateRange} />}
-            onResetFilters={() => setDateRange(undefined)}
-            hasActiveFilters={!!dateRange}
-          >
-            <Button asChild size="sm">
-              <Link href="/dashboard/sales/delivery-notes/new">
-                <Plus className="mr-2 h-4 w-4" />
-                New Delivery Note
-              </Link>
-            </Button>
-          </DataTable>
-        </TabsContent>
-      </Tabs>
+      <DataTable
+        columns={columns}
+        data={displayData}
+        searchKey="customer_name"
+        searchPlaceholder="Search by customer..."
+        filters={[
+          {
+            columnId: "customer_name",
+            title: "Customer",
+            options: Array.from(new Set(filteredNotes.map((d) => d.customer_name))).map((name) => ({
+              label: name,
+              value: name,
+            })),
+          },
+        ]}
+        customFilters={<DatePickerWithRange date={dateRange} setDate={setDateRange} />}
+        onResetFilters={() => setDateRange(undefined)}
+        hasActiveFilters={!!dateRange}
+      >
+        <Button asChild size="sm" className="h-8">
+          <Link href="/dashboard/sales/delivery-notes/new">
+            <Plus className="mr-1.5 size-3.5" />
+            New Delivery Note
+          </Link>
+        </Button>
+      </DataTable>
 
       <DeleteConfirmDialog
         open={deleteDialogOpen}

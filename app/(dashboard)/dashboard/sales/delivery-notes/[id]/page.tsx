@@ -2,6 +2,7 @@ import { notFound } from "next/navigation"
 import { query } from "@/lib/db"
 import type { SalesDeliveryNote, SalesDeliveryNoteItem } from "@/lib/types"
 import { CustomerDeliveryNoteDetail } from "./delivery-note-detail"
+import { requirePermission } from "@/lib/auth"
 
 interface DeliveryNoteWithDetails extends SalesDeliveryNote {
   customer_name: string
@@ -69,6 +70,7 @@ async function getDeliveryNote(id: number) {
 }
 
 export default async function DeliveryNoteDetailPage({ params }: { params: Promise<{ id: number }> }) {
+  const session = await requirePermission("manage_invoices")
   const { id } = await params
   const numericId = Number(id)
 

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 import { query } from "@/lib/db"
 import { DeliveryNoteForm } from "../../delivery-note-form"
+import { requirePermission } from "@/lib/auth"
 
 async function getDeliveryNote(id: number) {
     const deliveryNote = await query<any>(
@@ -34,13 +35,12 @@ async function getCustomers() {
 
 async function getProducts() {
     return query(`
-    SELECT p.*, t.rate as tax_rate, 
+    SELECT p.*,
            COALESCE((
                SELECT json_agg(json_build_object('warehouse_id', warehouse_id, 'qty', qty))
                FROM stock WHERE product_id = p.id
            ), '[]') as warehouse_stocks
     FROM products p
-    JOIN tax t ON p.tax_id = t.id
     ORDER BY p.name
   `)
 }
@@ -50,6 +50,7 @@ async function getWarehouses() {
 }
 
 export default async function EditDeliveryNotePage({ params }: { params: Promise<{ id: number }> }) {
+    const session = await requirePermission("manage_invoices")
     const { id } = await params
 
     const [deliveryNote, customers, products, warehouses] = await Promise.all([

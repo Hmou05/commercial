@@ -299,7 +299,7 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
                   </div>
 
                   {selectedDNs.length > 0 && (
-                    <div className="mt-8 border rounded-lg overflow-hidden">
+                    <div className="mt-8 border overflow-hidden">
                       <div className="bg-muted px-4 py-2 border-b font-medium text-sm">
                         Articles à facturer (Lecture seule)
                       </div>

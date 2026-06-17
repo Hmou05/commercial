@@ -3,6 +3,7 @@ import type { Customer, Product } from "@/lib/types"
 import { InvoiceForm } from "../invoice-form"
 import { getValidatedDeliveryNotes } from "../actions"
 import PageHeader from "@/components/layout/PageHeader"
+import { requirePermission } from "@/lib/auth"
 
 async function getCustomers() {
   return await query<Customer>(`
@@ -12,13 +13,12 @@ async function getCustomers() {
 
 async function getProducts() {
   return await query<Product & { tax_rate: number; warehouse_stocks: any[] }>(`
-    SELECT p.*, t.rate as tax_rate, 
+    SELECT p.*,
            COALESCE((
                SELECT json_agg(json_build_object('warehouse_id', warehouse_id, 'qty', qty))
                FROM stock WHERE product_id = p.id
            ), '[]') as warehouse_stocks
     FROM products p
-    JOIN tax t ON p.tax_id = t.id
     ORDER BY p.name
   `)
 }
@@ -28,6 +28,7 @@ async function getWarehouses() {
 }
 
 export default async function NewInvoicePage() {
+  const session = await requirePermission("manage_invoices")
   const [customers, products, validatedDeliveryNotes, warehouses] = await Promise.all([
     getCustomers(),
     getProducts(),

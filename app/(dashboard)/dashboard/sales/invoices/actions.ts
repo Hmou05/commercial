@@ -320,7 +320,7 @@ export async function deleteInvoice(id: number) {
     }
 
     // Delete relationships
-    await query("DELETE FROM document_relationships WHERE parent_document_id = $1 AND parent_document_type = 'sales_invoice'", [id])
+    await query("DELETE FROM document_relationships WHERE parent_document_id = $1 AND parent_document_type = 'sales_invoices'", [id])
 
     // Delete items
     await query("DELETE FROM sales_invoice_items WHERE invoice_id = $1", [id])

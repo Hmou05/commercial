@@ -2,6 +2,7 @@ import { query } from "@/lib/db"
 import type { SalesInvoice } from "@/lib/types"
 import { InvoicesClient } from "./invoices-client"
 import PageHeader from "@/components/layout/PageHeader"
+import { requirePermission } from "@/lib/auth"
 
 async function getInvoices() {
   const invoices = await query<SalesInvoice>(`
@@ -12,6 +13,7 @@ async function getInvoices() {
 }
 
 export default async function InvoicesPage() {
+  const session = await requirePermission("manage_invoices")
   const invoices = await getInvoices()
 
   return (

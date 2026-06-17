@@ -8,7 +8,6 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "@/components/ui/data-table"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -47,6 +46,7 @@ export function QuotesClient({ quotes, customers, products, taxes }: QuotesClien
   const router = useRouter()
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [selectedQuote, setSelectedQuote] = useState<QuoteWithCustomer | null>(null)
+
 
   const columns: ColumnDef<QuoteWithCustomer>[] = [
     {

@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import { DeliveryNotesClient } from "./delivery-notes-client"
 import PageHeader from "@/components/layout/PageHeader"
+import { requirePermission } from "@/lib/auth"
 
 interface DeliveryNoteWithDetails {
   id: number
@@ -39,6 +40,7 @@ async function getDeliveryNotes() {
 }
 
 export default async function DeliveryNotesPage() {
+  const session = await requirePermission("manage_invoices")
   const deliveryNotes = await getDeliveryNotes()
 
   return (

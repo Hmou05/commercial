@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, FileText, Package, Pencil, Trash2, Receipt, CheckCircle, Clock, Printer } from "lucide-react"
+import { ArrowLeft, FileText, Pencil, Trash2, Receipt, CheckCircle, Clock, Printer } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
@@ -12,15 +12,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle
-} from "@/components/ui/alert-dialog"
 import { formatDateTime } from "@/lib/date-utils"
 import { deleteDeliveryNote, updateDeliveryNoteStatus } from "../actions"
 import { toast } from "sonner"

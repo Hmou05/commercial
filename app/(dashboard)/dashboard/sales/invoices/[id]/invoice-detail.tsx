@@ -22,7 +22,11 @@ import {
   AlertDialogTitle
 } from "@/components/ui/alert-dialog"
 
-export function InvoiceDetail({ invoice }: any) {
+interface InvoiceDetailProps {
+  invoice: any
+}
+
+export function InvoiceDetail({ invoice }: InvoiceDetailProps) {
   const [companyInfo, setCompanyInfo] = useState<any>(null)
   const balance = invoice.total_ttc - invoice.amount_paid
   const isPaid = invoice.status === 'paid'
@@ -110,14 +114,14 @@ export function InvoiceDetail({ invoice }: any) {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem asChild>
-                <Link href={`/dashboard/sales/invoices/${invoice.id}/edit`}>Edit Invoice</Link>
+                <Link href={`/dashboard/sales/invoices/${invoice.id}/edit`} className="cursor-pointer">Edit Invoice</Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link href={`/dashboard/sales/returns/new?invoice=${invoice.id}`}>Create Return</Link>
+                <Link href={`/dashboard/sales/returns/new?invoice=${invoice.id}`} className="cursor-pointer">Create Return</Link>
               </DropdownMenuItem>
               {!isPaid && (
                 <DropdownMenuItem asChild>
-                  <Link href={`/dashboard/sales/payments/new?invoice=${invoice.id}`}>Add Payment</Link>
+                  <Link href={`/dashboard/sales/payments/new?invoice=${invoice.id}`} className="cursor-pointer">Add Payment</Link>
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>

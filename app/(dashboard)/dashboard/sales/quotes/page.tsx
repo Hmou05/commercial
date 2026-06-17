@@ -2,6 +2,7 @@ import { query } from "@/lib/db"
 import type { Quote, Customer, Product } from "@/lib/types"
 import { QuotesClient } from "./quotes-client"
 import PageHeader from "@/components/layout/PageHeader"
+import { requirePermission } from "@/lib/auth"
 
 interface QuoteWithCustomer extends Quote {
   customer_name: string
@@ -25,9 +26,8 @@ async function getCustomers() {
 
 async function getProducts() {
   return await query<Product>(`
-    SELECT p.*, t.rate as tax_rate
+    SELECT p.*
     FROM products p
-    LEFT JOIN tax t ON p.tax_id = t.id
     ORDER BY p.name
   `)
 }
@@ -37,6 +37,7 @@ async function getTaxes() {
 }
 
 export default async function QuotesPage() {
+  const session = await requirePermission("manage_quotes")
   const [quotes, customers, products, taxes] = await Promise.all([
     getQuotes(),
     getCustomers(),

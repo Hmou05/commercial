@@ -2,6 +2,7 @@ import { notFound } from "next/navigation"
 import { query, queryOne } from "@/lib/db"
 import type { Quote, QuoteItem } from "@/lib/types"
 import { QuoteDetail } from "./quote-detail"
+import { requirePermission } from "@/lib/auth"
 
 interface QuoteWithDetails extends Quote {
   customer_name: string
@@ -48,6 +49,7 @@ async function getQuoteProducts(quoteId: number) {
 }
 
 export default async function QuoteDetailPage({ params }: { params: Promise<{ id: number }> }) {
+  const session = await requirePermission("manage_quotes")
   const { id } = await params
   const numericId = Number(id)
 

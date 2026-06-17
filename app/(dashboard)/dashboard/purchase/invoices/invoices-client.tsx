@@ -7,8 +7,7 @@ import { DataTable } from "@/components/ui/data-table"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { MoreHorizontal, Plus, Eye, CreditCard, Pencil, Trash2 } from "lucide-react"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { MoreHorizontal, Plus, Eye, CreditCard, Pencil, Trash2, MoreVertical } from "lucide-react"
 import { toast } from "sonner"
 import { deleteSupplierInvoice } from "./actions"
 import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog"
@@ -29,11 +28,20 @@ interface SupplierInvoicesClientProps {
   invoices: InvoiceWithDetails[]
 }
 
+const statuses = [
+  { value: "all", label: "Tous" },
+  { value: "unpaid", label: "Non payés" },
+  { value: "partial", label: "Partiels" },
+  { value: "paid", label: "Payés" },
+]
+
 export function SupplierInvoicesClient({ invoices }: SupplierInvoicesClientProps) {
   const [deleteId, setDeleteId] = useState<number | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [dateRange, setDateRange] = useState<DateRange | undefined>()
+
   const [monthFilter, setMonthFilter] = useState<string | undefined>()
+  const [statusFilter, setStatusFilter] = useState("all")
 
   const filteredInvoices = invoices.filter(inv => {
     const invDate = new Date(inv.created_at)
@@ -49,6 +57,10 @@ export function SupplierInvoicesClient({ invoices }: SupplierInvoicesClientProps
     }
     return true
   })
+
+  const displayData = statusFilter === "all"
+    ? filteredInvoices
+    : filteredInvoices.filter(i => i.status === statusFilter)
 
   const resetFilters = () => {
     setDateRange(undefined)
@@ -98,9 +110,7 @@ export function SupplierInvoicesClient({ invoices }: SupplierInvoicesClientProps
       cell: ({ row }) => {
         const total = row.original.total_ttc
         const paid = row.original.amount_paid || 0
-        // Fix floating point errors and handle negative zero
         const balance = Math.round((total - paid) * 100) / 100
-
         return (
           <span className={balance > 0 ? "text-orange-600 font-medium" : "text-green-600"}>
             {balance.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
@@ -145,38 +155,27 @@ export function SupplierInvoicesClient({ invoices }: SupplierInvoicesClientProps
         const isDeleteDisabled = Number(invoice.payment_count) > 0
 
         return (
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
             <Link href={`/dashboard/purchase/invoices/${invoice.id}`}>
-              <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted" title="Voir">
-                <Eye className="h-4 w-4" />
+              <Button variant="ghost" size="icon" className="size-7 hover:bg-muted" title="Voir">
+                <Eye className="size-3.5" />
               </Button>
             </Link>
             {isEditDisabled ? (
-              <Button
-                variant="ghost"
-                size="icon"
-                disabled
-                className="h-8 w-8 text-gray-400 opacity-50"
-                title="Modification impossible (paiements existants)"
-              >
-                <Pencil className="h-4 w-4" />
+              <Button variant="ghost" size="icon" disabled className="size-7 text-gray-400 opacity-50" title="Modification impossible (paiements existants)">
+                <Pencil className="size-3.5" />
               </Button>
             ) : (
               <Link href={`/dashboard/purchase/invoices/${invoice.id}?mode=edit`}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                  title="Modifier"
-                >
-                  <Pencil className="h-4 w-4" />
+                <Button variant="ghost" size="icon" className="size-7 text-blue-600 hover:text-blue-700 hover:bg-blue-50" title="Modifier">
+                  <Pencil className="size-3.5" />
                 </Button>
               </Link>
             )}
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+              className="size-7 text-red-600 hover:text-red-700 hover:bg-red-50"
               onClick={() => {
                 setDeleteId(invoice.id)
                 setDeleteDialogOpen(true)
@@ -184,8 +183,26 @@ export function SupplierInvoicesClient({ invoices }: SupplierInvoicesClientProps
               disabled={isDeleteDisabled}
               title={isDeleteDisabled ? "Suppression impossible (paiements existants)" : "Supprimer"}
             >
-              <Trash2 className={`h-4 w-4 ${isDeleteDisabled ? "opacity-50" : ""}`} />
+              <Trash2 className={`size-3.5 ${isDeleteDisabled ? "opacity-50" : ""}`} />
             </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="size-7">
+                  <MoreVertical className="size-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-[160px]">
+                <DropdownMenuItem asChild>
+                  <Link href={`/dashboard/purchase/invoices/${invoice.id}?mode=edit`} className="cursor-pointer">Modifier</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href={`/dashboard/purchase/returns/new?invoice=${invoice.id}`} className="cursor-pointer">Créer un retour</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href={`/dashboard/purchase/payments/new?invoice=${invoice.id}`} className="cursor-pointer">Ajouter un paiement</Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         )
       },
@@ -194,108 +211,54 @@ export function SupplierInvoicesClient({ invoices }: SupplierInvoicesClientProps
 
   return (
     <>
-      <Tabs defaultValue="all" className="space-y-4">
-        <div className="mb-4">
-          <TabsList className="h-10 w-fit">
-            <TabsTrigger value="all">Tous</TabsTrigger>
-            <TabsTrigger value="unpaid">Non payés</TabsTrigger>
-            <TabsTrigger value="partial">Partiels</TabsTrigger>
-            <TabsTrigger value="paid">Payés</TabsTrigger>
-          </TabsList>
-        </div>
+      <div className="flex items-center gap-1 bg-muted/50 p-0.5 rounded-lg w-fit mb-4">
+        {statuses.map((s) => (
+          <button
+            key={s.value}
+            data-active={statusFilter === s.value}
+            className="px-3 py-1.5 text-xs font-medium rounded-md transition-colors data-[active=true]:bg-background data-[active=true]:shadow-xs data-[active=true]:text-foreground text-muted-foreground hover:text-foreground"
+            onClick={() => setStatusFilter(s.value)}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
 
-        <TabsContent value="all" className="space-y-4">
-          <DataTable
-            columns={columns}
-            data={filteredInvoices}
-            searchKey="supplier_name"
-            searchPlaceholder="Rechercher par fournisseur..."
-            filters={[
-              {
-                columnId: "supplier_name",
-                title: "Fournisseur",
-                options: Array.from(new Set(filteredInvoices.map((i) => i.supplier_name))).map((name) => ({
-                  label: name,
-                  value: name,
-                })),
-              },
-              {
-                columnId: "status",
-                title: "Status",
-                options: [
-                  { label: "Payés", value: "paid" },
-                  { label: "Non payés", value: "unpaid" },
-                  { label: "Partiels", value: "partial" },
-                ],
-              }
-            ]}
-            customFilters={customFiltersNode}
-            onResetFilters={resetFilters}
-            hasActiveFilters={!!monthFilter || !!dateRange}
-          >
-            <Button asChild size="sm">
-              <Link href="/dashboard/purchase/invoices/new">
-                <Plus className="mr-2 h-4 w-4" />
-                Nouvelle Facture
-              </Link>
-            </Button>
-          </DataTable>
-        </TabsContent>
-        <TabsContent value="unpaid" className="space-y-4">
-          <DataTable
-            columns={columns}
-            data={filteredInvoices.filter((i) => i.status === "unpaid")}
-            searchKey="supplier_name"
-            searchPlaceholder="Rechercher par fournisseur..."
-            customFilters={customFiltersNode}
-            onResetFilters={resetFilters}
-            hasActiveFilters={!!monthFilter || !!dateRange}
-          >
-            <Button asChild size="sm">
-              <Link href="/dashboard/purchase/invoices/new">
-                <Plus className="mr-2 h-4 w-4" />
-                Nouvelle Facture
-              </Link>
-            </Button>
-          </DataTable>
-        </TabsContent>
-        <TabsContent value="partial" className="space-y-4">
-          <DataTable
-            columns={columns}
-            data={filteredInvoices.filter((i) => i.status === "partial")}
-            searchKey="supplier_name"
-            searchPlaceholder="Rechercher par fournisseur..."
-            customFilters={customFiltersNode}
-            onResetFilters={resetFilters}
-            hasActiveFilters={!!monthFilter || !!dateRange}
-          >
-            <Button asChild size="sm">
-              <Link href="/dashboard/purchase/invoices/new">
-                <Plus className="mr-2 h-4 w-4" />
-                Nouvelle Facture
-              </Link>
-            </Button>
-          </DataTable>
-        </TabsContent>
-        <TabsContent value="paid" className="space-y-4">
-          <DataTable
-            columns={columns}
-            data={filteredInvoices.filter((i) => i.status === "paid")}
-            searchKey="supplier_name"
-            searchPlaceholder="Rechercher par fournisseur..."
-            customFilters={customFiltersNode}
-            onResetFilters={resetFilters}
-            hasActiveFilters={!!monthFilter || !!dateRange}
-          >
-            <Button asChild size="sm">
-              <Link href="/dashboard/purchase/invoices/new">
-                <Plus className="mr-2 h-4 w-4" />
-                Nouvelle Facture
-              </Link>
-            </Button>
-          </DataTable>
-        </TabsContent>
-      </Tabs>
+      <DataTable
+        columns={columns}
+        data={displayData}
+        searchKey="supplier_name"
+        searchPlaceholder="Rechercher par fournisseur..."
+        filters={[
+          {
+            columnId: "supplier_name",
+            title: "Fournisseur",
+            options: Array.from(new Set(filteredInvoices.map((i) => i.supplier_name))).map((name) => ({
+              label: name,
+              value: name,
+            })),
+          },
+          {
+            columnId: "status",
+            title: "Status",
+            options: [
+              { label: "Payés", value: "paid" },
+              { label: "Non payés", value: "unpaid" },
+              { label: "Partiels", value: "partial" },
+            ],
+          }
+        ]}
+        customFilters={customFiltersNode}
+        onResetFilters={resetFilters}
+        hasActiveFilters={!!monthFilter || !!dateRange}
+      >
+        <Button asChild size="sm" className="h-8">
+          <Link href="/dashboard/purchase/invoices/new">
+            <Plus className="mr-1.5 size-3.5" />
+            Nouvelle Facture
+          </Link>
+        </Button>
+      </DataTable>
 
       <DeleteConfirmDialog
         open={deleteDialogOpen}

@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, FileText, DollarSign, Truck, Printer } from "lucide-react"
+import { ArrowLeft, DollarSign, Printer } from "lucide-react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -12,15 +12,8 @@ import { mergeDocumentItems } from "@/lib/document-utils"
 import { useEffect, useState } from "react"
 import { generateDocumentPDF } from "@/lib/pdf-utils"
 import { Download } from "lucide-react"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle
-} from "@/components/ui/alert-dialog"
+
+
 
 interface InvoiceDetailProps {
   invoice: any
