@@ -1,11 +1,12 @@
 import { Suspense } from "react"
 import { redirect } from "next/navigation"
-import { getUserSession } from "@/lib/auth"
+import { getUserSession, requirePermission } from "@/lib/auth"
 import { ShortcutsClient } from "./shortcuts-client"
 import PageHeader from "@/components/layout/PageHeader"
 
 
 export default async function KeyboardShortcutsPage() {
+  const permSession = await requirePermission("manage_settings")
   const session = await getUserSession()
   if (!session) {
     redirect("/login")

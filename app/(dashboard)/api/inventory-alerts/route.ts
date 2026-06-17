@@ -11,7 +11,7 @@ export async function GET() {
 
     // Get low stock alerts
     const lowStockAlerts = await query(`
-      SELECT 
+      SELECT
         s.product_id || '-' || s.warehouse_id as id,
         p.id as product_id,
         p.name as product_name,
@@ -23,14 +23,16 @@ export async function GET() {
       FROM stock s
       JOIN products p ON s.product_id = p.id
       JOIN warehouses w ON s.warehouse_id = w.id
-      WHERE s.qty <= p.stock_alert
+      WHERE p.product_type != 'service'
+        AND s.qty > 0
+        AND s.qty <= p.stock_alert
       ORDER BY (s.qty - p.stock_alert) ASC
       LIMIT 20
     `)
 
     // Get stockout alerts
     const stockoutAlerts = await query(`
-      SELECT 
+      SELECT
         s.product_id || '-' || s.warehouse_id as id,
         p.id as product_id,
         p.name as product_name,
@@ -42,14 +44,15 @@ export async function GET() {
       FROM stock s
       JOIN products p ON s.product_id = p.id
       JOIN warehouses w ON s.warehouse_id = w.id
-      WHERE s.qty = 0
+      WHERE p.product_type != 'service'
+        AND s.qty = 0
       ORDER BY s.product_id
       LIMIT 20
     `)
 
     // Get overstock alerts
     const overstockAlerts = await query(`
-      SELECT 
+      SELECT
         s.product_id || '-' || s.warehouse_id as id,
         p.id as product_id,
         p.name as product_name,
@@ -61,7 +64,8 @@ export async function GET() {
       FROM stock s
       JOIN products p ON s.product_id = p.id
       JOIN warehouses w ON s.warehouse_id = w.id
-      WHERE s.qty > (p.stock_alert * 5)
+      WHERE p.product_type != 'service'
+        AND s.qty > (p.stock_alert * 5)
       ORDER BY s.qty DESC
       LIMIT 20
     `)

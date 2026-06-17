@@ -14,7 +14,7 @@ export async function createProduct(formData: FormData) {
     return { success: false, error: "Unauthorized" }
   }
 
-  const name = formData.get("name") as string
+  const name = formData.get("name")?.toString().toLocaleUpperCase() as string
   const tax_id = Number(formData.get("tax_id"))
   const category_id = formData.get("category_id") as string
   const buy_price_ht = Number.parseFloat(formData.get("buy_price_ht") as string)
@@ -33,23 +33,16 @@ export async function createProduct(formData: FormData) {
     finalSellPrice = Math.round(finalSellPrice * 100) / 100
   }
 
-  // Handle Image Upload
-  const imageFile = formData.get("image") as File
-  let imageBuffer: Buffer | null = null
-  if (imageFile && imageFile.size > 0) {
-    const arrayBuffer = await imageFile.arrayBuffer()
-    imageBuffer = Buffer.from(arrayBuffer)
-  }
-
   try {
     const categoryIdNum = category_id && category_id !== "none" ? Number(category_id) : null
 
+    // buy_price_ttc is a generated column - do not include in INSERT
     await query(
       `
-      INSERT INTO products (name, product_type, category_id, tax_id, buy_price_ht, buy_price_ttc, pricing, percentage, sell_price, stock_alert, image_data, created_by)
-      VALUES ($1, 'simple', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+      INSERT INTO products (name, product_type, category_id, tax_id, buy_price_ht, pricing, percentage, sell_price, stock_alert, created_by)
+      VALUES ($1, 'simple', $2, $3, $4, $5, $6, $7, $8, $9)
     `,
-      [name, categoryIdNum, tax_id || null, buy_price_ht, buy_price_ttc, pricing, percentage, finalSellPrice, stock_alert, imageBuffer as any, session.id],
+      [name, categoryIdNum, tax_id || null, buy_price_ht, pricing, percentage, finalSellPrice, stock_alert, session.id],
     )
 
     return { success: true }
@@ -84,28 +77,16 @@ export async function updateProduct(id: number, formData: FormData) {
     finalSellPrice = Math.round(finalSellPrice * 100) / 100
   }
 
-  // Handle Image Upload
-  const imageFile = formData.get("image") as File
-  let imageBuffer: Buffer | null = null
-  if (imageFile && imageFile.size > 0) {
-    const arrayBuffer = await imageFile.arrayBuffer()
-    imageBuffer = Buffer.from(arrayBuffer)
-  }
   try {
     const categoryIdNum = category_id && category_id !== "none" ? Number(category_id) : null
 
-    // Dynamic query building to handle optional image update
+    // buy_price_ttc is a generated column - do not include in UPDATE
     let sql = `
-      UPDATE products 
-      SET name = $1, category_id = $2, tax_id = $3, buy_price_ht = $4, buy_price_ttc = $5, pricing = $6, percentage = $7, sell_price = $8, stock_alert = $9,
-          updated_by = $10, updated_at = NOW()
+      UPDATE products
+      SET name = $1, category_id = $2, tax_id = $3, buy_price_ht = $4, pricing = $5, percentage = $6, sell_price = $7, stock_alert = $8,
+          updated_by = $9, updated_at = NOW()
     `
-    const params: any[] = [name, categoryIdNum, tax_id || null, buy_price_ht, buy_price_ttc, pricing, percentage, finalSellPrice, stock_alert, session.id]
-
-    if (imageBuffer) {
-      sql += `, image_data = $${params.length + 1}`
-      params.push(imageBuffer)
-    }
+    const params: any[] = [name, categoryIdNum, tax_id || null, buy_price_ht, pricing, percentage, finalSellPrice, stock_alert, session.id]
 
     sql += ` WHERE id = $${params.length + 1}`
     params.push(id)
@@ -205,10 +186,11 @@ export async function createService(formData: FormData) {
 
     const categoryIdNum = category_id && category_id !== "none" ? Number(category_id) : null
 
+    // buy_price_ttc is a generated column - do not include in INSERT
     await query(
       `
-      INSERT INTO products (name, product_type, category_id, tax_id, buy_price_ht, buy_price_ttc, pricing, percentage, sell_price, stock_alert, created_by)
-      VALUES ($1, 'service', $2, $3, 0, 0, 'fixed', -1, $4, 0, $5)
+      INSERT INTO products (name, product_type, category_id, tax_id, buy_price_ht, pricing, percentage, sell_price, stock_alert, created_by)
+      VALUES ($1, 'service', $2, $3, 0, 'fixed', -1, $4, 0, $5)
     `,
       [name, categoryIdNum, tax_id, sell_price, session.id],
     )
@@ -306,13 +288,14 @@ export async function createKit(data: CreateKitData) {
     totalSellPrice += data.installation_cost
 
     // Insert the kit product
+    // buy_price_ttc is a generated column - do not include in INSERT
     const result = await query<{ id: number }>(
       `
-      INSERT INTO products (name, product_type, category_id, tax_id, buy_price_ht, buy_price_ttc, pricing, percentage, sell_price, stock_alert, installation_cost, created_by)
-      VALUES ($1, 'composed', NULL, $2, $3, $4, 'fixed', -1, $5, 0, $6, $7)
+      INSERT INTO products (name, product_type, category_id, tax_id, buy_price_ht, pricing, percentage, sell_price, stock_alert, installation_cost, created_by)
+      VALUES ($1, 'composed', NULL, $2, $3, 'fixed', -1, $4, 0, $5, $6)
       RETURNING id
     `,
-      [name, tax_id, totalBuyHt, totalBuyTtc, totalSellPrice, data.installation_cost, session.id]
+      [name, tax_id, totalBuyHt, totalSellPrice, data.installation_cost, session.id]
     )
 
     const kitId = result[0].id
@@ -369,13 +352,14 @@ export async function updateKit(id: number, data: CreateKitData) {
     totalSellPrice += data.installation_cost
 
     // Update the kit product
+    // buy_price_ttc is a generated column - do not include in UPDATE
     await query(
       `
-      UPDATE products 
-      SET name = $1, category_id = NULL, tax_id = $2, buy_price_ht = $3, buy_price_ttc = $4, sell_price = $5, installation_cost = $6, updated_by = $7, updated_at = NOW()
-      WHERE id = $8
+      UPDATE products
+      SET name = $1, category_id = NULL, tax_id = $2, buy_price_ht = $3, sell_price = $4, installation_cost = $5, updated_by = $6, updated_at = NOW()
+      WHERE id = $7
     `,
-      [name, tax_id, totalBuyHt, totalBuyTtc, totalSellPrice, data.installation_cost, session.id, id]
+      [name, tax_id, totalBuyHt, totalSellPrice, data.installation_cost, session.id, id]
     )
 
     // Delete existing components and re-insert
@@ -399,7 +383,7 @@ export async function getKitComponents(kitId: number): Promise<ProductComponent[
   try {
     const result = await query<ProductComponent>(
       `
-      SELECT 
+      SELECT
         pc.id,
         pc.kit_product_id,
         pc.component_product_id,
@@ -408,10 +392,9 @@ export async function getKitComponents(kitId: number): Promise<ProductComponent[
         p.sell_price as component_price,
         p.buy_price_ht as component_buy_price_ht,
         p.buy_price_ttc as component_buy_price_ttc,
-        t.rate as component_tax_rate
+        p.tax_rate as component_tax_rate
       FROM product_components pc
       JOIN products p ON pc.component_product_id = p.id
-      LEFT JOIN tax t ON p.tax_id = t.id
       WHERE pc.kit_product_id = $1
       ORDER BY p.name
     `,

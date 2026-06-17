@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 import { query } from "@/lib/db"
 import { PaymentDetailClient } from "./payment-detail-client"
+import { requirePermission } from "@/lib/auth"
 
 async function getPayment(id: number) {
     const result = await query<any>(
@@ -27,6 +28,7 @@ async function getPayment(id: number) {
 }
 
 export default async function PaymentDetailPage({ params }: { params: Promise<{ id: number }> }) {
+    const session = await requirePermission("manage_payments")
     const { id } = await params
     const numericId = Number(id)
 

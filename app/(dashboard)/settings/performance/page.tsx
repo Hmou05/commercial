@@ -38,7 +38,7 @@ export default function PerformancePage() {
               <h4 className="font-medium mb-3">Recommended Composite Indexes</h4>
               <div className="space-y-2">
                 {indexingRecommendations.composite_indexes.map((idx, i) => (
-                  <div key={i} className="p-3 bg-secondary rounded-lg text-sm">
+                  <div key={i} className="p-3 bg-secondary text-sm">
                     <span className="font-mono text-primary">{idx.table}</span>
                     <span className="text-muted-foreground"> ({idx.fields.join(", ")})</span>
                   </div>
@@ -48,7 +48,7 @@ export default function PerformancePage() {
 
             <div>
               <h4 className="font-medium mb-3">SQL to Execute</h4>
-              <pre className="p-4 bg-muted rounded-lg text-xs overflow-x-auto whitespace-pre-wrap">
+              <pre className="p-4 bg-muted text-xs overflow-x-auto whitespace-pre-wrap">
                 <code>{indexingRecommendations.recommended_sql}</code>
               </pre>
             </div>

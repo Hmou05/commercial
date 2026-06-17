@@ -91,7 +91,7 @@ export function TasksBoard({ initialTasks, workers }: { initialTasks: any[], wor
                   draggable
                   onDragStart={(e) => handleDragStart(e, task)}
                   onClick={() => openForm(task)}
-                  className="bg-background border rounded-lg p-3 shadow-sm cursor-grab active:cursor-grabbing hover:border-primary/50 transition-colors"
+                  className="bg-background border p-3 shadow-sm cursor-grab active:cursor-grabbing hover:border-primary/50 transition-colors"
                 >
                   <div className="flex justify-between items-start gap-2 mb-2">
                     <h4 className="font-medium text-sm leading-tight">{task.title}</h4>

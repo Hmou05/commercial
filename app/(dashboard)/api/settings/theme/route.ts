@@ -11,11 +11,12 @@ export async function POST(request: NextRequest) {
 
     const { theme } = await request.json()
 
+    // Use the existing `settings` JSONB table (category='theme')
     await query(
-      `INSERT INTO user_settings (user_id, theme)
-      VALUES ($1, $2)
-      ON CONFLICT (user_id)
-      DO UPDATE SET theme = $2, updated_at = NOW()`,
+      `INSERT INTO settings (user_id, category, settings, updated_at)
+      VALUES ($1, 'theme', jsonb_build_object('theme', $2::text), NOW())
+      ON CONFLICT (user_id, category)
+      DO UPDATE SET settings = jsonb_build_object('theme', $2::text), updated_at = NOW()`,
       [session.id, theme],
     )
 
@@ -33,9 +34,12 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const result = await query(`SELECT theme FROM user_settings WHERE user_id = $1`, [session.id])
+    const result = await query(
+      `SELECT settings FROM settings WHERE user_id = $1 AND category = 'theme'`,
+      [session.id],
+    )
 
-    const theme = result.length > 0 ? result[0].theme : "light"
+    const theme = result.length > 0 ? (result[0] as any).settings?.theme ?? "light" : "light"
 
     return NextResponse.json({ success: true, theme })
   } catch (error) {

@@ -3,6 +3,7 @@ import { query } from "@/lib/db"
 import type { SalesReturn } from "@/lib/types"
 import ReturnsClient from "./returns-client"
 import PageHeader from "@/components/layout/PageHeader"
+import { requirePermission } from "@/lib/auth"
 
 async function getReturns() {
   const returns = await query<SalesReturn>(
@@ -26,6 +27,7 @@ async function getCustomers() {
 }
 
 export default async function ReturnsPage() {
+  const session = await requirePermission("manage_invoices")
   const [returns, customers] = await Promise.all([getReturns(), getCustomers()])
 
   return (

@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import { UsersManagementClient } from "./users-management-client"
 import PageHeader from "@/components/layout/PageHeader"
+import { requirePermission } from "@/lib/auth"
 
 
 interface UserWithRole {
@@ -19,6 +20,7 @@ interface UserWithRole {
 interface RoleWithPermissions {
   id: number
   name: string
+  value: string
   description: string | null
   permissions: Array<{
     id: number
@@ -39,9 +41,10 @@ async function getUsers() {
 async function getRoles() {
   // Return static roles since Role table doesn't exist in schema
   const roles = [
-    { id: 1, name: "Administrator", description: "Full access to all resources" },
-    { id: 2, name: "Manager", description: "Can manage most resources" },
-    { id: 3, name: "User", description: "Standard user access" },
+    { id: 1, name: "Administrator", value: "ADMIN", description: "Full access to all resources" },
+    { id: 2, name: "Manager", value: "MANAGER", description: "Can manage most resources" },
+    { id: 3, name: "Sales", value: "SALES", description: "Sales user access" },
+    { id: 4, name: "Warehouse", value: "WAREHOUSE", description: "Warehouse user access" },
   ]
 
   const rolesWithPermissions: RoleWithPermissions[] = roles.map(role => ({
@@ -53,6 +56,7 @@ async function getRoles() {
 }
 
 export default async function UsersManagementPage() {
+  const session = await requirePermission("manage_users")
   const [users, roles] = await Promise.all([getUsers(), getRoles()])
 
   return (

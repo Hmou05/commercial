@@ -194,7 +194,7 @@ export async function getCashFlowForecast(): Promise<ForecastDay[]> {
     [horizonEndStr, todayStr],
   )
 
-  // Daily fees (cheque/LCN claiming dates)
+  // Daily fees (cheque/lcn claiming dates)
   const chequeFee = BANK_FEES.cheque.deposit
   const lcnFee = BANK_FEES.lcn.unit + BANK_FEES.lcn.stampDuty
 
@@ -223,7 +223,7 @@ export async function getCashFlowForecast(): Promise<ForecastDay[]> {
         CASE WHEN cp.claiming_date < $2::date THEN $2::date ELSE cp.claiming_date END as day,
         COUNT(*)::numeric * $4 as fee
       FROM customer_payments cp
-      WHERE cp.method = 'LCN' AND cp.cheque_status = 'unclaimed' AND cp.claiming_date IS NOT NULL
+      WHERE cp.method = 'lcn' AND cp.cheque_status = 'unclaimed' AND cp.claiming_date IS NOT NULL
         AND cp.claiming_date <= $1::date
       GROUP BY
         CASE WHEN cp.claiming_date < $2::date THEN $2::date ELSE cp.claiming_date END
@@ -232,7 +232,7 @@ export async function getCashFlowForecast(): Promise<ForecastDay[]> {
         CASE WHEN sp.claiming_date < $2::date THEN $2::date ELSE sp.claiming_date END as day,
         COUNT(*)::numeric * $4 as fee
       FROM supplier_payments sp
-      WHERE sp.method = 'LCN' AND sp.cheque_status = 'unclaimed' AND sp.claiming_date IS NOT NULL
+      WHERE sp.method = 'lcn' AND sp.cheque_status = 'unclaimed' AND sp.claiming_date IS NOT NULL
         AND sp.claiming_date <= $1::date
       GROUP BY
         CASE WHEN sp.claiming_date < $2::date THEN $2::date ELSE sp.claiming_date END

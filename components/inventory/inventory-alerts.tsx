@@ -189,7 +189,7 @@ export function InventoryAlerts() {
 
 function AlertRow({ alert, icon, badge }: { alert: any; icon: React.ReactNode; badge: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between p-3 border rounded-lg hover:bg-accent transition">
+    <div className="flex items-center justify-between p-3 border hover:bg-accent transition">
       <div className="flex items-center gap-3 flex-1">
         {icon}
         <div className="flex-1">

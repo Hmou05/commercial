@@ -149,7 +149,7 @@ function ReportTab({ initialData }: { initialData: PaymentsReportData }) {
     new Intl.NumberFormat("fr-FR", { style: "currency", currency: "MAD" }).format(amount)
 
   const pieData = methodBreakdown.map((m) => ({
-    name: m.method === "LCN" ? "LCN" : m.method.charAt(0).toUpperCase() + m.method.slice(1),
+    name: m.method === "lcn" ? "lcn" : m.method.charAt(0).toUpperCase() + m.method.slice(1),
     value: m.amount,
   }))
 
@@ -158,7 +158,7 @@ function ReportTab({ initialData }: { initialData: PaymentsReportData }) {
     card: "Carte",
     bank: "Virement",
     cheque: "Chèque",
-    LCN: "LCN",
+    lcn: "lcn",
   }
 
   return (
@@ -166,7 +166,7 @@ function ReportTab({ initialData }: { initialData: PaymentsReportData }) {
       <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
         <div className="flex items-center gap-2">
           <Tabs value={period} onValueChange={(v) => setPeriod(v as ReportPeriod)}>
-            <div className="flex items-center gap-2 border rounded-lg p-1">
+            <div className="flex items-center gap-2 border p-1">
               {(["daily", "monthly", "yearly"] as const).map((p) => (
                 <button
                   key={p}
@@ -289,7 +289,7 @@ function ReportTab({ initialData }: { initialData: PaymentsReportData }) {
                   card: { label: "Carte", color: PIE_COLORS[1] },
                   bank: { label: "Virement", color: PIE_COLORS[2] },
                   cheque: { label: "Chèque", color: PIE_COLORS[3] },
-                  LCN: { label: "LCN", color: PIE_COLORS[4] },
+                  lcn: { label: "lcn", color: PIE_COLORS[4] },
                 } satisfies ChartConfig
               }
               className="h-[350px] w-full"
@@ -502,7 +502,7 @@ function ForecastTab({ initialForecast, initialBalance }: { initialForecast: For
             Évolution du Solde - 5 Mois
           </CardTitle>
           <CardDescription>
-            Projection basée sur les factures impayées (échéances) et les frais bancaires (chèques/LCN en attente).
+            Projection basée sur les factures impayées (échéances) et les frais bancaires (chèques/lcn en attente).
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -598,7 +598,7 @@ function ForecastTab({ initialForecast, initialBalance }: { initialForecast: For
               {BANK_FEES.cheque.immediateCredit} MAD/encaissement immédiat
             </p>
             <p>
-              <strong>Frais LCN :</strong> {BANK_FEES.lcn.unit} MAD/unité + {BANK_FEES.lcn.stampDuty} MAD timbre fiscal
+              <strong>Frais lcn :</strong> {BANK_FEES.lcn.unit} MAD/unité + {BANK_FEES.lcn.stampDuty} MAD timbre fiscal
             </p>
           </div>
         </CardContent>

@@ -190,7 +190,7 @@ export function PaymentsClient({ payments }: PaymentsClientProps) {
       cell: ({ row }) => {
         const method = row.original.method
         const status = row.original.cheque_status
-        if (method !== "cheque" && method !== "LCN") return <span className="text-muted-foreground text-sm">—</span>
+        if (method !== "cheque" && method !== "lcn") return <span className="text-muted-foreground text-sm">—</span>
         const variant = status === "claimed" ? "default" as const : status === "cancelled" ? "destructive" as const : "secondary" as const
         const label = status === "claimed" ? "Encaissé" : status === "cancelled" ? "Annulé" : "Non encaissé"
         return <Badge variant={variant}>{label}</Badge>
@@ -327,14 +327,14 @@ export function PaymentsClient({ payments }: PaymentsClientProps) {
                   <SelectItem value="cheque">Chèque</SelectItem>
                   <SelectItem value="bank">Virement</SelectItem>
                   <SelectItem value="card">Carte Bancaire</SelectItem>
-                  <SelectItem value="LCN">LCN</SelectItem>
+                  <SelectItem value="lcn">lcn</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            {(editMethod === "cheque" || editMethod === "LCN") && (
-              <div className="grid grid-cols-2 gap-4 p-3 border rounded-lg bg-muted/30">
+            {(editMethod === "cheque" || editMethod === "lcn") && (
+              <div className="grid grid-cols-2 gap-4 p-3 border bg-muted/30">
                 <div className="space-y-2">
-                  <Label>Date du {editMethod === "LCN" ? "LCN" : "chèque"}</Label>
+                  <Label>Date du {editMethod === "lcn" ? "lcn" : "chèque"}</Label>
                   <Input type="date" value={editChequeDate} onChange={(e) => setEditChequeDate(e.target.value)} />
                 </div>
                 <div className="space-y-2">

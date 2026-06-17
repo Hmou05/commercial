@@ -2,6 +2,7 @@
 import { query } from "@/lib/db"
 import { JournalClient } from "../../sales/journal/journal-client"
 import PageHeader from "@/components/layout/PageHeader"
+import { requirePermission } from "@/lib/auth"
 
 async function getPurchaseJournal() {
     // This query combines Purchase Orders, BL, Invoices, Payments, and Returns into a single chronological journal
@@ -93,6 +94,7 @@ async function getPurchaseJournal() {
 }
 
 export default async function PurchaseJournalPage() {
+    const session = await requirePermission("manage_invoices")
     const data = await getPurchaseJournal()
 
     return (

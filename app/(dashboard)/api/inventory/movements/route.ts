@@ -10,20 +10,19 @@ export async function GET(request: Request) {
     const productId = searchParams.get("product")
 
     let sql = `
-      SELECT 
+      SELECT
         sm.id,
-        sm.quantity,
-        sm.movement_type,
-        sm.reference,
-        sm.notes,
+        sm.qty as quantity,
+        sm.type as movement_type,
+        sm.source,
+        sm.reference_id,
         sm.created_at,
         p.id as product_id,
         p.name as product_name,
-        p.sku,
         w.name as warehouse_name
-      FROM stockmovement sm
-      JOIN product p ON sm.product_id = p.id
-      LEFT JOIN warehouse w ON sm.warehouse_id = w.id
+      FROM stock_movements sm
+      JOIN products p ON sm.product_id = p.id
+      LEFT JOIN warehouses w ON sm.warehouse_id = w.id
       WHERE 1=1
     `
     const params: any[] = []
@@ -43,11 +42,11 @@ export async function GET(request: Request) {
 
     if (type && type !== "all") {
       if (type === "in") {
-        sql += ` AND sm.quantity > 0`
+        sql += ` AND sm.type = 'in'`
       } else if (type === "out") {
-        sql += ` AND sm.quantity < 0`
+        sql += ` AND sm.type = 'out'`
       } else {
-        sql += ` AND sm.movement_type = $${paramIndex}`
+        sql += ` AND sm.type = $${paramIndex}`
         params.push(type)
         paramIndex++
       }

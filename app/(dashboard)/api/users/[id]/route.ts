@@ -12,7 +12,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     const { id: idStr } = await params
     const id = Number(idStr)
     const body = await request.json()
-    const { firstName, lastName, username, email, role } = body
+    const { name, firstName, lastName, username, email, role } = body
+    const first_name = firstName || (name ? name.split(" ").slice(0, -1).join(" ") || name : username)
+    const last_name = lastName || (name ? name.split(" ").pop() || "" : "")
 
     // Check if email is already taken by another user
     const existingEmail = await query(`SELECT id FROM appuser WHERE email = $1 AND id != $2`, [email, id])
@@ -30,7 +32,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       `UPDATE appuser SET 
         first_name = $1, last_name = $2, username = $3, email = $4, role = $5, updated_at = NOW()
       WHERE id = $6`,
-      [firstName, lastName, username, email, role, id],
+      [first_name, last_name, username, email, role, id],
     )
 
     return NextResponse.json({ success: true })

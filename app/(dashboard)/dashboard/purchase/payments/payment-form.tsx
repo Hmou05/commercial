@@ -33,7 +33,7 @@ export function SupplierPaymentForm({ invoices, paymentMethods, preselectedInvoi
   const [claimingDate, setClaimingDate] = useState("")
   const [chequeStatus, setChequeStatus] = useState("unclaimed")
 
-  const showChequeFields = paymentMethodId === "cheque" || paymentMethodId === "LCN"
+  const showChequeFields = paymentMethodId === "cheque" || paymentMethodId === "lcn"
 
   // Get unique suppliers from invoices
   const uniqueSuppliers = Array.from(
@@ -204,9 +204,9 @@ export function SupplierPaymentForm({ invoices, paymentMethods, preselectedInvoi
 
           {showChequeFields && (
             <>
-              <div className="grid grid-cols-2 gap-4 p-4 border rounded-lg bg-muted/30">
+              <div className="grid grid-cols-2 gap-4 p-4 border bg-muted/30">
                 <div className="space-y-2">
-                  <Label>Date du {paymentMethodId === "LCN" ? "LCN" : "chèque"}</Label>
+                  <Label>Date du {paymentMethodId === "lcn" ? "lcn" : "chèque"}</Label>
                   <Input type="date" name="cheque_date" value={chequeDate} onChange={(e) => setChequeDate(e.target.value)} />
                 </div>
                 <div className="space-y-2">

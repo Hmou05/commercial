@@ -1,6 +1,5 @@
 import { query } from "@/lib/db"
-import { getSession } from "@/lib/auth"
-import { redirect } from "next/navigation"
+import { requirePermission } from "@/lib/auth"
 import SupplierReturnForm from "./supplier-return-form"
 import PageHeader from "@/components/layout/PageHeader"
 
@@ -19,9 +18,7 @@ async function getProducts() {
 }
 
 export default async function NewSupplierReturnPage() {
-  const session = await getSession()
-  if (!session) redirect("/login")
-
+  const session = await requirePermission("manage_orders")
   const [suppliers, products] = await Promise.all([getSuppliers(), getProducts()])
 
   return (

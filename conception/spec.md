@@ -96,8 +96,6 @@ Field	Type	Constraints	Description
 id	SERIAL	PRIMARY KEY	Unique identifier
 category_id	INTEGER	REFERENCES categories	Product category
 name	VARCHAR(200)	NOT NULL	Product name
-image_url	TEXT		Product image URL
-image_data	BYTEA		Product image binary
 product_type	product_type	NOT NULL, DEFAULT 'simple'	Type enum
 buy_price_ht	NUMERIC(20,2)	NOT NULL	Purchase price excluding tax
 tax_id	INTEGER	REFERENCES tax	Applicable tax rate

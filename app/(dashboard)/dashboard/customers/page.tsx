@@ -2,6 +2,7 @@ import { query } from "@/lib/db"
 import type { Customer } from "@/lib/types"
 import { CustomersClient } from "./customers-client"
 import PageHeader from "@/components/layout/PageHeader"
+import { requirePermission } from "@/lib/auth"
 
 async function getCustomers() {
   const customers = await query<Customer>(`
@@ -14,6 +15,7 @@ async function getCustomers() {
 }
 
 export default async function CustomersPage() {
+  const session = await requirePermission("manage_customers")
   const customers = await getCustomers()
 
   return (

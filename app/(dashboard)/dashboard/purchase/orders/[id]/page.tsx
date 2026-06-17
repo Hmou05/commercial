@@ -2,6 +2,7 @@ import { notFound } from "next/navigation"
 import { query } from "@/lib/db"
 import type { PurchaseOrder, PurchaseOrderItem } from "@/lib/types"
 import { OrderNoteDetail } from "./order-note-detail"
+import { requirePermission } from "@/lib/auth"
 
 interface OrderNoteWithDetails extends PurchaseOrder {
   supplier_name: string
@@ -69,6 +70,7 @@ async function getOrderNote(id: number) {
 }
 
 export default async function OrderNoteDetailPage({ params }: { params: Promise<{ id: number }> }) {
+  const session = await requirePermission("manage_orders")
   const { id } = await params
   const numericId = Number(id)
 

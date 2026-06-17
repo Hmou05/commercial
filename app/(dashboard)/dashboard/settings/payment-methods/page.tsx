@@ -1,9 +1,11 @@
 import { query } from "@/lib/db"
 import { PaymentMethodsClient } from "./payment-methods-client"
 import PageHeader from "@/components/layout/PageHeader"
+import { requirePermission } from "@/lib/auth"
 
 
 export default async function PaymentMethodsPage() {
+  const session = await requirePermission("manage_settings")
   const methods = await query(`SELECT * FROM payment_methods ORDER BY id ASC`)
 
   return (

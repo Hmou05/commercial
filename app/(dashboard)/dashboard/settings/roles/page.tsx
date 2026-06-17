@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import { RolesClient } from "./roles-client"
 import PageHeader from "@/components/layout/PageHeader"
+import { requirePermission } from "@/lib/auth"
 
 
 interface Role {
@@ -34,6 +35,7 @@ async function getRolePermissions() {
 }
 
 export default async function RolesPermissionsPage() {
+  const session = await requirePermission("manage_settings")
   const [roles, permissions] = await Promise.all([getRoles(), getRolePermissions()])
 
   return (

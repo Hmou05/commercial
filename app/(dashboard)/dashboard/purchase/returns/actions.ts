@@ -20,15 +20,34 @@ export async function createSupplierReturn(formData: FormData) {
 
     if (!warehouseId) {
       const warehouse = await queryOne<{ id: number }>("SELECT id FROM warehouses LIMIT 1")
-      warehouseId = warehouse?.id!
+      warehouseId = warehouse?.id ? String(warehouse.id) : ""
     }
+    const warehouseIdNum = warehouseId ? Number.parseInt(warehouseId, 10) : null
+
+    // Compute totals from items
+    const totalHt = items.reduce((sum: number, it: any) => sum + (Number(it.quantity) * Number(it.price)), 0)
+    const totalTva = 0
+    const totalTtc = totalHt + totalTva
+
+    // Generate a return_id (user-supplied supplier reference, or auto)
+    const returnIdText = (formData.get("return_id") as string) || `RET-${Date.now()}`
 
     // Create return
     const purchaseReturn = await query<{ id: number }>(
       `INSERT INTO purchase_returns (
-        supplier_id, warehouse_id, return_date, reason, total_ht, total_tva, total_ttc, created_by, created_at
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) RETURNING id`,
-      [supplierId, warehouseId, returnDate || new Date().toISOString(), reason, total, 0, total, session.id],
+        return_id, supplier_id, warehouse_id, return_date, reason, total_ht, total_tva, total_ttc, status, created_by, created_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'draft', $9, NOW()) RETURNING id`,
+      [
+        returnIdText,
+        Number.parseInt(supplierId, 10),
+        warehouseIdNum,
+        returnDate || new Date().toISOString(),
+        reason,
+        totalHt,
+        totalTva,
+        totalTtc,
+        session.id,
+      ],
     )
 
     const returnId = purchaseReturn[0].id
@@ -36,16 +55,17 @@ export async function createSupplierReturn(formData: FormData) {
     // Create return items
     for (let i = 0; i < items.length; i++) {
       const item = items[i]
+      const productIdNum = Number.parseInt(String(item.product_id), 10)
       await query(
         `INSERT INTO purchase_return_items (
           return_id, product_id, qty, price, total, order_no
         ) VALUES ($1, $2, $3, $4, $5, $6)`,
         [
           returnId,
-          item.product_id,
-          item.quantity,
-          item.price,
-          item.quantity * item.price,
+          productIdNum,
+          Number(item.quantity),
+          Number(item.price),
+          Number(item.quantity) * Number(item.price),
           i + 1
         ],
       )
@@ -59,18 +79,22 @@ export async function createSupplierReturn(formData: FormData) {
   }
 }
 
-export async function updateReturnStatus(id: number, status: string) {
+export async function updateReturnStatus(id: number, status: 'draft' | 'validated' | 'cancelled') {
   const session = await getUserSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
   }
 
   try {
-    // There is no explicit status on purchase_returns in the new schema definition I saw 
-    // unless it's return_status enum. Let me check schema.sql again.
-    // Actually, I'll just return success if the table doesn't have it.
+    await query(
+      `UPDATE purchase_returns
+       SET status = $1, updated_by = $2, updated_at = NOW()
+       WHERE id = $3`,
+      [status, session.id, id],
+    )
 
     revalidatePath("/dashboard/purchase/returns")
+    revalidatePath(`/dashboard/purchase/returns/${id}`)
     return { success: true }
   } catch (error: any) {
     console.error("Error updating return status:", error)
@@ -79,6 +103,23 @@ export async function updateReturnStatus(id: number, status: string) {
 }
 
 export async function processReturn(id: number) {
-  // Simplification: In new schema, return processing might be different.
-  return { success: true }
+  const session = await getUserSession()
+  if (!session) {
+    return { success: false, error: "Unauthorized" }
+  }
+
+  try {
+    await query(
+      `UPDATE purchase_returns
+       SET status = 'validated', updated_by = $1, updated_at = NOW()
+       WHERE id = $2`,
+      [session.id, id],
+    )
+
+    revalidatePath("/dashboard/purchase/returns")
+    return { success: true }
+  } catch (error: any) {
+    console.error("Error processing return:", error)
+    return { success: false, error: error.message || "Failed to process return" }
+  }
 }

@@ -106,7 +106,7 @@ export function MovementsClient({ products }: MovementsClientProps) {
                                     <div
                                         key={product.id}
                                         onClick={() => handleProductClick(product)}
-                                        className={`p-3 rounded-lg cursor-pointer transition-colors border ${selectedProduct?.id === product.id
+                                        className={`p-3 cursor-pointer transition-colors border ${selectedProduct?.id === product.id
                                             ? "bg-primary/10 border-primary"
                                             : "hover:bg-muted border-transparent"
                                             }`}

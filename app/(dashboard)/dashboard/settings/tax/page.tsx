@@ -1,5 +1,5 @@
 import { query } from "@/lib/db"
-import { getSession } from "@/lib/auth"
+import { getSession, requirePermission } from "@/lib/auth"
 import { TaxClient } from "./tax-client"
 import { redirect } from "next/navigation"
 import PageHeader from "@/components/layout/PageHeader"
@@ -16,6 +16,7 @@ async function getTaxes() {
 }
 
 export default async function TaxPage() {
+  const permSession = await requirePermission("manage_settings")
   const session = await getSession()
   if (!session) redirect("/login")
 

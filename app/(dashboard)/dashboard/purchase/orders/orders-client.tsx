@@ -163,10 +163,10 @@ export function OrdersClient({ orders }: OrdersClientProps) {
     setSelectedOrder(null)
   }
 
-  async function handleStatusChange(id: number, status: string) {
+  async function handleStatusChange(id: number, status: 'draft' | 'ordered' | 'received' | 'confirmed' | 'cancelled') {
     const result = await updateOrderStatus(id, status)
     if (result.success) {
-      toast.success(`Order ${status === 'confirmed' ? 'confirmed' : 'cancelled'}`)
+      toast.success(`Order ${status}`)
       router.refresh()
     } else {
       toast.error(result.error || "Failed to update status")

@@ -62,19 +62,21 @@ export function UsersManagementClient({ users: initialUsers, roles }: Props) {
       user.username?.toLowerCase().includes(searchQuery.toLowerCase()),
   )
 
-  async function handleDeleteUser() {
+  async function handleDeactivateUser() {
     if (!deleteId) return
 
     try {
       const response = await fetch(`/api/users/${deleteId}`, { method: "DELETE" })
       if (response.ok) {
-        setUsers(users.filter((u) => u.id !== deleteId))
-        toast.success("User deleted")
+        setUsers(users.map(u => u.id === deleteId ? { ...u, is_active: false } : u))
+        toast.success("User deactivated")
+        router.refresh()
       } else {
-        toast.error("Failed to delete user")
+        const data = await response.json()
+        toast.error(data.error || "Failed to deactivate user")
       }
     } catch (error) {
-      toast.error("Error deleting user")
+      toast.error("Error deactivating user")
     } finally {
       setDeleteId(null)
     }
@@ -91,6 +93,10 @@ export function UsersManagementClient({ users: initialUsers, roles }: Props) {
       if (response.ok) {
         setUsers(users.map(u => u.id === id ? { ...u, is_active: true } : u))
         toast.success("User activated")
+        router.refresh()
+      } else {
+        const data = await response.json()
+        toast.error(data.error || "Failed to activate user")
       }
     } catch (error) {
       toast.error("Error activating user")
@@ -226,9 +232,9 @@ export function UsersManagementClient({ users: initialUsers, roles }: Props) {
                         </SelectTrigger>
                         <SelectContent>
                           {roles.map((role) => (
-                            <SelectItem key={role.id} value={role.id.toString()}>
-                              {role.name}
-                            </SelectItem>
+                             <SelectItem key={role.id} value={role.value}>
+                               {role.name}
+                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -290,7 +296,7 @@ export function UsersManagementClient({ users: initialUsers, roles }: Props) {
                             setDeleteId(user.id)
                             setDeleteDialogOpen(true)
                           }}
-                          title="Delete"
+                          title="Deactivate"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -365,18 +371,18 @@ export function UsersManagementClient({ users: initialUsers, roles }: Props) {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="edit-role">Role</Label>
-                <Select name="role" defaultValue={editingUser.role.toString()} required>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select role" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {roles.map((role) => (
-                      <SelectItem key={role.id} value={role.id.toString()}>
-                        {role.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                 <Select name="role" defaultValue={editingUser.role} required>
+                   <SelectTrigger>
+                     <SelectValue placeholder="Select role" />
+                   </SelectTrigger>
+                   <SelectContent>
+                     {roles.map((role) => (
+                       <SelectItem key={role.id} value={role.value}>
+                         {role.name}
+                       </SelectItem>
+                     ))}
+                   </SelectContent>
+                 </Select>
               </div>
               <Button type="submit" className="w-full">
                 Update User
@@ -389,9 +395,9 @@ export function UsersManagementClient({ users: initialUsers, roles }: Props) {
       <DeleteConfirmDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
-        onConfirm={handleDeleteUser}
-        title="Delete User"
-        description="Are you sure you want to permanently delete this user? This action cannot be undone."
+        onConfirm={handleDeactivateUser}
+        title="Deactivate User"
+        description="Are you sure you want to deactivate this user? They will be unable to log in until reactivated."
       />
     </div>
   )

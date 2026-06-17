@@ -47,7 +47,7 @@ export function DocumentSourceSelector({
                 onClick={onSelectManual}
             >
                 <CardHeader>
-                    <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center mb-2">
+                    <div className="h-10 w-10 bg-primary/10 flex items-center justify-center mb-2">
                         <Plus className="h-6 w-6 text-primary" />
                     </div>
                     <CardTitle>Manual Entry</CardTitle>
@@ -64,7 +64,7 @@ export function DocumentSourceSelector({
 
             <Card className="flex flex-col border-2">
                 <CardHeader>
-                    <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center mb-2">
+                    <div className="h-10 w-10 bg-primary/10 flex items-center justify-center mb-2">
                         <FileText className="h-6 w-6 text-primary" />
                     </div>
                     <CardTitle>Import from {sourceName}s</CardTitle>

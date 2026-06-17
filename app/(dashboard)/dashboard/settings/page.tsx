@@ -1,4 +1,4 @@
-import { getSession } from "@/lib/auth"
+import { getSession, requirePermission } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import Link from "next/link"
@@ -6,6 +6,7 @@ import { Settings, CreditCard, Bell, Lock, Zap, BarChart3, BookPlus } from "luci
 import PageHeader from "@/components/layout/PageHeader"
 
 export default async function SettingsPage() {
+  const permSession = await requirePermission("manage_settings")
   const session = await getSession()
   if (!session) redirect("/login")
 

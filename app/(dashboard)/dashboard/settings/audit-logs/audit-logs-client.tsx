@@ -96,7 +96,6 @@ const PROPERTY_MAP: Record<string, string> = {
     stock_alert: "Alerte de stock",
     units_per_box: "Unités par boîte",
     product_type: "Type d'article",
-    image_url: "Image",
 
     // Personnes / Entreprises
     first_name: "Prénom",
@@ -197,7 +196,7 @@ function DataGrid({ data, color }: { data: any, color: 'emerald' | 'rose' }) {
     )
 
     return (
-        <div className="rounded-2xl border border-border/40 overflow-hidden bg-card/30">
+        <div className="border border-border/40 overflow-hidden bg-card/30">
             <div className="divide-y divide-border/20">
                 {keys.map(key => (
                     <div key={key} className="grid grid-cols-12 py-3 px-4 items-center hover:bg-muted/30 transition-all">
@@ -247,7 +246,7 @@ function DiffViewer({ oldValues, newValues }: { oldValues: any, newValues: any }
                 const isDeleted = newVal === undefined || newVal === null
 
                 return (
-                    <div key={key} className="p-4 rounded-2xl border border-border/40 bg-card/30 flex flex-col gap-2">
+                    <div key={key} className="p-4 border border-border/40 bg-card/30 flex flex-col gap-2">
                         <div className="flex items-center justify-between">
                             <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-tight">
                                 {getPropertyName(key)}
@@ -353,7 +352,7 @@ export function AuditLogsClient({ initialLogs }: { initialLogs: AuditLog[] }) {
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                             <Input
                                 placeholder="Rechercher par document, action, utilisateur..."
-                                className="pl-10 h-11 rounded-2xl bg-muted/50 border-none focus-visible:ring-primary/20"
+                                className="pl-10 h-11 bg-muted/50 border-none focus-visible:ring-primary/20"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                             />
@@ -361,7 +360,7 @@ export function AuditLogsClient({ initialLogs }: { initialLogs: AuditLog[] }) {
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <div className="rounded-2xl border border-border/40 overflow-hidden">
+                    <div className="border border-border/40 overflow-hidden">
                         <Table>
                             <TableHeader className="bg-muted/30">
                                 <TableRow className="hover:bg-transparent border-border/40">
@@ -432,7 +431,7 @@ export function AuditLogsClient({ initialLogs }: { initialLogs: AuditLog[] }) {
                                                         <div className="p-8 space-y-8">
                                                             <SheetHeader>
                                                                 <div className="flex items-center gap-4 mb-2">
-                                                                    <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center">
+                                                                    <div className="h-12 w-12 bg-primary/10 flex items-center justify-center">
                                                                         <History className="h-6 w-6 text-primary" />
                                                                     </div>
                                                                     <div>

@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import ReturnForm from "../return-form"
-import PageHeader from "@/components/layout/PageHeader";
+import PageHeader from "@/components/layout/PageHeader"
+import { requirePermission } from "@/lib/auth"
 
 async function getCustomers() {
   const customers = await query<{ id: number; name: string }>(
@@ -30,6 +31,7 @@ async function getInvoices(customerId?: string) {
 }
 
 export default async function NewReturnPage() {
+  const session = await requirePermission("manage_invoices")
   const [customers, products] = await Promise.all([getCustomers(), getProducts()])
 
   return (

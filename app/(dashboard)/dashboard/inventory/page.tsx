@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Package, AlertTriangle, CheckCircle, XCircle } from "lucide-react"
 import { StockTable } from "./stock-table"
 import PageHeader from "@/components/layout/PageHeader"
+import { requirePermission } from "@/lib/auth"
 
 interface StockItem {
   id: number
@@ -60,6 +61,7 @@ async function getStockSummary() {
 }
 
 export default async function InventoryPage() {
+  const session = await requirePermission("manage_inventory")
   const [stocks, summary] = await Promise.all([getStockLevels(), getStockSummary()])
 
   return (

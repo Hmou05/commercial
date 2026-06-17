@@ -6,6 +6,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import Link from "next/link"
 import { Eye, AlertCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { requirePermission } from "@/lib/auth"
 
 async function getUnpaidInvoices() {
     return await query<any>(`
@@ -20,6 +21,7 @@ async function getUnpaidInvoices() {
 }
 
 export default async function DebtTrackingPage() {
+    const session = await requirePermission("manage_payments")
     const invoices = await getUnpaidInvoices()
     const today = new Date()
 

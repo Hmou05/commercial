@@ -3,6 +3,7 @@ import { query } from "@/lib/db"
 import type { Supplier } from "@/lib/types"
 import { SupplierBalanceClient } from "./balance-client"
 import PageHeader from "@/components/layout/PageHeader"
+import { requirePermission } from "@/lib/auth"
 
 async function getSupplierBalances() {
     const suppliers = await query<Supplier>(`
@@ -15,6 +16,7 @@ async function getSupplierBalances() {
 }
 
 export default async function SupplierBalancePage() {
+    const session = await requirePermission("manage_invoices")
     const suppliers = await getSupplierBalances()
 
     return (

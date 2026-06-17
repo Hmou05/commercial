@@ -11,21 +11,16 @@ export async function POST(req: NextRequest) {
   try {
     const settings = await req.json()
 
-    // Save security settings to UserSettings table
+    // Save security settings using the existing `settings` JSONB table
     await query(
       `
-      INSERT INTO UserSettings (
-        user_id, updated_at
-      )
-      VALUES ($1, NOW())
-      ON CONFLICT (user_id)
-      DO UPDATE SET updated_at = NOW()
+      INSERT INTO settings (user_id, category, settings, updated_at)
+      VALUES ($1, 'security', $2::jsonb, NOW())
+      ON CONFLICT (user_id, category)
+      DO UPDATE SET settings = $2::jsonb, updated_at = NOW()
       `,
-      [session.id],
+      [session.id, JSON.stringify(settings)],
     )
-
-    // TODO: Store actual security settings in a dedicated table
-    console.log("Security settings saved:", settings)
 
     return NextResponse.json({ success: true })
   } catch (error) {

@@ -16,7 +16,7 @@ interface LineItem {
 
 export async function createSupplierDeliveryNote(data: {
   supplier_id: number
-  delivery_note_id: number // N° BL Fournisseur
+  delivery_note_id: string // N° BL Fournisseur (TEXT in schema)
   lines: LineItem[]
   warehouse_id?: number
   date?: string
@@ -52,14 +52,15 @@ export async function createSupplierDeliveryNote(data: {
 
     for (const line of data.lines) {
       await query(
-        `INSERT INTO purchase_delivery_note_items 
-         (delivery_note_id, product_id, qty, price, order_no)
-         VALUES ($1, $2, $3, $4, $5)`,
+        `INSERT INTO purchase_delivery_note_items
+         (delivery_note_id, product_id, qty, price, total, order_no)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
         [
           noteId,
           line.product_id,
           line.qte,
           line.price,
+          line.qte * line.price,
           line.order_no,
         ],
       )
@@ -78,7 +79,7 @@ export async function createSupplierDeliveryNote(data: {
 
 export async function updateSupplierDeliveryNote(id: number, data: {
   supplier_id: number
-  delivery_note_id: number
+  delivery_note_id: string
   lines: LineItem[]
   warehouse_id?: number
   date?: string
@@ -97,7 +98,7 @@ export async function updateSupplierDeliveryNote(id: number, data: {
       WHERE dr.parent_document_id = $1 AND dr.child_document_type = 'purchase_invoices'
     `, [id])
 
-    const hasPaidInvoices = invoiceStatus.some((i: any) => i.status === 'paid' || i.status === 'partially_paid')
+    const hasPaidInvoices = invoiceStatus.some((i: any) => i.status === 'paid' || i.status === 'partial')
 
     if (hasPaidInvoices) {
       return {
@@ -132,14 +133,15 @@ export async function updateSupplierDeliveryNote(id: number, data: {
 
     for (const line of data.lines) {
       await query(
-        `INSERT INTO purchase_delivery_note_items 
-         (delivery_note_id, product_id, qty, price, order_no)
-         VALUES ($1, $2, $3, $4, $5)`,
+        `INSERT INTO purchase_delivery_note_items
+         (delivery_note_id, product_id, qty, price, total, order_no)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
         [
           id,
           line.product_id,
           line.qte,
           line.price,
+          line.qte * line.price,
           line.order_no,
         ],
       )
@@ -217,7 +219,7 @@ export async function updateSupplierDeliveryNoteStatus(id: number, status: 'pend
     return { success: false, error: message }
   }
 }
-export async function createSupplierDeliveryNoteFromPO(orderIds: number | number[], delivery_note_id: number, warehouse_id?: number, date?: string) {
+export async function createSupplierDeliveryNoteFromPO(orderIds: number | number[], delivery_note_id: string, warehouse_id?: number, date?: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -291,10 +293,10 @@ export async function createSupplierDeliveryNoteFromPO(orderIds: number | number
     for (let i = 0; i < productsToAdd.length; i++) {
       const product = productsToAdd[i]
       await query(
-        `INSERT INTO purchase_delivery_note_items 
-         (delivery_note_id, product_id, qty, price, order_no)
-         VALUES ($1, $2, $3, $4, $5)`,
-        [noteId, product.product_id, product.qty, product.price, i + 1],
+        `INSERT INTO purchase_delivery_note_items
+         (delivery_note_id, product_id, qty, price, total, order_no)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [noteId, product.product_id, product.qty, product.price, Number(product.qty) * Number(product.price), i + 1],
       )
     }
 

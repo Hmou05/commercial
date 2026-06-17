@@ -4,15 +4,14 @@ import { query } from "@/lib/db"
 export async function GET() {
   try {
     const result = await query(`
-      SELECT 
+      SELECT
         p.id as product_id,
         p.name as product_name,
-        p.sku,
         p.sell_price as unit_price,
         pc.name as category_name,
-        COALESCE(ps.quantity, 0) as quantity,
-        COALESCE(ps.reorder_point, 10) as reorder_point,
-        COALESCE(ps.max_stock, 1000) as max_stock,
+        COALESCE(ps.qty, 0) as quantity,
+        p.stock_alert as reorder_point,
+        p.product_type,
         w.id as warehouse_id,
         w.name as warehouse_name
       FROM products p

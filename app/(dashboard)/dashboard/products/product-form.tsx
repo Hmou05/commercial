@@ -98,15 +98,7 @@ export function ProductForm({ product, taxes, categories, onSuccess }: ProductFo
       <div className="grid grid-cols-2 gap-4">
         <div className="col-span-2 space-y-2">
           <Label htmlFor="name">Name *</Label>
-          <Input id="name" name="name" defaultValue={product?.name} required />
-        </div>
-
-        <div className="col-span-2 space-y-2">
-          <Label htmlFor="image">Product Image</Label>
-          <Input id="image" name="image" type="file" accept="image/*" />
-          {product?.image_data && (
-            <div className="text-sm text-muted-foreground">Current image will be replaced if you upload a new one</div>
-          )}
+          <Input id="name" name="name" defaultValue={product?.name.toUpperCase()} required className="uppercase" />
         </div>
 
         <div className="space-y-2">

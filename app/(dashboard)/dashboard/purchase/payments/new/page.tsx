@@ -2,6 +2,7 @@ import { query } from "@/lib/db"
 import type { PurchaseInvoice, PaymentMethod } from "@/lib/types"
 import { SupplierPaymentForm } from "../payment-form"
 import PageHeader from "@/components/layout/PageHeader"
+import { requirePermission } from "@/lib/auth"
 
 interface LocalInvoiceOption extends PurchaseInvoice {
   supplier_name: string
@@ -23,7 +24,7 @@ async function getUnpaidInvoices(): Promise<LocalInvoiceOption[]> {
 }
 
 async function getPaymentMethods(): Promise<PaymentMethod[]> {
-  return ['cash', 'card', 'bank', 'cheque', 'LCN']
+  return ['cash', 'card', 'bank', 'cheque', 'lcn']
 }
 
 export default async function NewSupplierPaymentPage({
@@ -31,6 +32,7 @@ export default async function NewSupplierPaymentPage({
 }: {
   searchParams: Promise<{ invoice?: string }>
 }) {
+  const session = await requirePermission("manage_payments")
   const { invoice: preselectedInvoice } = await searchParams
   const [invoices, paymentMethods] = await Promise.all([getUnpaidInvoices(), getPaymentMethods()])
 

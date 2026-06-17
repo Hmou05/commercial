@@ -2,6 +2,7 @@ import { query } from "@/lib/db"
 import type { Warehouse } from "@/lib/types"
 import { WarehousesClient } from "./warehouses-client"
 import PageHeader from "@/components/layout/PageHeader"
+import { requirePermission } from "@/lib/auth"
 
 async function getWarehouses() {
   const warehouses = await query<Warehouse>(`
@@ -14,6 +15,7 @@ async function getWarehouses() {
 }
 
 export default async function WarehousesPage() {
+  const session = await requirePermission("manage_inventory")
   const warehouses = await getWarehouses()
 
   return (

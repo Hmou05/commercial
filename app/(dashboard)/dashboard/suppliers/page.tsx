@@ -2,6 +2,7 @@ import { query } from "@/lib/db"
 import type { Supplier } from "@/lib/types"
 import { SuppliersClient } from "./suppliers-client"
 import PageHeader from "@/components/layout/PageHeader"
+import { requirePermission } from "@/lib/auth"
 
 async function getSuppliers() {
   const suppliers = await query<Supplier>(`
@@ -14,6 +15,7 @@ async function getSuppliers() {
 }
 
 export default async function SuppliersPage() {
+  const session = await requirePermission("manage_suppliers")
   const suppliers = await getSuppliers()
 
   return (

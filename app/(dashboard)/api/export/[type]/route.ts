@@ -18,12 +18,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     switch (type) {
       case "PRODUCTS":
         data = await query(
-          `SELECT 
+          `SELECT
             p.id, p.name, c.name as category, p.buy_price_ht,
-            t.rate as tax_rate, p.created_at
+            p.created_at
           FROM products p
-          LEFT JOIN categories c ON p.category_id = c.id
-          LEFT JOIN tax t ON p.tax_id = t.id`,
+          LEFT JOIN categories c ON p.category_id = c.id`,
         )
         break
 

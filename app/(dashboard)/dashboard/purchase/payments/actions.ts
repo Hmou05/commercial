@@ -41,8 +41,8 @@ export async function createSupplierPayment(formData: FormData) {
     // Create payment
     await query(
       `
-      INSERT INTO supplier_payments (invoice_id, method, amount, notes, cheque_date, claiming_date, cheque_status, created_at, created_by, updated_at)
-      VALUES ($1, $2::payment_method, $3, $4, $5::date, $6::date, $7::cheque_status, NOW(), $8, NOW())
+      INSERT INTO supplier_payments (invoice_id, method, amount, notes, cheque_date, claiming_date, cheque_status, created_at, created_by, updated_by, updated_at)
+      VALUES ($1, $2::payment_method, $3, $4, $5::date, $6::date, $7::cheque_status, NOW(), $8, $8, NOW())
     `,
       [invoice_id, method, amount, notes, chequeDate, claimingDate, chequeStatus, session.id],
     )
@@ -96,18 +96,19 @@ export async function updateSupplierPayment(id: number, formData: FormData) {
   try {
     await query(
       `
-      UPDATE supplier_payments 
-      SET method = $2::payment_method, 
-          amount = $3, 
+      UPDATE supplier_payments
+      SET method = $2::payment_method,
+          amount = $3,
           notes = $4,
           created_at = COALESCE($5::timestamp, created_at),
           cheque_date = $6::date,
           claiming_date = $7::date,
           cheque_status = $8::cheque_status,
+          updated_by = $9,
           updated_at = NOW()
       WHERE id = $1
       `,
-      [id, method, amount, notes, dateStr || null, chequeDate, claimingDate, chequeStatus],
+      [id, method, amount, notes, dateStr || null, chequeDate, claimingDate, chequeStatus, session.id],
     )
 
     return { success: true }

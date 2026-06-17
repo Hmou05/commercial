@@ -189,7 +189,7 @@ export function PaymentDetailClient({ payment }: PaymentDetailClientProps) {
                                     <span className="font-medium uppercase border border-black px-2 py-1 rounded inline-block">
                                         {payment.method === 'card' ? 'Carte Bancaire' :
                                             payment.method === 'cheque' ? 'Chèque' :
-                                                payment.method === 'LCN' ? 'LCN' :
+                                                payment.method === 'lcn' ? 'lcn' :
                                                     payment.method === 'bank' ? 'Virement' :
                                                         'Espèces'}
                                     </span>
@@ -204,11 +204,11 @@ export function PaymentDetailClient({ payment }: PaymentDetailClientProps) {
                                 )}
                             </div>
 
-                            {/* Cheque / LCN Details */}
-                            {(payment.method === 'cheque' || payment.method === 'LCN') && (
+                            {/* Cheque / lcn Details */}
+                            {(payment.method === 'cheque' || payment.method === 'lcn') && (
                                 <div className="grid grid-cols-3 gap-4 pb-4 border-b border-dotted border-gray-400">
                                     <div>
-                                        <span className="text-xs font-bold uppercase text-gray-500 block mb-1">Date du {payment.method === 'LCN' ? 'LCN' : 'chèque'}</span>
+                                        <span className="text-xs font-bold uppercase text-gray-500 block mb-1">Date du {payment.method === 'lcn' ? 'lcn' : 'chèque'}</span>
                                         <span className="font-medium">{payment.cheque_date ? new Date(payment.cheque_date).toLocaleDateString("fr-FR") : "—"}</span>
                                     </div>
                                     <div>
@@ -257,7 +257,7 @@ export function PaymentDetailClient({ payment }: PaymentDetailClientProps) {
                         </div>
                         <div className="text-center">
                             <div className="mb-2 text-xs font-bold uppercase underline">Cachet & Signature</div>
-                            <div className="h-24 border border-black rounded-lg relative">
+                            <div className="h-24 border border-black relative">
                                 {/* Optional: Stamp placeholder or image if available */}
                             </div>
                         </div>

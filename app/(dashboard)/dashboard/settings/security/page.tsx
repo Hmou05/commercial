@@ -224,7 +224,7 @@ export default function SecuritySettingsPage() {
             </div>
           </div>
           {securitySettings.twoFactorEnabled && (
-            <div className="p-4 border rounded-lg bg-muted/50">
+            <div className="p-4 border bg-muted/50">
               <p className="text-sm">
                 Two-factor authentication setup will be implemented here. This typically involves scanning a QR code
                 with an authenticator app.

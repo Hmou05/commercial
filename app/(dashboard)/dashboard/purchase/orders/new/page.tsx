@@ -2,6 +2,7 @@ import { query } from "@/lib/db"
 import type { Supplier, Product } from "@/lib/types"
 import { OrderForm } from "../order-form"
 import PageHeader from "@/components/layout/PageHeader"
+import { requirePermission } from "@/lib/auth"
 
 async function getSuppliers() {
   return await query<Supplier>(`
@@ -11,15 +12,15 @@ async function getSuppliers() {
 
 async function getProducts() {
   return await query<Product & { tax_rate: number }>(`
-    SELECT p.*, t.rate as tax_rate
+    SELECT p.*
     FROM products p
-    JOIN tax t ON p.tax_id = t.id
     ORDER BY p.name
   `)
 }
 
 
 export default async function NewOrderPage() {
+  const session = await requirePermission("manage_orders")
   const [suppliers, products] = await Promise.all([getSuppliers(), getProducts()])
 
   return (

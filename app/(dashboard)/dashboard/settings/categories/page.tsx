@@ -1,6 +1,7 @@
 import { query } from "@/lib/db"
 import { ProductCategoriesClient } from "./categories-client"
 import PageHeader from "@/components/layout/PageHeader"
+import { requirePermission } from "@/lib/auth"
 
 interface ProductCategory {
   id: number
@@ -25,6 +26,7 @@ async function getCategories() {
 }
 
 export default async function ProductCategoriesPage() {
+  const session = await requirePermission("manage_settings")
   const categories = await getCategories()
 
   return (

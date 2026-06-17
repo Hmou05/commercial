@@ -11,19 +11,15 @@ export async function POST(req: NextRequest) {
   try {
     const settings = await req.json()
 
-    // Save performance settings to UserSettings table
+    // Save performance settings using the existing `settings` JSONB table
     await query(
       `
-      INSERT INTO UserSettings (
-        user_id, data_refresh_interval, updated_at
-      )
-      VALUES ($1, $2, NOW())
-      ON CONFLICT (user_id)
-      DO UPDATE SET 
-        data_refresh_interval = $2,
-        updated_at = NOW()
+      INSERT INTO settings (user_id, category, settings, updated_at)
+      VALUES ($1, 'performance', $2::jsonb, NOW())
+      ON CONFLICT (user_id, category)
+      DO UPDATE SET settings = $2::jsonb, updated_at = NOW()
       `,
-      [session.id, settings.dataRefreshInterval],
+      [session.id, JSON.stringify(settings)],
     )
 
     return NextResponse.json({ success: true })

@@ -70,7 +70,7 @@ export function AdvancedSearch({ onSearch, placeholder = "Search...", fields = [
       </div>
 
       {showFilters && fields.length > 0 && (
-        <div className="p-4 bg-secondary rounded-lg space-y-3">
+        <div className="p-4 bg-secondary space-y-3">
           <div className="space-y-2">
             <label className="text-sm font-medium">Add Filter</label>
             <div className="flex gap-2">

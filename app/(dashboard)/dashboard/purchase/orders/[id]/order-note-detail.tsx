@@ -12,15 +12,6 @@ import { mergeDocumentItems } from "@/lib/document-utils"
 import { useEffect, useState } from "react"
 import { generateDocumentPDF } from "@/lib/pdf-utils"
 import { Download } from "lucide-react"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle
-} from "@/components/ui/alert-dialog"
 
 interface OrderNoteDetailProps {
   orderNote: any

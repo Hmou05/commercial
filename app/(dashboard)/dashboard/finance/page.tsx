@@ -1,5 +1,5 @@
 import { query } from "@/lib/db"
-import { getSession } from "@/lib/auth"
+import { requirePermission } from "@/lib/auth"
 import { FinanceOverview } from "./finance-overview"
 import { format, differenceInDays } from "date-fns"
 import PageHeader from "@/components/layout/PageHeader"
@@ -62,6 +62,7 @@ async function getFinanceData() {
 }
 
 export default async function FinancePage() {
+    const session = await requirePermission("manage_payments")
     const { stats, agingData } = await getFinanceData()
     const [forecast, accountBalance] = await Promise.all([
         getCashFlowForecast(),

@@ -49,10 +49,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Username or email already in use" }, { status: 400 })
     }
 
+    const hashedPassword = await hashPassword(password)
+
     await query(
       `INSERT INTO appuser (first_name, last_name, username, email, password, role, is_active)
        VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [firstName || username, lastName || "", username, email, password, role, true],
+      [firstName || username, lastName || "", username, email, hashedPassword, role, true],
     )
 
     return NextResponse.json({ success: true })

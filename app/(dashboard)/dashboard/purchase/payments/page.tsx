@@ -2,6 +2,7 @@ import { query } from "@/lib/db"
 import type { SupplierPayment } from "@/lib/types"
 import { SupplierPaymentsClient } from "./payments-client"
 import PageHeader from "@/components/layout/PageHeader"
+import { requirePermission } from "@/lib/auth"
 
 interface PaymentWithDetails extends SupplierPayment {
   invoice_number: number
@@ -26,6 +27,7 @@ async function getPayments() {
 }
 
 export default async function SupplierPaymentsPage() {
+  const session = await requirePermission("manage_payments")
   const payments = await getPayments()
 
   return (

@@ -23,7 +23,6 @@ export function ServiceForm({ service, taxes, categories, onSuccess }: ServiceFo
 
         // Set hidden defaults for Service
         formData.set("buy_price_ht", "0")
-        formData.set("buy_price_ttc", "0")
         formData.set("stock_alert", "-1")
         formData.set("pricing", "fixed")
 

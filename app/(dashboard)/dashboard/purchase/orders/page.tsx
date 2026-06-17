@@ -2,6 +2,7 @@ import { query } from "@/lib/db"
 import type { PurchaseOrder } from "@/lib/types"
 import { OrdersClient } from "./orders-client"
 import PageHeader from "@/components/layout/PageHeader"
+import { requirePermission } from "@/lib/auth"
 
 interface OrderWithSupplier extends PurchaseOrder {
   supplier_name: string
@@ -18,6 +19,7 @@ async function getOrders() {
 }
 
 export default async function OrdersPage() {
+  const session = await requirePermission("manage_orders")
   const orders = await getOrders()
 
   return (

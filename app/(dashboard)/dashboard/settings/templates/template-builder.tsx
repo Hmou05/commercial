@@ -124,7 +124,7 @@ export function TemplateBuilder({ initialTemplates }: { initialTemplates: any[] 
             <Card key={t.id} className="hover:border-primary/50 transition-colors">
               <CardContent className="p-6">
                 <div className="flex justify-between items-start mb-4">
-                  <div className="bg-primary/10 p-3 rounded-lg text-primary">
+                  <div className="bg-primary/10 p-3 text-primary">
                     <LayoutTemplate className="h-6 w-6" />
                   </div>
                   {t.is_default && <Badge>Default</Badge>}
@@ -184,7 +184,7 @@ export function TemplateBuilder({ initialTemplates }: { initialTemplates: any[] 
                 key={block.id}
                 draggable
                 onDragStart={(e) => e.dataTransfer.setData("sidebar_id", block.id)}
-                className="bg-white dark:bg-black border p-3 rounded-lg shadow-sm cursor-grab active:cursor-grabbing hover:border-primary/50"
+                className="bg-white dark:bg-black border p-3 shadow-sm cursor-grab active:cursor-grabbing hover:border-primary/50"
               >
                 <div className="font-semibold text-sm">{block.title}</div>
                 <div className="text-[10px] text-muted-foreground line-clamp-2 mt-1">{block.desc}</div>
@@ -225,7 +225,7 @@ export function TemplateBuilder({ initialTemplates }: { initialTemplates: any[] 
                             </div>
                             
                             {/* Block Mockup Representation */}
-                            <div className="bg-slate-50 dark:bg-slate-800 rounded-lg h-24 flex items-center justify-center text-muted-foreground pointer-events-none border">
+                            <div className="bg-slate-50 dark:bg-slate-800 h-24 flex items-center justify-center text-muted-foreground pointer-events-none border">
                                 <LayoutTemplate className="h-5 w-5 mr-2 opacity-50" />
                                 {blockDef ? blockDef.title : "Missing Block"}
                             </div>
@@ -237,7 +237,7 @@ export function TemplateBuilder({ initialTemplates }: { initialTemplates: any[] 
                 <div 
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={(e) => handleDropCanvas(e, blocks.length)}
-                    className="h-32 m-4 border-2 border-transparent hover:border-primary/30 border-dashed rounded-lg flex items-center justify-center text-transparent hover:text-primary transition-all duration-200"
+                    className="h-32 m-4 border-2 border-transparent hover:border-primary/30 border-dashed flex items-center justify-center text-transparent hover:text-primary transition-all duration-200"
                 >
                     Drop to append at bottom
                 </div>

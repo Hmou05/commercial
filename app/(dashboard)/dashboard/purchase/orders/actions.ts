@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache"
 
 interface CreateOrderParams {
   supplier_id: number
-  order_id: number // N° Commande Fournisseur
+  order_id: string // N° Commande Fournisseur (TEXT in schema)
   date?: string
   validity_days?: number
   notes?: string
@@ -145,7 +145,7 @@ export async function deleteOrder(id: number) {
   }
 }
 
-export async function updateOrderStatus(id: number, status: string) {
+export async function updateOrderStatus(id: number, status: 'draft' | 'ordered' | 'received' | 'confirmed' | 'cancelled') {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }

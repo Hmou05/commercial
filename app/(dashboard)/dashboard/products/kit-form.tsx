@@ -239,14 +239,14 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
             </div>
 
             {/* Components Section */}
-            <Card className="border-border/40 shadow-none bg-muted/20 overflow-hidden rounded-2xl">
+            <Card className="border-border/40 shadow-none bg-muted/20 overflow-hidden rounded-lg">
                 <CardHeader className="py-3 px-4 bg-muted/30 border-b border-border/40">
                     <div className="flex items-center justify-between">
                         <CardTitle className="text-xs font-black uppercase tracking-widest flex items-center gap-2 opacity-70">
                             <Package className="h-3.5 w-3.5" />
                             Composants du Kit
                         </CardTitle>
-                        <Button type="button" variant="outline" size="sm" onClick={handleAddComponent} className="h-8 rounded-lg text-[10px] font-black uppercase tracking-widest bg-white">
+                        <Button type="button" variant="outline" size="sm" onClick={handleAddComponent} className="h-8 text-[10px] font-black uppercase tracking-widest bg-white">
                             <Plus className="h-3 w-3 mr-1" />
                             Ajouter un article
                         </Button>
@@ -292,7 +292,7 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                                                     min="0.001"
                                                     value={comp.quantity}
                                                     onChange={(e) => handleUpdateQuantity(comp.id, parseFloat(e.target.value) || 1)}
-                                                    className="w-20 h-9 rounded-lg text-center font-mono text-xs"
+                                                    className="w-20 h-9 text-center font-mono text-xs"
                                                 />
                                             </TableCell>
                                             <TableCell className="py-2 text-right font-mono text-xs text-muted-foreground">
@@ -322,7 +322,7 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                                                     variant="ghost"
                                                     size="icon"
                                                     onClick={() => handleRemoveComponent(comp.id)}
-                                                    className="h-8 w-8 text-destructive/50 hover:text-destructive hover:bg-destructive/10 rounded-lg transition-colors"
+                                                    className="h-8 w-8 text-destructive/50 hover:text-destructive hover:bg-destructive/10 transition-colors"
                                                 >
                                                     <Trash2 className="h-3.5 w-3.5" />
                                                 </Button>
@@ -380,7 +380,7 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                         type="button"
                         onClick={handleSubmit}
                         disabled={loading}
-                        className="h-12 px-8 rounded-2xl font-black uppercase tracking-widest shadow-lg shadow-primary/20 transition-all active:scale-95"
+                        className="h-12 px-8 font-black uppercase tracking-widest shadow-lg shadow-primary/20"
                     >
                         {loading ? "Enregistrement..." : kit ? "Modifier le Kit" : "Créer le Kit"}
                     </Button>
