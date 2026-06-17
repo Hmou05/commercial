@@ -53,11 +53,16 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
-    background-image: url('/background.jfif');
-    background-size: cover;
-    background-position: center;
-    background-attachment: fixed;
-    background-repeat: no-repeat;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    background-image: radial-gradient(circle at 25% 0%, rgba(212, 163, 115, 0.03) 0%, transparent 50%),
+                      radial-gradient(circle at 75% 100%, rgba(212, 163, 115, 0.03) 0%, transparent 50%);
   }
 
   /* Smooth Scroll */
@@ -283,12 +288,7 @@
 
   /* Force hide non-print elements */
   .no-print,
-  [role="navigation"],
-  aside,
   header,
-  button,
-  .sidebar-provider,
-  .sidebar-inset>header,
   footer {
     display: none !important;
   }
