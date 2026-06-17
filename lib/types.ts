@@ -3,12 +3,12 @@ export type PartnerType = "person" | "enterprise" | "association"
 export type SalesQuoteStatus = "draft" | "accepted" | "rejected"
 export type DeliveryNoteStatus = "draft" | "validated"
 export type InvoiceStatus = "draft" | "paid" | "unpaid" | "partial" | "overdue"
-export type PurchaseOrderStatus = "draft" | "ordered" | "received"
+export type PurchaseOrderStatus = "draft" | "ordered" | "received" | "confirmed" | "cancelled"
 export type PurchaseDeliveryStatus = "received" | "pending"
 export type PurchaseInvoiceStatus = "draft" | "unpaid" | "paid" | "partial" | "overdue"
 export type StockMovementType = "in" | "out"
 export type StockMovementSource = "sale" | "purchase" | "manual"
-export type PaymentMethod = "cash" | "card" | "bank" | "cheque" | "LCN"
+export type PaymentMethod = "cash" | "card" | "bank" | "cheque" | "lcn"
 export type ChequeStatus = "unclaimed" | "claimed" | "cancelled"
 export type PricingType = "fixed" | "percentage"
 export type ProductType = "simple" | "composed" | "service"
@@ -94,9 +94,6 @@ export interface Warehouse extends AuditableEntity {
 export interface Product extends AuditableEntity {
   category_id?: number | null
   name: string
-  barcode?: string | null
-  image_url?: string | null
-  image_data?: string | null
   product_type: ProductType
   buy_price_ht: number
   buy_price_ttc: number
@@ -216,21 +213,21 @@ export interface SalesReturn extends AuditableEntity {
 // ===== PURCHASE DOCUMENTS =====
 export interface PurchaseOrder extends AuditableEntity {
   order_number: string // Database generated number
-  order_id: number // Supplier reference number (user provided)
+  order_id: string // Supplier reference number (user provided, TEXT in schema)
   supplier_id: number
   date: string
   validity_days: number
   notes?: string | null
   total_ht: number
   total_ttc: number
-  status: 'draft' | 'sent' | 'confirmed' | 'received' | 'cancelled'
+  status: PurchaseOrderStatus
   // Joins
   supplier_name?: string
 }
 
 export interface PurchaseDeliveryNote extends AuditableEntity {
   delivery_number: string
-  delivery_note_id: number
+  delivery_note_id: string
   supplier_id: number
   warehouse_id: number
   status: 'draft' | 'validated'
@@ -245,7 +242,7 @@ export interface PurchaseDeliveryNote extends AuditableEntity {
 
 export interface PurchaseInvoice extends AuditableEntity {
   invoice_number: string
-  invoice_id: number
+  invoice_id: string
   supplier_id: number
   warehouse_id?: number | null
   date?: string | null

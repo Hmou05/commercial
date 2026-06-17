@@ -9,8 +9,7 @@
 -- - Audit Logging
 -- - Cascading Deletes for cleanup
 -- =============================================================================
-DROP SCHEMA public CASCADE;
-CREATE SCHEMA public AUTHORIZATION postgres;
+CREATE SCHEMA IF NOT EXISTS public AUTHORIZATION postgres;
 -- ============================================
 -- 1. ENUM TYPES
 -- ============================================
@@ -19,14 +18,16 @@ CREATE TYPE pricing_method AS ENUM ('fixed', 'percentage');
 CREATE TYPE sales_quote_status AS ENUM ('draft', 'accepted', 'rejected');
 CREATE TYPE delivery_note_status AS ENUM ('draft', 'validated');
 CREATE TYPE invoice_status AS ENUM ('draft', 'paid', 'unpaid', 'partial', 'overdue');
-CREATE TYPE purchase_order_status AS ENUM ('draft', 'ordered', 'received');
+CREATE TYPE purchase_order_status AS ENUM ('draft', 'ordered', 'received', 'confirmed', 'cancelled');
 CREATE TYPE purchase_delivery_status AS ENUM ('received', 'pending');
 CREATE TYPE purchase_invoice_status AS ENUM ('draft', 'unpaid', 'paid', 'partial', 'overdue');
 CREATE TYPE stock_movement_type AS ENUM ('in', 'out');
 CREATE TYPE stock_movement_source AS ENUM ('sale', 'purchase', 'manual');
-CREATE TYPE payment_method AS ENUM ('cash', 'card', 'bank', 'cheque', 'LCN');
+CREATE TYPE payment_method AS ENUM ('cash', 'card', 'bank', 'cheque', 'lcn');
 CREATE TYPE cheque_status AS ENUM ('unclaimed', 'claimed', 'cancelled');
 CREATE TYPE product_type AS ENUM ('simple', 'composed', 'service');
+CREATE TYPE sales_return_status AS ENUM ('draft', 'validated', 'cancelled');
+CREATE TYPE purchase_return_status AS ENUM ('draft', 'validated', 'cancelled');
 -- ============================================
 -- 2. EXTENSIONS
 -- ============================================
@@ -67,8 +68,8 @@ CREATE TABLE customers (
     phone VARCHAR(50),
     email VARCHAR(150),
     address TEXT,
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
+    updated_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
@@ -81,8 +82,8 @@ CREATE TABLE suppliers (
     phone VARCHAR(50),
     email VARCHAR(150),
     address TEXT,
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
+    updated_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
@@ -90,8 +91,8 @@ CREATE TABLE suppliers (
 CREATE TABLE categories (
     id SERIAL PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
+    updated_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
@@ -99,8 +100,8 @@ CREATE TABLE tax (
     id SERIAL PRIMARY KEY,
     name VARCHAR(50) NOT NULL UNIQUE,
     rate DECIMAL(5, 2) NOT NULL,
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
+    updated_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
@@ -110,20 +111,23 @@ CREATE TABLE products (
     category_id INTEGER REFERENCES categories(id) ON DELETE
     SET NULL,
         name VARCHAR(200) NOT NULL,
-        image_url TEXT,
-        image_data BYTEA,
         product_type product_type NOT NULL DEFAULT 'simple',
         buy_price_ht NUMERIC(20, 2) NOT NULL,
         tax_id INTEGER REFERENCES tax(id) ON DELETE
     SET NULL,
-        buy_price_ttc NUMERIC(20, 2) NOT NULL,
+        -- Denormalized tax rate, kept in sync with tax.rate by a trigger.
+        -- Required so buy_price_ttc can be a true GENERATED column (no subqueries allowed).
+        tax_rate NUMERIC(5, 2) NOT NULL DEFAULT 0,
+        buy_price_ttc NUMERIC(20, 2) GENERATED ALWAYS AS (
+            buy_price_ht * (1 + tax_rate / 100)
+        ) STORED,
         pricing pricing_method NOT NULL,
-        percentage NUMERIC(5, 2) DEFAULT -1,
+        percentage NUMERIC(5, 2) DEFAULT -1 CHECK (percentage >= 0 OR percentage = -1),
         sell_price NUMERIC(20, 2) NOT NULL,
         stock_alert NUMERIC(20, 2) DEFAULT 0 CHECK (stock_alert >= 0),
         installation_cost NUMERIC(20, 2) DEFAULT 0,
-        created_by INTEGER REFERENCES appuser(id),
-        updated_by INTEGER REFERENCES appuser(id),
+        created_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
+        updated_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
         created_at TIMESTAMP DEFAULT NOW(),
         updated_at TIMESTAMP DEFAULT NOW()
 );
@@ -139,8 +143,8 @@ CREATE TABLE warehouses (
     id SERIAL PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
     location VARCHAR(200),
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
+    updated_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
@@ -164,7 +168,7 @@ CREATE TABLE stock_movements (
 -- Sales Documents (with partner versioning columns)
 CREATE TABLE quotes (
     id SERIAL PRIMARY KEY,
-    customer_id INTEGER REFERENCES customers(id),
+    customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
     partner_name VARCHAR(200),
     partner_address TEXT,
     quote_number INTEGER UNIQUE,
@@ -172,18 +176,19 @@ CREATE TABLE quotes (
     validity_days INTEGER DEFAULT 30,
     notes TEXT,
     total_ht NUMERIC NOT NULL,
-    tva INTEGER REFERENCES tax(id),
+    tva INTEGER REFERENCES tax(id) ON DELETE SET NULL,
+    total_tva NUMERIC NOT NULL DEFAULT 0,
     total_ttc NUMERIC NOT NULL,
     status sales_quote_status NOT NULL DEFAULT 'draft',
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
+    updated_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE quote_items (
     id SERIAL PRIMARY KEY,
     quote_id INTEGER REFERENCES quotes(id) ON DELETE CASCADE,
-    product_id INTEGER REFERENCES products(id),
+    product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
     qty NUMERIC(20, 3) NOT NULL DEFAULT 0,
     price NUMERIC(20, 2) NOT NULL DEFAULT 0,
     total NUMERIC(20, 2) NOT NULL,
@@ -191,10 +196,10 @@ CREATE TABLE quote_items (
 );
 CREATE TABLE sales_delivery_notes (
     id SERIAL PRIMARY KEY,
-    customer_id INTEGER REFERENCES customers(id),
+    customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
     partner_name VARCHAR(200),
     partner_address TEXT,
-    warehouse_id INTEGER REFERENCES warehouses(id),
+    warehouse_id INTEGER REFERENCES warehouses(id) ON DELETE SET NULL,
     delivery_note_number INTEGER UNIQUE,
     date DATE NOT NULL,
     total_ht NUMERIC NOT NULL,
@@ -203,24 +208,24 @@ CREATE TABLE sales_delivery_notes (
     notes TEXT,
     status delivery_note_status NOT NULL DEFAULT 'draft',
     invoiced BOOLEAN DEFAULT FALSE,
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
+    updated_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE sales_delivery_note_items (
     id SERIAL PRIMARY KEY,
     delivery_note_id INTEGER REFERENCES sales_delivery_notes(id) ON DELETE CASCADE,
-    product_id INTEGER REFERENCES products(id),
+    product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
     qty NUMERIC(20, 3) NOT NULL,
-    price NUMERIC(20, 2),
-    total NUMERIC(20, 2),
+    price NUMERIC(20, 2) NOT NULL,
+    total NUMERIC(20, 2) NOT NULL,
     order_no INTEGER NOT NULL
 );
 CREATE TABLE sales_invoices (
     id SERIAL PRIMARY KEY,
-    warehouse_id INTEGER REFERENCES warehouses(id),
-    customer_id INTEGER REFERENCES customers(id),
+    warehouse_id INTEGER REFERENCES warehouses(id) ON DELETE SET NULL,
+    customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
     partner_name VARCHAR(200),
     partner_address TEXT,
     invoice_number INTEGER UNIQUE,
@@ -232,15 +237,15 @@ CREATE TABLE sales_invoices (
     total_ttc NUMERIC NOT NULL,
     amount_paid NUMERIC(20, 2) DEFAULT 0,
     status invoice_status NOT NULL DEFAULT 'unpaid',
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
+    updated_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE sales_invoice_items (
     id SERIAL PRIMARY KEY,
     invoice_id INTEGER REFERENCES sales_invoices(id) ON DELETE CASCADE,
-    product_id INTEGER REFERENCES products(id),
+    product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
     qty NUMERIC(20, 3) NOT NULL,
     price NUMERIC(20, 2) NOT NULL,
     total NUMERIC(20, 2) NOT NULL,
@@ -250,23 +255,24 @@ CREATE TABLE sales_returns (
     id SERIAL PRIMARY KEY,
     return_number INTEGER UNIQUE,
     return_date TIMESTAMP DEFAULT NOW(),
-    customer_id INTEGER REFERENCES customers(id),
+    customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
     partner_name VARCHAR(200),
     partner_address TEXT,
-    warehouse_id INTEGER REFERENCES warehouses(id),
+    warehouse_id INTEGER REFERENCES warehouses(id) ON DELETE SET NULL,
     reason TEXT,
+    status sales_return_status NOT NULL DEFAULT 'draft',
     total_ht NUMERIC NOT NULL,
     total_tva NUMERIC NOT NULL,
     total_ttc NUMERIC NOT NULL,
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
+    updated_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE sales_return_items (
     id SERIAL PRIMARY KEY,
     return_id INTEGER REFERENCES sales_returns(id) ON DELETE CASCADE,
-    product_id INTEGER REFERENCES products(id),
+    product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
     qty NUMERIC(20, 3) NOT NULL,
     price NUMERIC(20, 2) NOT NULL,
     total NUMERIC(20, 2) NOT NULL,
@@ -275,7 +281,7 @@ CREATE TABLE sales_return_items (
 -- Purchase Documents (with partner versioning columns)
 CREATE TABLE purchase_orders (
     id SERIAL PRIMARY KEY,
-    supplier_id INTEGER REFERENCES suppliers(id),
+    supplier_id INTEGER REFERENCES suppliers(id) ON DELETE SET NULL,
     partner_name VARCHAR(200),
     partner_address TEXT,
     order_id TEXT NOT NULL,
@@ -286,25 +292,25 @@ CREATE TABLE purchase_orders (
     total_ht NUMERIC NOT NULL,
     total_ttc NUMERIC NOT NULL,
     status purchase_order_status NOT NULL DEFAULT 'draft',
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
+    updated_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE purchase_order_items (
     id SERIAL PRIMARY KEY,
     order_id INTEGER REFERENCES purchase_orders(id) ON DELETE CASCADE,
-    product_id INTEGER REFERENCES products(id),
+    product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
     qty NUMERIC(20, 3) NOT NULL,
     price NUMERIC(20, 2) NOT NULL,
     order_no INTEGER NOT NULL
 );
 CREATE TABLE purchase_delivery_notes (
     id SERIAL PRIMARY KEY,
-    supplier_id INTEGER REFERENCES suppliers(id),
+    supplier_id INTEGER REFERENCES suppliers(id) ON DELETE SET NULL,
     partner_name VARCHAR(200),
     partner_address TEXT,
-    warehouse_id INTEGER REFERENCES warehouses(id),
+    warehouse_id INTEGER REFERENCES warehouses(id) ON DELETE SET NULL,
     delivery_note_id TEXT NOT NULL,
     delivery_note_number INTEGER UNIQUE,
     date DATE NOT NULL,
@@ -313,24 +319,24 @@ CREATE TABLE purchase_delivery_notes (
     notes TEXT,
     status purchase_delivery_status NOT NULL DEFAULT 'pending',
     invoiced BOOLEAN DEFAULT FALSE,
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
+    updated_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE purchase_delivery_note_items (
     id SERIAL PRIMARY KEY,
     delivery_note_id INTEGER REFERENCES purchase_delivery_notes(id) ON DELETE CASCADE,
-    product_id INTEGER REFERENCES products(id),
+    product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
     qty NUMERIC(20, 3) NOT NULL,
-    price NUMERIC(20, 2),
-    total NUMERIC(20, 2),
+    price NUMERIC(20, 2) NOT NULL,
+    total NUMERIC(20, 2) NOT NULL,
     order_no INTEGER NOT NULL
 );
 CREATE TABLE purchase_invoices (
     id SERIAL PRIMARY KEY,
-    warehouse_id INTEGER REFERENCES warehouses(id),
-    supplier_id INTEGER REFERENCES suppliers(id),
+    warehouse_id INTEGER REFERENCES warehouses(id) ON DELETE SET NULL,
+    supplier_id INTEGER REFERENCES suppliers(id) ON DELETE SET NULL,
     partner_name VARCHAR(200),
     partner_address TEXT,
     invoice_id TEXT NOT NULL,
@@ -342,15 +348,15 @@ CREATE TABLE purchase_invoices (
     total_ttc NUMERIC NOT NULL,
     amount_paid NUMERIC(20, 2) DEFAULT 0,
     status purchase_invoice_status NOT NULL DEFAULT 'unpaid',
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
+    updated_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE purchase_invoice_items (
     id SERIAL PRIMARY KEY,
     invoice_id INTEGER REFERENCES purchase_invoices(id) ON DELETE CASCADE,
-    product_id INTEGER REFERENCES products(id),
+    product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
     qty NUMERIC(20, 3) NOT NULL,
     price NUMERIC(20, 2) NOT NULL,
     total NUMERIC(20, 2) NOT NULL,
@@ -361,24 +367,24 @@ CREATE TABLE purchase_returns (
     return_id TEXT NOT NULL,
     return_number INTEGER UNIQUE,
     return_date TIMESTAMP DEFAULT NOW(),
-    supplier_id INTEGER REFERENCES suppliers(id),
+    supplier_id INTEGER REFERENCES suppliers(id) ON DELETE SET NULL,
     partner_name VARCHAR(200),
     partner_address TEXT,
-    warehouse_id INTEGER REFERENCES warehouses(id),
-    status delivery_note_status NOT NULL DEFAULT 'draft',
+    warehouse_id INTEGER REFERENCES warehouses(id) ON DELETE SET NULL,
+    status purchase_return_status NOT NULL DEFAULT 'draft',
     reason TEXT,
     total_ht NUMERIC NOT NULL,
     total_tva NUMERIC NOT NULL,
     total_ttc NUMERIC NOT NULL,
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
+    updated_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE purchase_return_items (
     id SERIAL PRIMARY KEY,
     return_id INTEGER REFERENCES purchase_returns(id) ON DELETE CASCADE,
-    product_id INTEGER REFERENCES products(id),
+    product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
     qty NUMERIC(20, 3) NOT NULL,
     price NUMERIC(20, 2) NOT NULL,
     total NUMERIC(20, 2) NOT NULL,
@@ -387,7 +393,7 @@ CREATE TABLE purchase_return_items (
 -- Payments
 CREATE TABLE customer_payments (
     id SERIAL PRIMARY KEY,
-    invoice_id INTEGER REFERENCES sales_invoices(id),
+    invoice_id INTEGER REFERENCES sales_invoices(id) ON DELETE SET NULL,
     amount NUMERIC NOT NULL,
     method payment_method NOT NULL,
     notes TEXT,
@@ -395,8 +401,8 @@ CREATE TABLE customer_payments (
     claiming_date DATE,
     cheque_status cheque_status DEFAULT 'unclaimed',
     created_at TIMESTAMP DEFAULT NOW(),
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
+    updated_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
     updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE customer_product_prices (
@@ -409,7 +415,7 @@ CREATE TABLE customer_product_prices (
 );
 CREATE TABLE supplier_payments (
     id SERIAL PRIMARY KEY,
-    invoice_id INTEGER REFERENCES purchase_invoices(id),
+    invoice_id INTEGER REFERENCES purchase_invoices(id) ON DELETE SET NULL,
     amount NUMERIC NOT NULL,
     method payment_method NOT NULL,
     notes TEXT,
@@ -417,15 +423,9 @@ CREATE TABLE supplier_payments (
     claiming_date DATE,
     cheque_status cheque_status DEFAULT 'unclaimed',
     created_at TIMESTAMP DEFAULT NOW(),
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
+    updated_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
     updated_at TIMESTAMP DEFAULT NOW()
-);
-CREATE TABLE IF NOT EXISTS payment_methods (
-    id SERIAL PRIMARY KEY,
-    name VARCHAR(100) NOT NULL UNIQUE,
-    is_active BOOLEAN DEFAULT true,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 -- Budgeting Module
 CREATE TABLE workers (
@@ -438,7 +438,10 @@ CREATE TABLE workers (
     salary NUMERIC(15, 2) DEFAULT 0,
     status VARCHAR(50) DEFAULT 'active',
     hire_date DATE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
+    updated_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS tasks (
     id SERIAL PRIMARY KEY,
@@ -450,7 +453,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     position_index INTEGER DEFAULT 0,
     worker_id INTEGER REFERENCES workers(id) ON DELETE
     SET NULL,
-        created_by INTEGER REFERENCES appuser(id),
+        created_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
         due_date DATE,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -462,8 +465,8 @@ CREATE TABLE IF NOT EXISTS budgets (
     year INTEGER NOT NULL,
     total_amount NUMERIC(15, 2) NOT NULL DEFAULT 0,
     spent_amount NUMERIC(15, 2) NOT NULL DEFAULT 0,
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
+    updated_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -477,7 +480,8 @@ CREATE TABLE expenses (
         description TEXT,
         payment_method payment_method DEFAULT 'cash',
         reference_number VARCHAR(100),
-        created_by INTEGER REFERENCES appuser(id),
+        created_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
+        updated_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
         created_at TIMESTAMP DEFAULT NOW(),
         updated_at TIMESTAMP DEFAULT NOW()
 );
@@ -489,7 +493,7 @@ CREATE TABLE audit_logs (
     operation TEXT,
     old_values JSONB,
     new_values JSONB,
-    changed_by INTEGER REFERENCES appuser(id),
+    changed_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
     ip_address VARCHAR(45),
     created_at TIMESTAMP DEFAULT NOW()
 );
@@ -507,7 +511,7 @@ CREATE TABLE IF NOT EXISTS document_templates (
     document_type VARCHAR(50) NOT NULL,
     content_html TEXT,
     is_default BOOLEAN DEFAULT false,
-    created_by INTEGER REFERENCES appuser(id),
+    created_by INTEGER REFERENCES appuser(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE notification (
@@ -681,6 +685,51 @@ CREATE TRIGGER trg_budgets_updated BEFORE
 UPDATE ON budgets FOR EACH ROW EXECUTE FUNCTION update_timestamp();
 CREATE TRIGGER trg_expenses_updated BEFORE
 UPDATE ON expenses FOR EACH ROW EXECUTE FUNCTION update_timestamp();
+-- ============================================
+-- Tax Rate Synchronization
+-- Keeps products.tax_rate in sync with tax.rate so that
+-- products.buy_price_ttc (a generated column) can compute correctly
+-- without subqueries (which are not allowed in generated column expressions).
+-- ============================================
+CREATE OR REPLACE FUNCTION fn_sync_product_tax_rate() RETURNS TRIGGER AS $$
+DECLARE v_new_rate NUMERIC(5, 2);
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        -- tax_id is ON DELETE SET NULL; nothing to do here
+        RETURN OLD;
+    END IF;
+
+    IF NEW.tax_id IS NULL THEN
+        NEW.tax_rate := 0;
+        RETURN NEW;
+    END IF;
+
+    SELECT rate INTO v_new_rate FROM tax WHERE id = NEW.tax_id;
+    NEW.tax_rate := COALESCE(v_new_rate, 0);
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Propagate tax rate changes: when tax.rate changes, update all products using that tax
+CREATE OR REPLACE FUNCTION fn_propagate_tax_rate_change() RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.rate IS DISTINCT FROM OLD.rate THEN
+        UPDATE products
+        SET tax_rate = NEW.rate,
+            updated_at = NOW()
+        WHERE tax_id = NEW.id;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_products_tax_rate_sync
+BEFORE INSERT OR UPDATE OF tax_id ON products
+FOR EACH ROW EXECUTE FUNCTION fn_sync_product_tax_rate();
+
+CREATE TRIGGER trg_tax_rate_propagate
+AFTER UPDATE OF rate ON tax
+FOR EACH ROW EXECUTE FUNCTION fn_propagate_tax_rate_change();
 -- Attach Audit
 CREATE TRIGGER trg_customers_audit
 AFTER
@@ -1016,14 +1065,16 @@ SELECT component_product_id,
     quantity
 FROM product_components
 WHERE kit_product_id = v_item.product_id LOOP
+-- Use 0 in the VALUES clause so the CHECK (qty >= 0) is never violated
+-- on the prospective row; the actual delta is applied via the SET branch.
 INSERT INTO stock (product_id, warehouse_id, qty)
 VALUES (
         v_comp.component_product_id,
         v_warehouse_id,
-        v_item.qty * v_comp.quantity * v_factor
+        0
     ) ON CONFLICT (product_id, warehouse_id) DO
 UPDATE
-SET qty = stock.qty + (v_item.qty * v_comp.quantity * v_factor);
+SET qty = GREATEST(0, stock.qty + (v_item.qty * v_comp.quantity * v_factor));
 END LOOP;
 RETURN v_item;
 ELSIF v_product_type = 'service' THEN RETURN v_item;
@@ -1031,14 +1082,16 @@ END IF;
 -- Handle Simple Products
 IF (TG_OP = 'INSERT') THEN IF v_factor = 1 THEN PERFORM fn_calculate_wac(NEW.product_id, NEW.qty, NEW.price);
 END IF;
+-- Use 0 in VALUES to satisfy the CHECK constraint on the prospective row;
+-- the actual delta is applied via the ON CONFLICT branch.
 INSERT INTO stock (product_id, warehouse_id, qty)
 VALUES (
         NEW.product_id,
         v_warehouse_id,
-        NEW.qty * v_factor
+        0
     ) ON CONFLICT (product_id, warehouse_id) DO
 UPDATE
-SET qty = stock.qty + (NEW.qty * v_factor);
+SET qty = GREATEST(0, stock.qty + (NEW.qty * v_factor));
 -- Mirror movement
 INSERT INTO stock_movements (
         warehouse_id,
@@ -1069,12 +1122,12 @@ AND (
 ) THEN PERFORM fn_calculate_wac(NEW.product_id, NEW.qty, NEW.price);
 END IF;
 UPDATE stock
-SET qty = qty - (OLD.qty * v_factor) + (NEW.qty * v_factor)
+SET qty = GREATEST(0, qty - (OLD.qty * v_factor) + (NEW.qty * v_factor))
 WHERE product_id = NEW.product_id
     AND warehouse_id = v_warehouse_id;
 ELSIF (TG_OP = 'DELETE') THEN
 UPDATE stock
-SET qty = qty - (OLD.qty * v_factor)
+SET qty = GREATEST(0, qty - (OLD.qty * v_factor))
 WHERE product_id = OLD.product_id
     AND warehouse_id = v_warehouse_id;
 END IF;
@@ -1124,15 +1177,16 @@ UPDATE
 CREATE OR REPLACE VIEW v_products AS
 SELECT p.*,
     c.name as category_name,
-    t.rate as tax_rate,
+    -- p.tax_rate is kept in sync with tax.rate by trg_products_tax_rate_sync /
+    -- trg_tax_rate_propagate. We also expose tax.name for UI display.
+    (SELECT name FROM tax WHERE id = p.tax_id) as tax_name,
     (
         SELECT COALESCE(SUM(qty), 0)
         FROM stock
         WHERE product_id = p.id
     ) as total_stock
 FROM products p
-    LEFT JOIN categories c ON p.category_id = c.id
-    LEFT JOIN tax t ON p.tax_id = t.id;
+    LEFT JOIN categories c ON p.category_id = c.id;
 CREATE OR REPLACE VIEW v_sales_invoices_detailed AS
 SELECT i.*,
     c.name as customer_name,
@@ -1262,7 +1316,7 @@ VALUES (
         'admin',
         'hammou@gmail.com',
         '$2b$12$x8QN4C7ue7FwFzrDQbOgquDlT9N7v3i965ckVz9egCuCVToCW9DjC',
-        'admin'
+        'ADMIN'
     );
 -- ============================================
 -- 10. SEED DATA
@@ -1281,12 +1335,9 @@ VALUES ('Tubes PVC', 1),
     ('Vannes', 1),
     ('Quincaillerie', 1),
     ('Matériaux de construction', 1);
-INSERT INTO payment_methods (name)
-VALUES ('Cash'),
-    ('Bank Transfer'),
-    ('Cheque'),
-    ('Credit Card'),
-    ('LCN') ON CONFLICT (name) DO NOTHING;
+-- payment_methods is now an ENUM type ('cash', 'card', 'bank', 'cheque', 'lcn')
+-- No table insert needed.
+
 -- Warehouses (Entrepôts)
 INSERT INTO warehouses (name, location, created_by)
 VALUES (

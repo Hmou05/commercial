@@ -54,7 +54,7 @@ export async function getSession(): Promise<UserSession | null> {
     first_name: user.first_name,
     last_name: user.last_name,
     email: user.email,
-    role: user.role
+    role: user.role.toUpperCase()
   }
 }
 
@@ -102,7 +102,7 @@ export async function login(
       first_name: user.first_name,
       last_name: user.last_name,
       email: user.email,
-      role: user.role
+      role: user.role.toUpperCase()
     },
   }
 }
@@ -147,7 +147,7 @@ export async function loginWithUsername(
       first_name: user.first_name,
       last_name: user.last_name,
       email: user.email,
-      role: user.role,
+      role: user.role.toUpperCase(),
     },
   }
 }
@@ -159,4 +159,19 @@ export async function logout(): Promise<void> {
 
 export function requireRole(userRole: string, allowedRoles: string[]): boolean {
   return allowedRoles.includes(userRole)
+}
+
+import type { Permission, Role } from "./permissions"
+import { hasPermission } from "./permissions"
+import { redirect } from "next/navigation"
+
+export async function requirePermission(permission: Permission): Promise<UserSession> {
+  const session = await getSession()
+  if (!session) {
+    redirect("/login")
+  }
+  if (!hasPermission(session.role as Role, permission)) {
+    redirect("/dashboard")
+  }
+  return session
 }
