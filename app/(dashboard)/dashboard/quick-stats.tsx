@@ -58,7 +58,7 @@ export function QuickStats({
           <CardContent className="p-4">
             <div className="flex items-start justify-between mb-2">
               <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{t.label}</span>
-              <div className={`p-1.5 rounded-lg ${t.bg}`}>
+              <div className={`p-1.5 ${t.bg}`}>
                 <t.icon className={`h-3.5 w-3.5 ${t.color}`} />
               </div>
             </div>

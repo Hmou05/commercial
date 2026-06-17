@@ -59,7 +59,7 @@ export function SalesTrendChart({ data }: SalesTrendChartProps) {
               content={({ active, payload, label }) => {
                 if (active && payload && payload.length) {
                   return (
-                    <div className="glass p-3 rounded-lg border-none shadow-xl text-xs">
+                    <div className="glass p-3 border-none shadow-xl text-xs">
                       <p className="font-bold text-muted-foreground mb-2">{label}</p>
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">

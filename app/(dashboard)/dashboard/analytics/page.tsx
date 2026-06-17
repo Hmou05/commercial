@@ -1,4 +1,4 @@
-import { getSession } from "@/lib/auth"
+import { getSession, requirePermission } from "@/lib/auth"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   getSalesMetrics,
@@ -15,6 +15,7 @@ import PageHeader from "@/components/layout/PageHeader"
 const COLORS = ["#3b82f6", "#2563eb", "#1d4ed8", "#1e40af", "#1e3a8a"]
 
 export default async function AnalyticsPage() {
+  const permSession = await requirePermission("view_reports")
   const session = await getSession()
   const [salesMetrics, purchasingMetrics, inventoryMetrics, topProducts, topCustomers, salesOverTime] =
     await Promise.all([

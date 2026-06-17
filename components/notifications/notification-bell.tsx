@@ -174,7 +174,7 @@ export function NotificationBell() {
               {notifications.map((notification) => (
                 <div
                   key={notification.id}
-                  className={`p-3 rounded-lg border transition-colors ${notification.is_read ? "bg-background border-border" : "bg-accent/50 border-primary/20 shadow-sm"
+                  className={`p-3 border transition-colors ${notification.is_read ? "bg-background border-border" : "bg-accent/50 border-primary/20 shadow-sm"
                     }`}
                 >
                   <div className="flex items-start gap-3">

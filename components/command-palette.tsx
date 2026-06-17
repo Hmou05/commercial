@@ -23,6 +23,7 @@ import {
   Plus,
   Search,
 } from "lucide-react"
+import { Kbd } from "@/components/ui/kbd"
 
 interface SearchResult {
   id: number
@@ -162,7 +163,7 @@ export function CommandPalette() {
                     <Icon className="mr-2 h-4 w-4" />
                     <span>{action.label}</span>
                     {action.shortcut && (
-                      <span className="ml-auto text-xs text-muted-foreground">{action.shortcut}</span>
+                      <Kbd className="ml-auto">{action.shortcut}</Kbd>
                     )}
                   </CommandItem>
                 )

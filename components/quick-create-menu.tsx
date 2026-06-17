@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Plus, FileText, Receipt, Truck, ShoppingCart, Users, Building2, Package } from "lucide-react"
+import { Kbd } from "@/components/ui/kbd"
 
 const salesItems = [
   {
@@ -91,7 +92,7 @@ export function QuickCreateMenu() {
               <DropdownMenuItem key={item.href} onClick={() => router.push(item.href)} className="cursor-pointer">
                 <Icon className="mr-2 h-4 w-4" />
                 <span>{item.label}</span>
-                {item.shortcut && <span className="ml-auto text-xs text-muted-foreground">{item.shortcut}</span>}
+                {item.shortcut && <Kbd className="ml-auto">{item.shortcut}</Kbd>}
               </DropdownMenuItem>
             )
           })}
@@ -107,7 +108,7 @@ export function QuickCreateMenu() {
               <DropdownMenuItem key={item.href} onClick={() => router.push(item.href)} className="cursor-pointer">
                 <Icon className="mr-2 h-4 w-4" />
                 <span>{item.label}</span>
-                {item.shortcut && <span className="ml-auto text-xs text-muted-foreground">{item.shortcut}</span>}
+                {item.shortcut && <Kbd className="ml-auto">{item.shortcut}</Kbd>}
               </DropdownMenuItem>
             )
           })}
@@ -123,7 +124,7 @@ export function QuickCreateMenu() {
               <DropdownMenuItem key={item.href} onClick={() => router.push(item.href)} className="cursor-pointer">
                 <Icon className="mr-2 h-4 w-4" />
                 <span>{item.label}</span>
-                {item.shortcut && <span className="ml-auto text-xs text-muted-foreground">{item.shortcut}</span>}
+                {item.shortcut && <Kbd className="ml-auto">{item.shortcut}</Kbd>}
               </DropdownMenuItem>
             )
           })}
