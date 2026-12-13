@@ -102,7 +102,7 @@ export function SupplierInvoicesClient({ invoices }: SupplierInvoicesClientProps
         const balance = Math.round((total - paid) * 100) / 100
 
         return (
-          <span className={balance > 0 ? "text-orange-600 font-medium" : "text-green-600"}>
+          <span className={balance > 0 ? "text-amber-600 font-medium" : "text-green-600"}>
             {balance.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
           </span>
         )
@@ -120,7 +120,7 @@ export function SupplierInvoicesClient({ invoices }: SupplierInvoicesClientProps
             className={
               isPaid
                 ? "bg-green-100 text-green-800 hover:bg-green-100"
-                : "bg-orange-100 text-orange-800 hover:bg-orange-100"
+                : "bg-amber-100 text-amber-800 hover:bg-amber-100"
             }
           >
             {status.toUpperCase()}

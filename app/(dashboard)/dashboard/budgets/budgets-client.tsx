@@ -63,7 +63,7 @@ export function BudgetsClient({ initialBudgets, expenses }: BudgetsClientProps) 
         <div className="space-y-6">
             {/* Summary Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Card className="bg-slate-50 border-none shadow-sm dark:bg-slate-900">
+                <Card className="bg-muted border-none shadow-sm ">
                     <CardContent className="p-4 flex flex-col justify-between">
                         <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Total Alloué ({new Date().getFullYear()})</p>
                         <h3 className="text-2xl font-bold mt-2 font-mono">
@@ -91,7 +91,7 @@ export function BudgetsClient({ initialBudgets, expenses }: BudgetsClientProps) 
 
             <Tabs defaultValue="budgets" className="w-full">
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
-                    <TabsList className="bg-slate-100 dark:bg-slate-800">
+                    <TabsList className="bg-muted ">
                         <TabsTrigger value="budgets" className="px-6">Budgets Annuels</TabsTrigger>
                         <TabsTrigger value="expenses" className="px-6">Journal des Dépenses</TabsTrigger>
                     </TabsList>
@@ -106,7 +106,7 @@ export function BudgetsClient({ initialBudgets, expenses }: BudgetsClientProps) 
 
                 <TabsContent value="budgets" className="mt-0">
                     <Card className="border-none shadow-xl overflow-hidden">
-                        <CardHeader className="bg-slate-50/50 dark:bg-slate-900/50 py-4 px-6 border-b">
+                        <CardHeader className="bg-muted py-4 px-6 border-b">
                             <CardTitle className="text-base flex items-center gap-2">
                                 <ListFilter className="h-4 w-4" />
                                 Liste des Budgets
@@ -114,7 +114,7 @@ export function BudgetsClient({ initialBudgets, expenses }: BudgetsClientProps) 
                         </CardHeader>
                         <CardContent className="p-0 overflow-x-auto">
                             <Table>
-                                <TableHeader className="bg-slate-50/30 dark:bg-slate-900/30">
+                                <TableHeader className="bg-muted">
                                     <TableRow>
                                         <TableHead className="px-6">Budget / Nom</TableHead>
                                         <TableHead>Année</TableHead>
@@ -139,18 +139,18 @@ export function BudgetsClient({ initialBudgets, expenses }: BudgetsClientProps) 
                                             const isOver = percentage > 100
 
                                             return (
-                                                <TableRow key={budget.id} className="hover:bg-slate-50/40 dark:hover:bg-slate-900/40 transition-colors">
+                                                <TableRow key={budget.id} className="hover:bg-muted hover:bg-accent transition-colors">
                                                     <TableCell className="font-semibold px-6">{budget.name}</TableCell>
                                                     <TableCell className="text-muted-foreground">{budget.year}</TableCell>
-                                                    <TableCell className="text-right font-medium text-slate-900 dark:text-slate-100">{formatCurrency(total)}</TableCell>
+                                                    <TableCell className="text-right font-medium text-foreground ">{formatCurrency(total)}</TableCell>
                                                     <TableCell className="text-right text-rose-600 dark:text-rose-400 font-mono">{formatCurrency(spent)}</TableCell>
                                                     <TableCell className="px-6">
                                                         <div className="space-y-1.5">
                                                             <div className="flex justify-between text-[11px] font-medium">
-                                                                <span className={isOver ? 'text-rose-600' : 'text-slate-500'}>
+                                                                <span className={isOver ? 'text-rose-600' : 'text-muted-foreground'}>
                                                                     {percentage.toFixed(1)}% {isOver && '(Dépassement)'}
                                                                 </span>
-                                                                <span className="text-slate-400">{formatCurrency(total - spent)} restants</span>
+                                                                <span className="text-muted-foreground">{formatCurrency(total - spent)} restants</span>
                                                             </div>
                                                             <Progress 
                                                                 value={Math.min(percentage, 100)} 
@@ -180,12 +180,12 @@ export function BudgetsClient({ initialBudgets, expenses }: BudgetsClientProps) 
 
                 <TabsContent value="expenses" className="mt-0">
                     <Card className="border-none shadow-xl overflow-hidden">
-                        <CardHeader className="bg-slate-50/50 dark:bg-slate-900/50 py-4 px-6 border-b">
+                        <CardHeader className="bg-muted py-4 px-6 border-b">
                             <CardTitle className="text-base">Journal des Dépenses</CardTitle>
                         </CardHeader>
                         <CardContent className="p-0 overflow-x-auto">
                             <Table>
-                                <TableHeader className="bg-slate-50/30 dark:bg-slate-900/30">
+                                <TableHeader className="bg-muted">
                                     <TableRow>
                                         <TableHead className="px-6">Date</TableHead>
                                         <TableHead>Description / Référence</TableHead>
@@ -204,7 +204,7 @@ export function BudgetsClient({ initialBudgets, expenses }: BudgetsClientProps) 
                                         </TableRow>
                                     ) : (
                                         expenses.map((expense) => (
-                                            <TableRow key={expense.id} className="hover:bg-slate-50/40 transition-colors border-b last:border-0">
+                                            <TableRow key={expense.id} className="hover:bg-muted transition-colors border-b last:border-0">
                                                 <TableCell className="px-6 text-sm">
                                                     {new Date(expense.date).toLocaleDateString()}
                                                 </TableCell>
@@ -220,7 +220,7 @@ export function BudgetsClient({ initialBudgets, expenses }: BudgetsClientProps) 
                                                 <TableCell className="text-[11px] uppercase text-muted-foreground">
                                                     {expense.payment_method}
                                                 </TableCell>
-                                                <TableCell className="text-right font-bold text-slate-800 dark:text-slate-100 font-mono">
+                                                <TableCell className="text-right font-bold text-foreground font-mono">
                                                     -{formatCurrency(Number(expense.amount))}
                                                 </TableCell>
                                                 <TableCell className="px-6">

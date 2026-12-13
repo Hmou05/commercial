@@ -121,7 +121,7 @@ export function TemplateBuilder({ initialTemplates }: { initialTemplates: any[] 
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {templates.map(t => (
-            <Card key={t.id} className="hover:border-primary/50 transition-colors">
+            <Card key={t.id} className="hover:border-primary transition-colors">
               <CardContent className="p-6">
                 <div className="flex justify-between items-start mb-4">
                   <div className="bg-primary/10 p-3 rounded-lg text-primary">
@@ -148,7 +148,7 @@ export function TemplateBuilder({ initialTemplates }: { initialTemplates: any[] 
   return (
     <div className="flex flex-col h-[calc(100vh-8rem)]">
       {/* Editor Topbar */}
-      <div className="flex justify-between items-center mb-4 bg-white dark:bg-slate-900 p-4 rounded-xl border">
+      <div className="flex justify-between items-center mb-4 bg-white p-4 rounded-xl border">
         <div className="flex items-center gap-4">
           <Button variant="ghost" onClick={() => setActiveTemplate(null)}>← Back</Button>
           <div className="flex gap-2">
@@ -175,7 +175,7 @@ export function TemplateBuilder({ initialTemplates }: { initialTemplates: any[] 
       {/* Editor Workarea */}
       <div className="flex flex-1 gap-6 overflow-hidden">
         {/* Sidebar Components */}
-        <div className="w-80 bg-slate-50 dark:bg-slate-900/50 rounded-xl border p-4 flex flex-col h-full overflow-y-auto">
+        <div className="w-80 bg-muted rounded-xl border p-4 flex flex-col h-full overflow-y-auto">
           <h4 className="font-semibold text-sm mb-4 flex items-center leading-none"><Settings className="h-4 w-4 mr-2"/> Blocks Component Library</h4>
           <p className="text-xs text-muted-foreground mb-4">Drag these blocks into the canvas to build your ultimate print layout.</p>
           <div className="space-y-3">
@@ -194,8 +194,8 @@ export function TemplateBuilder({ initialTemplates }: { initialTemplates: any[] 
         </div>
 
         {/* Builder Canvas */}
-        <div className="flex-1 bg-slate-100 dark:bg-black/30 rounded-xl border p-8 overflow-y-auto flex justify-center">
-            <div className="w-full max-w-[800px] min-h-full bg-white dark:bg-slate-900 shadow-xl border overflow-hidden flex flex-col relative pb-32">
+        <div className="flex-1 bg-muted dark:bg-black/30 rounded-xl border p-8 overflow-y-auto flex justify-center">
+            <div className="w-full max-w-[800px] min-h-full bg-white shadow-xl border overflow-hidden flex flex-col relative pb-32">
                 {blocks.length === 0 && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-muted-foreground">
                         <LayoutTemplate className="h-16 w-16 mb-4 opacity-20" />
@@ -212,7 +212,7 @@ export function TemplateBuilder({ initialTemplates }: { initialTemplates: any[] 
                             onDragStart={(e) => handleDragStartCanvas(e, idx)}
                             onDragOver={(e) => e.preventDefault()}
                             onDrop={(e) => handleDropCanvas(e, idx)}
-                            className="group relative border-2 border-transparent hover:border-primary/50 border-dashed m-4 p-4 transition-all duration-200"
+                            className="group relative border-2 border-transparent hover:border-primary border-dashed m-4 p-4 transition-all duration-200"
                         >   
                             {/* Drag Handle & Delete */}
                             <div className="absolute -left-3 -top-3 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1 z-10">
@@ -225,7 +225,7 @@ export function TemplateBuilder({ initialTemplates }: { initialTemplates: any[] 
                             </div>
                             
                             {/* Block Mockup Representation */}
-                            <div className="bg-slate-50 dark:bg-slate-800 rounded-lg h-24 flex items-center justify-center text-muted-foreground pointer-events-none border">
+                            <div className="bg-muted rounded-lg h-24 flex items-center justify-center text-muted-foreground pointer-events-none border">
                                 <LayoutTemplate className="h-5 w-5 mr-2 opacity-50" />
                                 {blockDef ? blockDef.title : "Missing Block"}
                             </div>

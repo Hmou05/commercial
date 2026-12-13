@@ -78,7 +78,7 @@ export function StockTable({ stocks }: StockTableProps) {
               status === "IN_STOCK"
                 ? "bg-green-100 text-green-800 hover:bg-green-100 dark:bg-green-900/30 dark:text-green-400"
                 : status === "LOW_STOCK"
-                  ? "bg-orange-100 text-orange-800 hover:bg-orange-100 dark:bg-orange-900/30 dark:text-orange-400"
+                  ? "bg-amber-100 text-amber-800 hover:bg-amber-100 dark:bg-amber-900/30 dark:text-amber-400"
                   : ""
             }
           >

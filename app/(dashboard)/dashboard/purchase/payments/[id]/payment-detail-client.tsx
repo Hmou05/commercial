@@ -73,7 +73,7 @@ export function PaymentDetailClient({ payment }: PaymentDetailClientProps) {
     }
 
     return (
-        <div className="space-y-6 bg-slate-50 min-h-screen p-4 md:p-8">
+        <div className="space-y-6 bg-muted min-h-screen p-4 md:p-8">
             <div className="flex items-center justify-between no-print max-w-[210mm] mx-auto">
                 <div className="flex items-center gap-4">
                     <Button variant="ghost" size="icon" asChild>
@@ -115,7 +115,7 @@ export function PaymentDetailClient({ payment }: PaymentDetailClientProps) {
                                 <img src={companyInfo.logo_url} alt="Logo" className="h-20 object-contain" />
                             )}
                             <div className="text-center">
-                                <h1 className="text-3xl font-black uppercase tracking-wider">
+                                <h1 className="text-3xl font-semibold uppercase tracking-wider">
                                     {companyInfo?.name || "STE HAMMOU GREEN IRRIGATION"}
                                 </h1>
                                 <p className="text-sm font-bold uppercase tracking-widest text-[#008A45]">
@@ -129,7 +129,7 @@ export function PaymentDetailClient({ payment }: PaymentDetailClientProps) {
                     {/* Receipt Title & Number */}
                     <div className="flex justify-between items-start mb-8">
                         <div className="border-[1.5px] border-black rounded-xl p-4 w-[45%]">
-                            <h2 className="text-xl font-black uppercase text-center border-b border-black pb-2 mb-2 bg-gray-50 rounded-t-lg -mt-4 -mx-4 pt-4">
+                            <h2 className="text-xl font-semibold uppercase text-center border-b border-black pb-2 mb-2 bg-muted rounded-t-lg -mt-4 -mx-4 pt-4">
                                 REÇU DE PAIEMENT
                             </h2>
                             <div className="space-y-2 text-sm">
@@ -149,7 +149,7 @@ export function PaymentDetailClient({ payment }: PaymentDetailClientProps) {
                         </div>
 
                         <div className="border-[1.5px] border-black rounded-xl p-4 w-[45%]">
-                            <h3 className="text-sm font-black uppercase text-center border-b border-black pb-1 mb-2">
+                            <h3 className="text-sm font-semibold uppercase text-center border-b border-black pb-1 mb-2">
                                 FOURNISSEUR
                             </h3>
                             <div className="space-y-1 text-sm">
@@ -161,31 +161,31 @@ export function PaymentDetailClient({ payment }: PaymentDetailClientProps) {
 
                     {/* Payment Details Body */}
                     <div className="border border-black mb-8">
-                        <div className="bg-gray-100 border-b border-black p-2 text-center font-bold uppercase text-sm">
+                        <div className="bg-muted border-b border-black p-2 text-center font-bold uppercase text-sm">
                             Détails du Règlement
                         </div>
                         <div className="p-4 space-y-6">
 
                             {/* Amounts */}
-                            <div className="flex items-center justify-between border-b border-dotted border-gray-400 pb-4">
+                            <div className="flex items-center justify-between border-b border-dotted border-border pb-4">
                                 <span className="text-sm font-bold uppercase">Montant Payé</span>
-                                <span className="text-2xl font-black font-mono">
+                                <span className="text-2xl font-semibold font-mono">
                                     {formatCurrency(payment.amount)}
                                 </span>
                             </div>
 
                             {/* Amount in Words */}
-                            <div className="space-y-2 pb-4 border-b border-dotted border-gray-400">
-                                <span className="text-xs font-bold uppercase text-gray-500">La somme de (en toutes lettres)</span>
+                            <div className="space-y-2 pb-4 border-b border-dotted border-border">
+                                <span className="text-xs font-bold uppercase text-muted-foreground">La somme de (en toutes lettres)</span>
                                 <p className="text-lg font-bold italic uppercase indent-4">
                                     {amountToWordsFr(payment.amount)} Dirhams
                                 </p>
                             </div>
 
                             {/* Payment Method */}
-                            <div className="grid grid-cols-2 gap-4 pb-4 border-b border-dotted border-gray-400">
+                            <div className="grid grid-cols-2 gap-4 pb-4 border-b border-dotted border-border">
                                 <div>
-                                    <span className="text-xs font-bold uppercase text-gray-500 block mb-1">Mode de Paiement</span>
+                                    <span className="text-xs font-bold uppercase text-muted-foreground block mb-1">Mode de Paiement</span>
                                     <span className="font-medium uppercase border border-black px-2 py-1 rounded inline-block">
                                         {payment.method === 'card' ? 'Carte Bancaire' :
                                             payment.method === 'cheque' ? 'Chèque' :
@@ -196,7 +196,7 @@ export function PaymentDetailClient({ payment }: PaymentDetailClientProps) {
                                 </div>
                                 {payment.invoice_number && (
                                     <div className="text-right">
-                                        <span className="text-xs font-bold uppercase text-gray-500 block mb-1">Concerne la Facture</span>
+                                        <span className="text-xs font-bold uppercase text-muted-foreground block mb-1">Concerne la Facture</span>
                                         <Link href={`/dashboard/purchase/invoices/${payment.invoice_id}`} className="font-medium hover:underline text-blue-600 print:text-black print:no-underline">
                                             FAP-{payment.invoice_number}
                                         </Link>
@@ -206,17 +206,17 @@ export function PaymentDetailClient({ payment }: PaymentDetailClientProps) {
 
                             {/* Cheque / LCN Details */}
                             {(payment.method === 'cheque' || payment.method === 'LCN') && (
-                                <div className="grid grid-cols-3 gap-4 pb-4 border-b border-dotted border-gray-400">
+                                <div className="grid grid-cols-3 gap-4 pb-4 border-b border-dotted border-border">
                                     <div>
-                                        <span className="text-xs font-bold uppercase text-gray-500 block mb-1">Date du {payment.method === 'LCN' ? 'LCN' : 'chèque'}</span>
+                                        <span className="text-xs font-bold uppercase text-muted-foreground block mb-1">Date du {payment.method === 'LCN' ? 'LCN' : 'chèque'}</span>
                                         <span className="font-medium">{payment.cheque_date ? new Date(payment.cheque_date).toLocaleDateString("fr-FR") : "—"}</span>
                                     </div>
                                     <div>
-                                        <span className="text-xs font-bold uppercase text-gray-500 block mb-1">Date d'encaissement</span>
+                                        <span className="text-xs font-bold uppercase text-muted-foreground block mb-1">Date d'encaissement</span>
                                         <span className="font-medium">{payment.claiming_date ? new Date(payment.claiming_date).toLocaleDateString("fr-FR") : "—"}</span>
                                     </div>
                                     <div>
-                                        <span className="text-xs font-bold uppercase text-gray-500 block mb-1">Statut</span>
+                                        <span className="text-xs font-bold uppercase text-muted-foreground block mb-1">Statut</span>
                                         <span className={`font-medium uppercase ${payment.cheque_status === 'claimed' ? 'text-green-600' : payment.cheque_status === 'cancelled' ? 'text-red-600' : 'text-amber-600'}`}>
                                             {payment.cheque_status === 'claimed' ? 'Encaissé' :
                                                 payment.cheque_status === 'cancelled' ? 'Annulé' : 'Non encaissé'}
@@ -228,15 +228,15 @@ export function PaymentDetailClient({ payment }: PaymentDetailClientProps) {
                             {/* Reference / Notes */}
                             {payment.notes && (
                                 <div>
-                                    <span className="text-xs font-bold uppercase text-gray-500 block mb-1">Notes / Référence</span>
-                                    <p className="text-sm italic p-2 bg-gray-50 border border-gray-200 rounded">
+                                    <span className="text-xs font-bold uppercase text-muted-foreground block mb-1">Notes / Référence</span>
+                                    <p className="text-sm italic p-2 bg-muted border border-border rounded">
                                         {payment.notes}
                                     </p>
                                 </div>
                             )}
 
                             {/* Invoice Status Snapshot */}
-                            <div className="bg-gray-50 p-3 rounded border border-gray-200 mt-4">
+                            <div className="bg-muted p-3 rounded border border-border mt-4">
                                 <div className="flex justify-between text-xs mb-1">
                                     <span>Total Facture:</span>
                                     <span className="font-medium">{formatCurrency(payment.invoice_total)}</span>
@@ -269,7 +269,7 @@ export function PaymentDetailClient({ payment }: PaymentDetailClientProps) {
                         <p className="text-[9px] font-bold uppercase">
                             {companyInfo?.name} - {companyInfo?.address} - {companyInfo?.city}
                         </p>
-                        <p className="text-[8px] font-medium text-gray-600 uppercase mt-1">
+                        <p className="text-[8px] font-medium text-muted-foreground uppercase mt-1">
                             RC: {companyInfo?.rc} - ICE: {companyInfo?.ice} - PATENTE: {companyInfo?.patente} - TÉL: {companyInfo?.phone}
                         </p>
                     </div>

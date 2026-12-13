@@ -266,6 +266,23 @@
   }
 
   .print-only {
+    /* Pin the tokens to their light values so printing is theme-proof */
+    --background: #ffffff;
+    --foreground: #181818;
+    --card: #ffffff;
+    --card-foreground: #181818;
+    --popover: #ffffff;
+    --popover-foreground: #181818;
+    --secondary: #eaf5fe;
+    --secondary-foreground: #0b5cab;
+    --muted: #f3f3f3;
+    --muted-foreground: #444444;
+    --accent: #ebebeb;
+    --accent-foreground: #181818;
+    --border: #e5e5e5;
+    --input: #c9c9c9;
+    --primary: #0176d3;
+    --primary-foreground: #ffffff;
     position: absolute;
     left: 0;
     top: 0;

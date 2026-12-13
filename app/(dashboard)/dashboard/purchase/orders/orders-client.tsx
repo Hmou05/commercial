@@ -34,7 +34,7 @@ interface OrdersClientProps {
 }
 
 const statusColors: Record<string, string> = {
-  draft: "bg-gray-100 text-gray-800",
+  draft: "bg-muted text-foreground",
   sent: "bg-blue-100 text-blue-800",
   confirmed: "bg-green-100 text-green-800",
   received: "bg-purple-100 text-purple-800",

@@ -43,7 +43,7 @@ export function QuotePrintTemplate({ quote, products }: QuotePrintTemplateProps)
             {/* Bill To & Info */}
             <div className="grid grid-cols-2 gap-8 mb-8">
                 <div>
-                    <h2 className="text-sm font-bold uppercase tracking-wider text-gray-600 mb-2">Devis Pour</h2>
+                    <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-2">Devis Pour</h2>
                     <div className="space-y-1">
                         <p className="font-bold text-lg">{quote.customer_name}</p>
                         {quote.customer_address && <p className="text-sm whitespace-pre-wrap">{quote.customer_address}</p>}
@@ -56,15 +56,15 @@ export function QuotePrintTemplate({ quote, products }: QuotePrintTemplateProps)
                     <table className="text-sm">
                         <tbody>
                             <tr>
-                                <td className="font-bold pr-4 py-1 text-gray-600 uppercase text-right">Date:</td>
+                                <td className="font-bold pr-4 py-1 text-muted-foreground uppercase text-right">Date:</td>
                                 <td className="py-1">{new Date(quote.date).toLocaleDateString("fr-FR")}</td>
                             </tr>
                             <tr>
-                                <td className="font-bold pr-4 py-1 text-gray-600 uppercase text-right">Valable jusqu'au:</td>
+                                <td className="font-bold pr-4 py-1 text-muted-foreground uppercase text-right">Valable jusqu'au:</td>
                                 <td className="py-1">{new Date(new Date(quote.date).getTime() + (quote.validity_days || 30) * 24 * 60 * 60 * 1000).toLocaleDateString("fr-FR")}</td>
                             </tr>
                             <tr>
-                                <td className="font-bold pr-4 py-1 text-gray-600 uppercase text-right">Statut:</td>
+                                <td className="font-bold pr-4 py-1 text-muted-foreground uppercase text-right">Statut:</td>
                                 <td className="py-1 uppercase font-bold">{quote.status === 'draft' ? 'Brouillon' : quote.status === 'accepted' ? 'Accepté' : quote.status === 'rejected' ? 'Refusé' : quote.status}</td>
                             </tr>
                         </tbody>
@@ -114,11 +114,11 @@ export function QuotePrintTemplate({ quote, products }: QuotePrintTemplateProps)
                 <div className="flex justify-end pt-2">
                     <div className="w-80 space-y-3">
                         <div className="flex justify-between border-b pb-2">
-                            <span className="font-bold text-gray-600 uppercase text-xs">Sous-total (HT)</span>
+                            <span className="font-bold text-muted-foreground uppercase text-xs">Sous-total (HT)</span>
                             <span className="font-medium">{formatCurrency(quote.total_ht)}</span>
                         </div>
                         <div className="flex justify-between border-b pb-2">
-                            <span className="font-bold text-gray-600 uppercase text-xs">
+                            <span className="font-bold text-muted-foreground uppercase text-xs">
                                 {quote.tax_name ? `${quote.tax_name} (${quote.tax_rate}%)` : "TVA"}:
                             </span>
                             <span className="font-medium">
@@ -133,15 +133,15 @@ export function QuotePrintTemplate({ quote, products }: QuotePrintTemplateProps)
                 </div>
 
                 {/* Footer */}
-                <div className="pt-12 text-center text-[10px] text-gray-500 space-y-1">
-                    <div className="border-t-2 border-gray-100 mb-4 mx-20"></div>
+                <div className="pt-12 text-center text-[10px] text-muted-foreground space-y-1">
+                    <div className="border-t-2 border-border mb-4 mx-20"></div>
                     <p className="font-bold uppercase">Gestion Commerciale</p>
                     <p>Merci pour votre confiance !</p>
                     <p>Ce devis est valable pendant {quote.validity_days || 30} jours à compter de la date ci-dessus.</p>
                     <p className="italic underline">Veuillez signer et retourner pour acceptation de ce devis.</p>
                     <div className="pt-10 flex justify-around items-end h-24">
-                        <div className="border-t border-dotted border-gray-400 w-48 pt-2">Signature & Cachet</div>
-                        <div className="border-t border-dotted border-gray-400 w-48 pt-2">Signature du Partenaire</div>
+                        <div className="border-t border-dotted border-border w-48 pt-2">Signature & Cachet</div>
+                        <div className="border-t border-dotted border-border w-48 pt-2">Signature du Partenaire</div>
                     </div>
                 </div>
             </div>

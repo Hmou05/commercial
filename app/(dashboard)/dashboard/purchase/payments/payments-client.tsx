@@ -171,7 +171,7 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
       header: "Montant",
       cell: ({ row }) => {
         const amount = Number.parseFloat(row.getValue("amount"))
-        return <span className="font-mono font-medium text-orange-600">{formatCurrency(amount)}</span>
+        return <span className="font-mono font-medium text-amber-600">{formatCurrency(amount)}</span>
       },
     },
     {

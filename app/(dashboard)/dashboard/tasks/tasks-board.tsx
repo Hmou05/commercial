@@ -10,7 +10,7 @@ import { TaskForm } from "./task-form"
 import { toast } from "sonner"
 
 const COLUMNS = [
-  { id: "todo", title: "To Do", bg: "bg-slate-100 dark:bg-slate-900" },
+  { id: "todo", title: "To Do", bg: "bg-muted " },
   { id: "in_progress", title: "In Progress", bg: "bg-blue-50 dark:bg-blue-900/20" },
   { id: "review", title: "Review", bg: "bg-amber-50 dark:bg-amber-900/20" },
   { id: "done", title: "Done", bg: "bg-green-50 dark:bg-green-900/20" },
@@ -77,7 +77,7 @@ export function TasksBoard({ initialTasks, workers }: { initialTasks: any[], wor
             onDragOver={handleDragOver}
             onDrop={(e) => handleDrop(e, col.id)}
           >
-            <div className="p-3 border-b flex justify-between items-center bg-white/50 dark:bg-black/20 rounded-t-xl">
+            <div className="p-3 border-b flex justify-between items-center bg-white dark:bg-black/20 rounded-t-xl">
               <div className="font-semibold">{col.title} <span className="text-muted-foreground ml-1 text-sm">({colTasks.length})</span></div>
               <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => openForm(null, col.id)}>
                 <Plus className="h-4 w-4" />
@@ -91,7 +91,7 @@ export function TasksBoard({ initialTasks, workers }: { initialTasks: any[], wor
                   draggable
                   onDragStart={(e) => handleDragStart(e, task)}
                   onClick={() => openForm(task)}
-                  className="bg-background border rounded-lg p-3 shadow-sm cursor-grab active:cursor-grabbing hover:border-primary/50 transition-colors"
+                  className="bg-background border rounded-lg p-3 shadow-sm cursor-grab active:cursor-grabbing hover:border-primary transition-colors"
                 >
                   <div className="flex justify-between items-start gap-2 mb-2">
                     <h4 className="font-medium text-sm leading-tight">{task.title}</h4>

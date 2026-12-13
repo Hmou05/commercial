@@ -206,7 +206,7 @@ export function MovementsClient({ products }: MovementsClientProps) {
                                                             #{movement.delivery_note_number}
                                                         </Link>
                                                     </TableCell>
-                                                    <TableCell className="text-right font-mono text-orange-600">
+                                                    <TableCell className="text-right font-mono text-amber-600">
                                                         {Number(movement.qty).toFixed(0)}
                                                     </TableCell>
                                                     <TableCell className="text-right font-mono">
@@ -227,7 +227,7 @@ export function MovementsClient({ products }: MovementsClientProps) {
                         <Card>
                             <CardHeader className="pb-3">
                                 <CardTitle className="text-base flex items-center gap-2">
-                                    <ShoppingCart className="h-4 w-4 text-orange-600" />
+                                    <ShoppingCart className="h-4 w-4 text-amber-600" />
                                     Mouvements Clients (Ventes)
                                     <Badge variant="outline" className="ml-auto">
                                         <ArrowUp className="h-3 w-3 mr-1 text-red-600" />
@@ -263,7 +263,7 @@ export function MovementsClient({ products }: MovementsClientProps) {
                                                             #{movement.delivery_note_number}
                                                         </Link>
                                                     </TableCell>
-                                                    <TableCell className="text-right font-mono text-orange-600">
+                                                    <TableCell className="text-right font-mono text-amber-600">
                                                         {Number(movement.qty).toFixed(0)}
                                                     </TableCell>
                                                     <TableCell className="text-right font-mono">
