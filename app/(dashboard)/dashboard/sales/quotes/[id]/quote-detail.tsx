@@ -21,6 +21,7 @@ import type { Quote, QuoteItem } from "@/lib/types"
 import { updateQuoteStatus } from "../actions"
 import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
 import { mergeDocumentItems } from "@/lib/document-utils"
+import { DocumentLineItems } from "@/components/documents/document-line-items"
 import { useEffect, useState, useMemo } from "react"
 import { generateDocumentPDF } from "@/lib/pdf-utils"
 import { Download } from "lucide-react"
@@ -196,39 +197,10 @@ export function QuoteDetail({ quote, products }: QuoteDetailProps) {
 
       <Card className="no-print">
         <CardHeader>
-          <CardTitle>Line Items</CardTitle>
+          <CardTitle>Articles</CardTitle>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>#</TableHead>
-                <TableHead>Product</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
-                <TableHead className="text-right">Price HT</TableHead>
-                <TableHead className="text-right">Price TTC</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-                <TableHead className="text-right">Tax Rate</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {mergedItems.map((item: any, index: number) => (
-                <TableRow key={item.id || index}>
-                  <TableCell>{index + 1}</TableCell>
-                  <TableCell className="font-medium">{item.product_name}</TableCell>
-                  <TableCell className="text-right font-mono">{item.qty}</TableCell>
-                  <TableCell className="text-right font-mono">{item.price.toFixed(2)}</TableCell>
-                  <TableCell className="text-right font-mono">
-                    {(item.price * (1 + (quote.tax_rate || 0) / 100)).toFixed(2)}
-                  </TableCell>
-                  <TableCell className="text-right font-mono font-medium">{item.total.toFixed(2)}</TableCell>
-                  <TableCell className="text-right">
-                    <Badge variant="outline">{quote.tax_rate}%</Badge>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <DocumentLineItems items={mergedItems} />
 
           <div className="mt-6 flex justify-end">
             <div className="w-72 space-y-2 border-t pt-4">

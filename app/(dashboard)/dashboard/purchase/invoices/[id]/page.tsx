@@ -33,6 +33,7 @@ async function getInvoice(id: string) {
           'id', pii.id,
           'product_id', pii.product_id,
           'product_name', p.name,
+          'tax_rate', COALESCE(t.rate, 0),
           'qty', pii.qty,
           'price', pii.price,
           'total', pii.total
@@ -42,6 +43,7 @@ async function getInvoice(id: string) {
     JOIN suppliers s ON pi.supplier_id = s.id
     LEFT JOIN purchase_invoice_items pii ON pi.id = pii.invoice_id
     LEFT JOIN products p ON pii.product_id = p.id
+    LEFT JOIN tax t ON p.tax_id = t.id
     WHERE pi.id = $1
     GROUP BY pi.id, s.id
   `,

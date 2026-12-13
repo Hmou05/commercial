@@ -25,6 +25,7 @@ async function getDeliveryNote(id: string) {
           'id', dni.id,
           'product_id', dni.product_id,
           'product_name', p.name,
+          'tax_rate', COALESCE(t.rate, 0),
           'qty', dni.qty,
           'price', dni.price,
           'total', dni.total
@@ -34,6 +35,7 @@ async function getDeliveryNote(id: string) {
     JOIN suppliers s ON dn.supplier_id = s.id
     LEFT JOIN purchase_delivery_note_items dni ON dn.id = dni.delivery_note_id
     LEFT JOIN products p ON dni.product_id = p.id
+    LEFT JOIN tax t ON p.tax_id = t.id
     WHERE dn.id = $1
     GROUP BY dn.id, s.id
   `,

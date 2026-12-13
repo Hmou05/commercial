@@ -26,6 +26,7 @@ async function getOrderNote(id: string) {
           'id', oi.id,
           'product_id', oi.product_id,
           'product_name', p.name,
+          'tax_rate', COALESCE(t.rate, 0),
           'qty', oi.qty,
           'price', oi.price,
           'total', (oi.qty * oi.price)
@@ -35,6 +36,7 @@ async function getOrderNote(id: string) {
     JOIN suppliers s ON o.supplier_id = s.id
     LEFT JOIN purchase_order_items oi ON o.id = oi.order_id
     LEFT JOIN products p ON oi.product_id = p.id
+    LEFT JOIN tax t ON p.tax_id = t.id
     WHERE o.id = $1
     GROUP BY o.id, s.id
   `,

@@ -10,6 +10,7 @@ import { ArrowLeft, Download, Printer, MoreVertical } from "lucide-react"
 import { formatCurrency } from "@/lib/utils"
 import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
 import { mergeDocumentItems } from "@/lib/document-utils"
+import { DocumentLineItems } from "@/components/documents/document-line-items"
 import { useEffect, useState, useMemo } from "react"
 import { generateDocumentPDF } from "@/lib/pdf-utils"
 import {
@@ -196,30 +197,11 @@ export function InvoiceDetail({ invoice }: any) {
 
       <Card className="no-print">
         <CardHeader>
-          <CardTitle>Line Items</CardTitle>
+          <CardTitle>Articles</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b">
-                  <th className="text-left py-2 font-medium">Product</th>
-                  <th className="text-right py-2 font-medium">Qty</th>
-                  <th className="text-right py-2 font-medium">Unit Price</th>
-                  <th className="text-right py-2 font-medium">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {mergedItems.map((item: any, index: number) => (
-                  <tr key={item.id || index} className="border-b">
-                    <td className="py-3">{item.product_name}</td>
-                    <td className="text-right py-3">{item.qty}</td>
-                    <td className="text-right py-3">{formatCurrency(item.price)}</td>
-                    <td className="text-right py-3 font-medium">{formatCurrency(item.total)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DocumentLineItems items={mergedItems} />
           </div>
         </CardContent>
       </Card>

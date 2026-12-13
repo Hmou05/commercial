@@ -37,9 +37,10 @@ async function getQuote(id: string) {
 async function getQuoteProducts(quoteId: string) {
   return await query<QuoteProductWithDetails>(
     `
-    SELECT qi.*, p.name as product_name
+    SELECT qi.*, p.name as product_name, COALESCE(t.rate, 0) as tax_rate
     FROM quote_items qi
     JOIN products p ON qi.product_id = p.id
+    LEFT JOIN tax t ON p.tax_id = t.id
     WHERE qi.quote_id = $1
     ORDER BY qi.order_no
   `,

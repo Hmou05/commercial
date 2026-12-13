@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { ProductSearch } from "./product-search"
 import type { Product } from "@/lib/types"
 import type { LineItem } from "@/hooks/use-line-items"
+import { formatProductCode } from "./document-line-items"
 
 export interface LineItemsTableProps {
   products: (Product & { tax_rate?: number })[]
@@ -42,7 +43,7 @@ export function LineItemsTable({
   isSales = false,
   customerPrices,
 }: LineItemsTableProps) {
-  const columnCount = 8
+  const columnCount = 9
 
   return (
     <Card>
@@ -58,11 +59,12 @@ export function LineItemsTable({
           <TableHeader>
             <TableRow>
               <TableHead className="w-[50px]">#</TableHead>
+              <TableHead className="w-[80px]">Code</TableHead>
               <TableHead className="w-[300px]">Article</TableHead>
               <TableHead className="w-[80px]">Qté</TableHead>
               <TableHead className="w-[100px]">Prix HT</TableHead>
               <TableHead className="w-[100px]">Prix TTC</TableHead>
-              <TableHead className="w-[100px] text-right">Total HT</TableHead>
+              <TableHead className="w-[110px] text-right">Montant TTC</TableHead>
               <TableHead className="w-[100px] text-right">TVA</TableHead>
               <TableHead className="w-[100px]"></TableHead>
             </TableRow>
@@ -78,6 +80,9 @@ export function LineItemsTable({
               lines.map((line, index) => (
                 <TableRow key={line.id}>
                   <TableCell className="font-medium text-muted-foreground">{index + 1}</TableCell>
+                  <TableCell className="font-mono text-xs text-muted-foreground">
+                    {formatProductCode(line.product_id ? Number(line.product_id) : null)}
+                  </TableCell>
                   <TableCell>
                     <div className="max-w-[300px]">
                       <ProductSearch

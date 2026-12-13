@@ -14,6 +14,7 @@ import { updateSupplierDeliveryNoteStatus } from "../actions"
 import { toast } from "sonner"
 import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
 import { mergeDocumentItems } from "@/lib/document-utils"
+import { DocumentLineItems } from "@/components/documents/document-line-items"
 import { generateDocumentPDF } from "@/lib/pdf-utils"
 import { Download } from "lucide-react"
 import {
@@ -231,33 +232,10 @@ export function SupplierDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
 
       <Card className="no-print">
         <CardHeader>
-          <CardTitle>Products</CardTitle>
+          <CardTitle>Articles</CardTitle>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>#</TableHead>
-                <TableHead>Product</TableHead>
-                <TableHead className="text-right">Quantity</TableHead>
-                <TableHead className="text-right">Price</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {mergedItems.map((item: any, index: number) => (
-                <TableRow key={item.id || index}>
-                  <TableCell>{index + 1}</TableCell>
-                  <TableCell className="font-medium">{item.product_name}</TableCell>
-                  <TableCell className="text-right">{item.qty}</TableCell>
-                  <TableCell className="text-right">{Number(item.price || 0).toFixed(2)}</TableCell>
-                  <TableCell className="text-right font-medium">
-                    {Number(item.total || 0).toFixed(2)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <DocumentLineItems items={mergedItems} />
         </CardContent>
       </Card>
 
