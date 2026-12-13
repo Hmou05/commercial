@@ -187,7 +187,7 @@ export function TemplateBuilder({ initialTemplates }: { initialTemplates: any[] 
                 className="bg-white dark:bg-black border p-3 rounded-lg shadow-sm cursor-grab active:cursor-grabbing hover:border-primary/50"
               >
                 <div className="font-semibold text-sm">{block.title}</div>
-                <div className="text-[10px] text-muted-foreground line-clamp-2 mt-1">{block.desc}</div>
+                <div className="text-[11px] text-muted-foreground line-clamp-2 mt-1">{block.desc}</div>
               </div>
             ))}
           </div>

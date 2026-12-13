@@ -96,7 +96,7 @@ export function TasksBoard({ initialTasks, workers }: { initialTasks: any[], wor
                   <div className="flex justify-between items-start gap-2 mb-2">
                     <h4 className="font-medium text-sm leading-tight">{task.title}</h4>
                     {task.priority !== 'low' && task.priority !== 'medium' && (
-                      <Badge variant={getPriorityColor(task.priority) as any} className="text-[10px] h-4 px-1">
+                      <Badge variant={getPriorityColor(task.priority) as any} className="text-[11px] h-4 px-1.5">
                         {task.priority}
                       </Badge>
                     )}
@@ -104,7 +104,7 @@ export function TasksBoard({ initialTasks, workers }: { initialTasks: any[], wor
                   
                   {task.worker_name && (
                     <div className="text-xs text-muted-foreground mb-2 flex items-center">
-                      <div className="w-5 h-5 rounded-full bg-primary/10 text-primary flex items-center justify-center mr-1.5 text-[10px] font-bold">
+                      <div className="w-5 h-5 rounded-full bg-primary/10 text-primary flex items-center justify-center mr-1.5 text-[11px] font-semibold">
                         {task.worker_name.charAt(0)}
                       </div>
                       {task.worker_name}
@@ -112,7 +112,7 @@ export function TasksBoard({ initialTasks, workers }: { initialTasks: any[], wor
                   )}
 
                   {task.due_date && (
-                    <div className="text-[10px] text-muted-foreground flex items-center mt-2">
+                    <div className="text-[11px] text-muted-foreground flex items-center mt-2">
                       <AlertTriangle className="h-3 w-3 mr-1" />
                       Due: {new Date(task.due_date).toLocaleDateString()}
                     </div>

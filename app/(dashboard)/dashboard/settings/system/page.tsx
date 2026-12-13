@@ -232,7 +232,7 @@ export default function SystemSettingsPage() {
                       </div>
                     </div>
                   ) : (
-                    <div className="h-24 w-24 border-2 border-dashed border-emerald-100 rounded-xl bg-emerald-50/30 flex items-center justify-center text-[10px] text-emerald-600/50 text-center px-4 font-medium uppercase tracking-wider leading-relaxed">
+                    <div className="h-24 w-24 border-2 border-dashed border-border rounded-lg bg-muted flex items-center justify-center text-[10px] text-muted-foreground text-center px-4 font-medium uppercase tracking-wider leading-relaxed">
                       Aucun Logo
                     </div>
                   )}
@@ -254,7 +254,7 @@ export default function SystemSettingsPage() {
                         {companyInfo.logo_url ? "Remplacer le Logo" : "Choisir un Fichier"}
                       </Button>
                     </div>
-                    <p className="text-[10px] text-muted-foreground italic px-1">
+                    <p className="text-[11px] text-muted-foreground italic px-1">
                       Sélectionnez une image (PNG, JPG, SVG). Taille max: 2Mo.
                     </p>
                   </div>

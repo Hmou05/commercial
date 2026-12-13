@@ -129,7 +129,7 @@ export function DataTable<TData, TValue>({
               <TableRow key={headerGroup.id} className="hover:bg-transparent border-border/60">
                 {headerGroup.headers.map((header) => {
                   return (
-                    <TableHead key={header.id} className="h-10 text-[11px] font-black uppercase tracking-wider text-muted-foreground/70 px-4">
+                    <TableHead key={header.id} className="h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70 px-4">
                       {header.isPlaceholder
                         ? null
                         : flexRender(

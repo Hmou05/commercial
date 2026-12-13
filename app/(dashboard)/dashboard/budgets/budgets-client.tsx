@@ -211,7 +211,7 @@ export function BudgetsClient({ initialBudgets, expenses }: BudgetsClientProps) 
                                                 <TableCell>
                                                     <div className="text-sm font-medium">{expense.description}</div>
                                                     {expense.reference_number && (
-                                                        <div className="text-[10px] text-muted-foreground uppercase">Ref: {expense.reference_number}</div>
+                                                        <div className="text-[11px] text-muted-foreground">Ref: {expense.reference_number}</div>
                                                     )}
                                                 </TableCell>
                                                 <TableCell className="text-sm text-muted-foreground">
