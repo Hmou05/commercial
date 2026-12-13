@@ -107,12 +107,12 @@ export function CommandPalette() {
       icon: Plus,
       label: "New Product",
       shortcut: "Alt+N",
-      href: "/dashboard/inventory/products/new",
+      href: "/dashboard/products",
     },
     {
       icon: Plus,
       label: "New Customer",
-      href: "/dashboard/contacts/customers/new",
+      href: "/dashboard/customers",
     },
   ]
 
@@ -122,9 +122,9 @@ export function CommandPalette() {
     { icon: FileText, label: "Purchase Invoices", href: "/dashboard/purchase/invoices" },
     { icon: ShoppingCart, label: "Quotes", href: "/dashboard/sales/quotes" },
     { icon: Truck, label: "Delivery Notes", href: "/dashboard/sales/delivery-notes" },
-    { icon: Package, label: "Products", href: "/dashboard/inventory/products" },
-    { icon: Users, label: "Customers", href: "/dashboard/contacts/customers" },
-    { icon: Users, label: "Suppliers", href: "/dashboard/contacts/suppliers" },
+    { icon: Package, label: "Products", href: "/dashboard/products" },
+    { icon: Users, label: "Customers", href: "/dashboard/customers" },
+    { icon: Users, label: "Suppliers", href: "/dashboard/suppliers" },
     { icon: CreditCard, label: "Payments", href: "/dashboard/sales/payments" },
     { icon: Settings, label: "Settings", href: "/dashboard/settings" },
   ]

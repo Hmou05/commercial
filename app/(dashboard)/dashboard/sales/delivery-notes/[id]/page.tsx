@@ -12,7 +12,7 @@ interface DeliveryNoteWithDetails extends SalesDeliveryNote {
   child_documents?: Array<{ type: string; id: number; number: number }>
 }
 
-async function getDeliveryNote(id: number) {
+async function getDeliveryNote(id: string) {
   const deliveryNote = await query<DeliveryNoteWithDetails>(
     `
     SELECT 
@@ -68,7 +68,7 @@ async function getDeliveryNote(id: number) {
   return note
 }
 
-export default async function DeliveryNoteDetailPage({ params }: { params: Promise<{ id: number }> }) {
+export default async function DeliveryNoteDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const numericId = Number(id)
 

@@ -12,7 +12,7 @@ interface OrderNoteWithDetails extends PurchaseOrder {
   child_documents?: Array<{ type: string; id: number; number: number }>
 }
 
-async function getOrderNote(id: number) {
+async function getOrderNote(id: string) {
   const orderNote = await query<OrderNoteWithDetails>(
     `
     SELECT 
@@ -68,7 +68,7 @@ async function getOrderNote(id: number) {
   return { ...orderNote[0], child_documents: childDocs }
 }
 
-export default async function OrderNoteDetailPage({ params }: { params: Promise<{ id: number }> }) {
+export default async function OrderNoteDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const numericId = Number(id)
 

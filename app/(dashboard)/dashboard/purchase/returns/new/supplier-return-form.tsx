@@ -22,7 +22,7 @@ interface SupplierReturnFormProps {
 }
 
 interface ReturnItem {
-  product_id: number
+  product_id: string
   quantity: number
   price: number
 }
@@ -153,13 +153,13 @@ export default function SupplierReturnForm({ suppliers, products }: SupplierRetu
             <div key={index} className="flex gap-4 items-end border-b pb-4">
               <div className="flex-1">
                 <Label>Product</Label>
-                <Select value={item.product_id} onValueChange={(value) => updateItem(index, "product_id", value)}>
+                <Select value={String(item.product_id)} onValueChange={(value) => updateItem(index, "product_id", value)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select product" />
                   </SelectTrigger>
                   <SelectContent>
                     {products.map((product) => (
-                      <SelectItem key={product.id} value={product.id}>
+                      <SelectItem key={product.id} value={String(product.id)}>
                         {product.name}
                       </SelectItem>
                     ))}

@@ -47,19 +47,19 @@ export function KeyboardShortcutsProvider() {
       // Alt+N - New Product
       if (e.altKey && e.key === "n") {
         e.preventDefault()
-        router.push("/dashboard/products/new")
+        router.push("/dashboard/products")
       }
 
       // Alt+C - New Customer
       if (e.altKey && e.key === "c") {
         e.preventDefault()
-        router.push("/dashboard/contacts/customers/new")
+        router.push("/dashboard/customers")
       }
 
       // Alt+S - New Supplier
       if (e.altKey && e.key === "s") {
         e.preventDefault()
-        router.push("/dashboard/contacts/suppliers/new")
+        router.push("/dashboard/suppliers")
       }
 
       // G then D - Go to Dashboard

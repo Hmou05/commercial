@@ -141,7 +141,7 @@ export function TaskDialog({ open, onOpenChange, task, onSuccess }: TaskDialogPr
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="assigned_to">Assign To *</Label>
-              <Select name="assigned_to" defaultValue={task?.assigned_to} required>
+              <Select name="assigned_to" defaultValue={task?.assigned_to ? String(task.assigned_to) : undefined} required>
                 <SelectTrigger>
                   <SelectValue placeholder="Select user" />
                 </SelectTrigger>

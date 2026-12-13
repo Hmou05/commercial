@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache"
 
 interface CreateOrderParams {
   supplier_id: number
-  order_id: number // N° Commande Fournisseur
+  order_id: number | string // N° Commande Fournisseur
   date?: string
   validity_days?: number
   notes?: string
@@ -17,6 +17,7 @@ interface CreateOrderParams {
     product_id: number
     qte: number
     price: number
+    [key: string]: unknown
   }>
 }
 

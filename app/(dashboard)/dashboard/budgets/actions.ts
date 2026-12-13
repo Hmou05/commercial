@@ -99,7 +99,7 @@ export async function createExpense(formData: FormData) {
 export async function deleteExpense(id: number) {
   try {
     // Get expense details first to revert budget amount if needed
-    const expense = await query(`SELECT * FROM expenses WHERE id = $1`, [id])
+    const expense = await query<any>(`SELECT * FROM expenses WHERE id = $1`, [id])
     if (expense.length > 0) {
       const { budget_id, amount } = expense[0]
       if (budget_id) {

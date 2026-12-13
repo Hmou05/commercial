@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useMemo } from "react"
 import type { Product } from "@/lib/types"
+import { computeLineTotals, computeTotals } from "@/lib/line-items-math"
 
 export interface LineItem {
   id: number | number
@@ -47,16 +48,10 @@ export function useLineItems({ products, initialLines = [], priceField = "sell_p
         if (line.id === id) {
           const updatedLine = { ...line, ...updates }
 
-          // Recalculate totals
-          const netAmount = updatedLine.qte * (updatedLine.price || 0)
-          const taxAmount = (netAmount * (updatedLine.tax_rate || 0)) / 100
-          const totalAmount = netAmount + taxAmount
-
+          // Recalculate totals (formulas live in lib/line-items-math)
           return {
             ...updatedLine,
-            net_amount: netAmount,
-            tax_amount: taxAmount,
-            total_amount: totalAmount,
+            ...computeLineTotals(updatedLine),
           }
         }
         return line
@@ -74,7 +69,7 @@ export function useLineItems({ products, initialLines = [], priceField = "sell_p
       product_id: productId,
       product_name: product.name,
       price: price,
-      tax_rate: product.tax_rate,
+      tax_rate: product.tax_rate ?? 0,
     })
   }
 
@@ -98,16 +93,7 @@ export function useLineItems({ products, initialLines = [], priceField = "sell_p
   }, [])
 
   // Calculate Totals
-  const totals = useMemo(() => {
-    return lines.reduce(
-      (acc, line) => ({
-        totalHt: acc.totalHt + (line.net_amount || 0),
-        totalTax: acc.totalTax + (line.tax_amount || 0),
-        totalTtc: acc.totalTtc + (line.total_amount || 0),
-      }),
-      { totalHt: 0, totalTax: 0, totalTtc: 0 },
-    )
-  }, [lines])
+  const totals = useMemo(() => computeTotals(lines), [lines])
 
   const updateAllTaxRates = useCallback((rate: number) => {
     setLines((prev) =>

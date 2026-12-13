@@ -28,7 +28,7 @@ export function InvoiceCreator({
         setStep("form")
     }
 
-    const handleSelectSources = async (ids: string[]) => {
+    const handleSelectSources = async (ids: number[]) => {
         try {
             const items = await getDeliveryNoteItems(ids)
             if (items.length === 0) {
@@ -36,7 +36,7 @@ export function InvoiceCreator({
                 return
             }
 
-            const selectedDNs = validatedDeliveryNotes.filter(dn => ids.includes(dn.id))
+            const selectedDNs = validatedDeliveryNotes.filter(dn => ids.includes(Number(dn.id)))
             const customerId = selectedDNs[0]?.customer_id
 
             setInitialData({

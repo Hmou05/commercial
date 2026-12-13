@@ -1,7 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getUserSession } from "@/lib/auth"
-import { query } from "@/lib/db"
+import { query, queryOne } from "@/lib/db"
 
+// User theme is stored in the settings table (category "theme").
 export async function POST(request: NextRequest) {
   try {
     const session = await getUserSession()
@@ -12,11 +13,11 @@ export async function POST(request: NextRequest) {
     const { theme } = await request.json()
 
     await query(
-      `INSERT INTO user_settings (user_id, theme)
-      VALUES ($1, $2)
-      ON CONFLICT (user_id)
-      DO UPDATE SET theme = $2, updated_at = NOW()`,
-      [session.id, theme],
+      `INSERT INTO settings (user_id, category, settings)
+       VALUES ($1, 'theme', jsonb_build_object('value', $2::text))
+       ON CONFLICT (user_id, category)
+       DO UPDATE SET settings = jsonb_build_object('value', $2::text), updated_at = NOW()`,
+      [session.id, String(theme)],
     )
 
     return NextResponse.json({ success: true })
@@ -33,11 +34,12 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const result = await query(`SELECT theme FROM user_settings WHERE user_id = $1`, [session.id])
+    const row = await queryOne<{ theme: string | null }>(
+      `SELECT settings->>'value' AS theme FROM settings WHERE user_id = $1 AND category = 'theme'`,
+      [session.id],
+    )
 
-    const theme = result.length > 0 ? result[0].theme : "light"
-
-    return NextResponse.json({ success: true, theme })
+    return NextResponse.json({ success: true, theme: row?.theme ?? "light" })
   } catch (error) {
     console.error("Error fetching theme:", error)
     return NextResponse.json({ success: false, error: "Failed to fetch theme" }, { status: 500 })

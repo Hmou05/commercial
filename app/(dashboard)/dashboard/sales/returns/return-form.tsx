@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Plus, Trash2 } from "lucide-react"
 import { createReturn } from "./actions"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "sonner"
 import { EntitySearch } from "@/components/documents/entity-search"
 import { DatePicker } from "@/components/ui/date-picker"
 import { cn } from "@/lib/utils"
@@ -24,14 +24,13 @@ interface ReturnFormProps {
 }
 
 interface ReturnItem {
-  product_id: number
+  product_id: string
   quantity: number
   price: number
 }
 
 export default function ReturnForm({ customers, products, initialData }: ReturnFormProps) {
   const router = useRouter()
-  const { toast } = useToast()
   const [loading, setLoading] = useState(false)
   const [customerId, setCustomerId] = useState(initialData?.customer_id || "")
   const [date, setDate] = useState<Date | undefined>(initialData?.return_date ? new Date(initialData.return_date) : new Date())
@@ -69,20 +68,12 @@ export default function ReturnForm({ customers, products, initialData }: ReturnF
     e.preventDefault()
 
     if (!customerId) {
-      toast({
-        title: "Error",
-        description: "Please select a customer",
-        variant: "destructive",
-      })
+      toast.error("Please select a customer")
       return
     }
 
     if (items.length === 0 || items.some((item) => !item.product_id || item.quantity <= 0)) {
-      toast({
-        title: "Error",
-        description: "Please add at least one valid product",
-        variant: "destructive",
-      })
+      toast.error("Please add at least one valid product")
       return
     }
 
@@ -98,25 +89,14 @@ export default function ReturnForm({ customers, products, initialData }: ReturnF
       const result = await createReturn(formData)
 
       if (result && "success" in result && result.success) {
-        toast({
-          title: "Success",
-          description: "Return created successfully",
-        })
+        toast.success("Return created successfully")
         router.push("/dashboard/sales/returns")
         router.refresh()
       } else {
-        toast({
-          title: "Error",
-          description: (result as any)?.error || "Failed to create return",
-          variant: "destructive",
-        })
+        toast.error((result as any)?.error || "Failed to create return")
       }
     } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to create return",
-        variant: "destructive",
-      })
+      toast.error("Failed to create return")
     } finally {
       setLoading(false)
     }
@@ -176,13 +156,13 @@ export default function ReturnForm({ customers, products, initialData }: ReturnF
             <div key={index} className="flex gap-4 items-end border-b pb-4">
               <div className="flex-1">
                 <Label>Product</Label>
-                <Select value={item.product_id} onValueChange={(value) => updateItem(index, "product_id", value)}>
+                <Select value={String(item.product_id)} onValueChange={(value) => updateItem(index, "product_id", value)}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select product" />
                   </SelectTrigger>
                   <SelectContent>
                     {products.map((product) => (
-                      <SelectItem key={product.id} value={product.id}>
+                      <SelectItem key={product.id} value={String(product.id)}>
                         {product.name}
                       </SelectItem>
                     ))}

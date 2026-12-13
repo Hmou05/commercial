@@ -414,6 +414,23 @@ export interface ApiResponse<T> {
   success: boolean
 }
 
+export interface Task {
+  id: number
+  title: string
+  description?: string | null
+  status: string
+  priority: string
+  position_index?: number
+  worker_id?: number | null
+  worker_name?: string | null
+  assigned_to?: number | null
+  assigned_to_name?: string | null
+  task_type?: string | null
+  due_date?: string | null
+  created_at?: string
+  updated_at?: string
+}
+
 export interface PaginatedResponse<T> {
   data: T[]
   total: number

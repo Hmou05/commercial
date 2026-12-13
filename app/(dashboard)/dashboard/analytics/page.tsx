@@ -31,7 +31,7 @@ export default async function AnalyticsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Analytics Dashboard" description={`Welcome back, ${session?.user?.name || "User"}! Here's an overview of your business performance.`} />
+      <PageHeader title="Analytics Dashboard" description={`Welcome back, ${session?.name || "User"}! Here's an overview of your business performance.`} />
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>

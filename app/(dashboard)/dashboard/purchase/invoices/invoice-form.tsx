@@ -115,7 +115,7 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
       const submitData = getSubmitData()
       result = await createSupplierInvoice({
         supplier_id: Number(supplierId),
-        invoice_id: invoiceId,
+        invoice_id: Number(invoiceId),
         warehouse_id: warehouseId ? Number(warehouseId) : undefined,
         lines: submitData.map((line: any) => ({
           product_id: Number(line.product_id),
@@ -134,7 +134,7 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
         return
       }
 
-      result = await createSupplierInvoiceFromDN(selectedDNs.map(id => Number(id)), invoiceId, warehouseId ? Number(warehouseId) : undefined)
+      result = await createSupplierInvoiceFromDN(selectedDNs.map(id => Number(id)), Number(invoiceId), warehouseId ? Number(warehouseId) : undefined)
     }
 
     if (result.success) {

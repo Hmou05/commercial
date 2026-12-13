@@ -17,7 +17,7 @@ interface QuoteProductWithDetails extends QuoteItem {
   product_name: string
 }
 
-async function getQuote(id: number) {
+async function getQuote(id: string) {
   const quote = await queryOne<QuoteWithDetails>(
     `
     SELECT q.*, 
@@ -34,7 +34,7 @@ async function getQuote(id: number) {
   return quote
 }
 
-async function getQuoteProducts(quoteId: number) {
+async function getQuoteProducts(quoteId: string) {
   return await query<QuoteProductWithDetails>(
     `
     SELECT qi.*, p.name as product_name
@@ -47,7 +47,7 @@ async function getQuoteProducts(quoteId: number) {
   )
 }
 
-export default async function QuoteDetailPage({ params }: { params: Promise<{ id: number }> }) {
+export default async function QuoteDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const numericId = Number(id)
 

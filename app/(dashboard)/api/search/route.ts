@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
         type: "customer",
         title: c.name,
         subtitle: c.email || c.phone,
-        href: `/dashboard/contacts/customers/${c.id}`,
+        href: "/dashboard/customers",
       })
     })
 
@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
         type: "supplier",
         title: s.name,
         subtitle: s.email || s.phone,
-        href: `/dashboard/contacts/suppliers/${s.id}`,
+        href: "/dashboard/suppliers",
       })
     })
 
@@ -78,7 +78,7 @@ export async function GET(req: NextRequest) {
         type: "product",
         title: p.name,
         subtitle: `${Number(p.price_ttc || 0).toFixed(2)} MAD`,
-        href: `/dashboard/inventory/products/${p.id}`,
+        href: "/dashboard/products",
       })
     })
 

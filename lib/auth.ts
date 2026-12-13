@@ -1,37 +1,21 @@
 import bcrypt from "bcryptjs"
-import crypto from "node:crypto"
 import { cookies, headers } from "next/headers"
 import { queryOne, query } from "./db"
+import {
+  SESSION_COOKIE_NAME,
+  SESSION_TTL_SECONDS,
+  createSessionToken,
+  verifySessionToken,
+} from "./session-token"
 import type { appuser, UserSession } from "./types"
 
-const SESSION_COOKIE_NAME = "session_token"
 const SALT_ROUNDS = 12
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
 
 // Used only to record login attempts in audit_logs.
 const LOGIN_MAX_FAILURES_PER_USER = 5
 const LOGIN_LOCKOUT_MS = 15 * 60 * 1000 // 15 minutes
 const LOGIN_MAX_FAILURES_PER_IP = 20
 const LOGIN_WINDOW_MS = 15 * 60 * 1000 // 15 minutes
-
-// Secret keys up to 32 bytes (HMAC-SHA256) are supported natively.
-const SESSION_TTL_SECONDS = Math.floor(SESSION_TTL_MS / 1000)
-
-let cachedSecret: Buffer | null = null
-
-function getSessionSecret(): Buffer {
-  if (cachedSecret) return cachedSecret
-  const secret = process.env.AUTH_SECRET
-  if (secret) {
-    cachedSecret = Buffer.from(secret, "utf8")
-  } else {
-    // No secret configured: fall back to a per-process random key. Sessions
-    // still work (they die on restart instead), but nothing is forgeable.
-    console.warn("AUTH_SECRET is not set — using an ephemeral session key; sessions will be invalidated on restart.")
-    cachedSecret = crypto.randomBytes(32)
-  }
-  return cachedSecret
-}
 
 export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, SALT_ROUNDS)
@@ -50,34 +34,7 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
  * expiry is enforced on every read.
  */
 export async function createSession(userId: number | string): Promise<string> {
-  const expiresAt = Date.now() + SESSION_TTL_MS
-  const nonce = crypto.randomBytes(8).toString("hex")
-  const payload = `${userId}.${expiresAt}.${nonce}`
-  const signature = crypto.createHmac("sha256", getSessionSecret()).update(payload).digest("base64url")
-  return `${payload}.${signature}`
-}
-
-function verifySessionToken(token: string): number | null {
-  const separator = token.lastIndexOf(".")
-  if (separator === -1) return null
-  const payload = token.slice(0, separator)
-  const signature = token.slice(separator + 1)
-
-  const expected = crypto.createHmac("sha256", getSessionSecret()).update(payload).digest("base64url")
-  const given = Buffer.from(signature)
-  const expectedBuf = Buffer.from(expected)
-  if (given.length !== expectedBuf.length || !crypto.timingSafeEqual(given, expectedBuf)) {
-    return null
-  }
-
-  const parts = payload.split(".")
-  if (parts.length !== 3) return null
-  const userId = Number(parts[0])
-  const expiresAt = Number(parts[1])
-  if (!Number.isInteger(userId) || !Number.isFinite(expiresAt)) return null
-  if (Date.now() > expiresAt) return null
-
-  return userId
+  return createSessionToken(userId)
 }
 
 export async function getSession(): Promise<UserSession | null> {

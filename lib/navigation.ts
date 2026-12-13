@@ -16,12 +16,17 @@ import {
     ArrowLeftRight,
     Wallet,
     BarChart3,
+    ClipboardList,
+    Upload,
+    LayoutTemplate,
+    Keyboard,
 } from "lucide-react"
 
 export const dataNavItems = [
     { title: "Clients", href: "/dashboard/customers", icon: Users },
     { title: "Fournisseurs", href: "/dashboard/suppliers", icon: Building2 },
     { title: "Produits", href: "/dashboard/products", icon: Package },
+    { title: "Stock", href: "/dashboard/inventory", icon: Warehouse },
     { title: "Mouvements", href: "/dashboard/inventory/movements", icon: ArrowLeftRight },
     { title: "Employés", href: "/dashboard/workers", icon: HardHat },
     { title: "Entrepôts", href: "/dashboard/warehouses", icon: Warehouse },
@@ -47,10 +52,16 @@ export const purchasingNavItems = [
 ]
 
 export const adminNavItems = [
+    { title: "Analytique", href: "/dashboard/analytics", icon: BarChart3 },
+    { title: "Tâches", href: "/dashboard/tasks", icon: ClipboardList },
+    { title: "Budgets", href: "/dashboard/budgets", icon: Wallet },
+    { title: "Import / Export", href: "/dashboard/import-export", icon: Upload },
     { title: "Finance Hub", href: "/dashboard/finance", icon: Wallet },
     { title: "Rapport Paiements", href: "/dashboard/finance/payments-report", icon: BarChart3 },
     { title: "Rapports", href: "/dashboard/reports", icon: BarChart3 },
     { title: "Gestion Utilisateurs", href: "/dashboard/settings/users", icon: UserCog },
     { title: "Logs d'audit", href: "/dashboard/settings/audit-logs", icon: History },
+    { title: "Modèles de documents", href: "/dashboard/settings/templates", icon: LayoutTemplate },
+    { title: "Raccourcis clavier", href: "/dashboard/settings/shortcuts", icon: Keyboard },
     { title: "Paramètres", href: "/dashboard/settings", icon: Settings },
 ]

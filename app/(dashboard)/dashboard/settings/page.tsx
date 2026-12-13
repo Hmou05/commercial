@@ -2,7 +2,7 @@ import { getSession } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import Link from "next/link"
-import { Settings, CreditCard, Bell, Lock, Zap, BarChart3, BookPlus } from "lucide-react"
+import { Settings, CreditCard, Bell, Lock, Zap, BarChart3, BookPlus, LayoutTemplate, Keyboard } from "lucide-react"
 import PageHeader from "@/components/layout/PageHeader"
 
 export default async function SettingsPage() {
@@ -51,6 +51,18 @@ export default async function SettingsPage() {
       description: "Monitor and optimize system performance",
       href: "/dashboard/settings/performance",
       icon: Zap,
+    },
+    {
+      title: "Document Templates",
+      description: "Customize print templates for documents",
+      href: "/dashboard/settings/templates",
+      icon: LayoutTemplate,
+    },
+    {
+      title: "Keyboard Shortcuts",
+      description: "View and customize keyboard shortcuts",
+      href: "/dashboard/settings/shortcuts",
+      icon: Keyboard,
     },
   ]
 

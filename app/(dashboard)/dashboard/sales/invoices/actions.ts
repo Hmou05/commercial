@@ -417,6 +417,36 @@ export async function updateCustomerProductPrices(
   }
 }
 
+// Items of validated, un-invoiced delivery notes, for the "create invoice from
+// delivery note" flow on /dashboard/sales/invoices/new.
+export async function getDeliveryNoteItems(deliveryNoteIds: number | number[]) {
+  const session = await getSession()
+  if (!session) return []
+
+  try {
+    const ids = (Array.isArray(deliveryNoteIds) ? deliveryNoteIds : [deliveryNoteIds])
+      .map(Number)
+      .filter((id) => Number.isInteger(id) && id > 0)
+    if (ids.length === 0) return []
+
+    return await query(
+      `
+      SELECT
+        sdni.id, sdni.delivery_note_id, sdni.product_id, sdni.qty, sdni.price, sdni.total, sdni.order_no,
+        sdn.warehouse_id, sdn.customer_id
+      FROM sales_delivery_note_items sdni
+      JOIN sales_delivery_notes sdn ON sdn.id = sdni.delivery_note_id
+      WHERE sdni.delivery_note_id = ANY($1::int[])
+      ORDER BY sdn.id, sdni.order_no
+    `,
+      [ids],
+    )
+  } catch (error) {
+    console.error("Error fetching delivery note items:", error)
+    return []
+  }
+}
+
 export async function getValidatedDeliveryNotes() {
   const session = await getSession()
   if (!session) return []

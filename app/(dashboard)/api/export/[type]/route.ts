@@ -67,7 +67,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         return NextResponse.json({ error: "Invalid export type" }, { status: 400 })
     }
 
-    const csv = await exportToCSV(data, `${type.toLowerCase()}-export.csv`)
+    const csv = await exportToCSV(data)
 
     return new NextResponse(csv, {
       headers: {

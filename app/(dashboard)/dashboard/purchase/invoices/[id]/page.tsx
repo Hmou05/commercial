@@ -19,7 +19,7 @@ interface InvoiceWithDetails extends PurchaseInvoice {
   parent_document_data?: { type: string; id: number; number: string }
 }
 
-async function getInvoice(id: number) {
+async function getInvoice(id: string) {
   const invoice = (await query<InvoiceWithDetails>(
     `
     SELECT 
@@ -82,7 +82,7 @@ async function getInvoice(id: number) {
   return inv
 }
 
-export default async function InvoiceDetailPage({ params }: { params: Promise<{ id: number }> }) {
+export default async function InvoiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const numericId = Number(id)
 

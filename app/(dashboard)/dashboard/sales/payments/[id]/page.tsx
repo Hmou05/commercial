@@ -2,7 +2,7 @@ import { notFound } from "next/navigation"
 import { query } from "@/lib/db"
 import { PaymentDetailClient } from "./payment-detail-client"
 
-async function getPayment(id: number) {
+async function getPayment(id: string) {
     const result = await query<any>(
         `
     SELECT 
@@ -26,7 +26,7 @@ async function getPayment(id: number) {
     return result.length > 0 ? result[0] : null
 }
 
-export default async function PaymentDetailPage({ params }: { params: Promise<{ id: number }> }) {
+export default async function PaymentDetailPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params
     const numericId = Number(id)
 
