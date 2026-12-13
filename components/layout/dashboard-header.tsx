@@ -85,7 +85,7 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
         <button
           type="button"
           onClick={openCommandPalette}
-          className="mr-2 hidden h-8 w-72 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm text-muted-foreground transition-colors hover:bg-accent md:flex"
+          className="mr-2 hidden h-8 w-80 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm text-muted-foreground transition-colors hover:bg-accent md:flex xl:w-96"
         >
           <Search className="h-4 w-4" />
           Rechercher produits, clients, factures…
