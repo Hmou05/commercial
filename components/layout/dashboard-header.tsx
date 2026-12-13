@@ -1,7 +1,6 @@
 "use client"
 
 import { usePathname, useRouter } from "next/navigation"
-import { SidebarTrigger } from "@/components/ui/sidebar"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,8 +40,6 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
     <header className="sticky top-0 z-30">
       {/* Global bar */}
       <div className="flex h-12 items-center gap-2 border-b border-border bg-background px-3">
-        <SidebarTrigger className="h-8 w-8 shrink-0 rounded-md hover:bg-accent" />
-
         {/* Module switcher */}
         <DropdownMenu>
           <DropdownMenuTrigger
