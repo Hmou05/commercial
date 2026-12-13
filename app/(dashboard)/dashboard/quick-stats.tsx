@@ -23,8 +23,8 @@ export function QuickStats({
       label: "Aujourd'hui",
       value: fmt(todayRevenue),
       icon: DollarSign,
-      color: "text-emerald-600",
-      bg: "bg-emerald-500/10",
+      color: "text-green-600",
+      bg: "bg-green-500/10",
     },
     {
       label: "Ce Mois",
@@ -54,16 +54,16 @@ export function QuickStats({
   return (
     <div className="grid grid-cols-2 gap-3">
       {tiles.map((t) => (
-        <Card key={t.label} className="border-none shadow-sm glass">
+        <Card key={t.label} className="border-none shadow-sm bg-card border border-border shadow-sm">
           <CardContent className="p-4">
             <div className="flex items-start justify-between mb-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{t.label}</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t.label}</span>
               <div className={`p-1.5 rounded-lg ${t.bg}`}>
                 <t.icon className={`h-3.5 w-3.5 ${t.color}`} />
               </div>
             </div>
             <div className="text-lg font-bold">{t.value}</div>
-            {t.desc && <div className="text-[10px] text-muted-foreground mt-0.5">{t.desc}</div>}
+            {t.desc && <div className="text-xs text-muted-foreground mt-0.5">{t.desc}</div>}
           </CardContent>
         </Card>
       ))}

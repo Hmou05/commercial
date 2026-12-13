@@ -39,28 +39,28 @@ interface MetricCardProps {
 function MetricCard({ title, value, description, icon: Icon, trend, index }: MetricCardProps) {
     return (
         <Card
-            className={`glass group hover:shadow-2xl transition-all duration-700 border-none rounded-lg p-4 animate-in-slide-up opacity-0 fill-mode-forwards stagger-${(index % 6) + 1}`}
+            className={`bg-card border border-border shadow-sm group hover:shadow-2xl transition-all duration-700 border-none rounded-lg p-4 stagger-${(index % 6) + 1}`}
         >
             <CardHeader className="flex flex-row items-center gap-3 pb-2 space-y-0">
                 <div className="p-2.5 bg-primary/10 text-primary rounded-xl group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-500 shadow-inner">
                     <Icon className="h-4 w-4" />
                 </div>
-                <CardTitle className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground group-hover:text-primary transition-colors duration-300">
+                <CardTitle className="text-xs font-medium text-muted-foregroundtext-muted-foreground group-hover:text-primary transition-colors duration-300">
                     {title}
                 </CardTitle>
             </CardHeader>
             <CardContent className="pt-2">
-                <div className="text-4xl font-black tracking-tight text-foreground flex items-baseline gap-2">
+                <div className="text-4xl font-semibold tracking-tight text-foreground flex items-baseline gap-2">
                     {value}
                 </div>
                 <div className="flex items-center gap-3 mt-4">
                     {trend && (
-                        <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black shadow-sm ${trend.positive ? 'bg-green-500/10 text-green-600' : 'bg-red-500/10 text-red-600'}`}>
+                        <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold shadow-sm ${trend.positive ? 'bg-green-500/10 text-green-600' : 'bg-red-500/10 text-red-600'}`}>
                             {trend.positive ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
                             {trend.value}
                         </div>
                     )}
-                    <span className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-wider">{description}</span>
+                    <span className="text-xs font-bold text-muted-foreground/60 uppercase tracking-wider">{description}</span>
                 </div>
             </CardContent>
         </Card>

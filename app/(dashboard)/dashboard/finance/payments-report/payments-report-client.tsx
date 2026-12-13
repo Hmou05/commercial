@@ -209,10 +209,10 @@ function ReportTab({ initialData }: { initialData: PaymentsReportData }) {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Entrées</CardTitle>
-            <ArrowUpCircle className="h-4 w-4 text-emerald-500" />
+            <ArrowUpCircle className="h-4 w-4 text-green-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-emerald-600">{fmt(summary.totalInflows)}</div>
+            <div className="text-2xl font-bold text-green-600">{fmt(summary.totalInflows)}</div>
             <p className="text-xs text-muted-foreground">Paiements clients reçus</p>
           </CardContent>
         </Card>
@@ -230,13 +230,13 @@ function ReportTab({ initialData }: { initialData: PaymentsReportData }) {
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Net</CardTitle>
             {summary.net >= 0 ? (
-              <TrendingUp className="h-4 w-4 text-emerald-500" />
+              <TrendingUp className="h-4 w-4 text-green-500" />
             ) : (
               <TrendingDown className="h-4 w-4 text-red-500" />
             )}
           </CardHeader>
           <CardContent>
-            <div className={cn("text-2xl font-bold", summary.net >= 0 ? "text-emerald-600" : "text-red-600")}>
+            <div className={cn("text-2xl font-bold", summary.net >= 0 ? "text-green-600" : "text-red-600")}>
               {fmt(summary.net)}
             </div>
             <p className="text-xs text-muted-foreground">Entrées - Sorties</p>
@@ -355,9 +355,9 @@ function ReportTab({ initialData }: { initialData: PaymentsReportData }) {
                       return format(d, "dd MMM yyyy", { locale: fr })
                     })()}
                   </TableCell>
-                  <TableCell className="text-right text-emerald-600">{fmt(row.inflows)}</TableCell>
+                  <TableCell className="text-right text-green-600">{fmt(row.inflows)}</TableCell>
                   <TableCell className="text-right text-red-600">{fmt(row.outflows)}</TableCell>
-                  <TableCell className={cn("text-right font-bold", row.net >= 0 ? "text-emerald-600" : "text-red-600")}>
+                  <TableCell className={cn("text-right font-bold", row.net >= 0 ? "text-green-600" : "text-red-600")}>
                     {fmt(row.net)}
                   </TableCell>
                 </TableRow>
@@ -576,13 +576,13 @@ function ForecastTab({ initialForecast, initialBalance }: { initialForecast: For
               {monthlyData.map((m) => (
                 <TableRow key={m.label}>
                   <TableCell className="font-medium capitalize">{m.label}</TableCell>
-                  <TableCell className="text-right text-emerald-600">{fmt(m.inflows)}</TableCell>
+                  <TableCell className="text-right text-green-600">{fmt(m.inflows)}</TableCell>
                   <TableCell className="text-right text-red-600">{fmt(m.outflows)}</TableCell>
-                  <TableCell className="text-right text-orange-600">{fmt(m.fees)}</TableCell>
+                  <TableCell className="text-right text-amber-600">{fmt(m.fees)}</TableCell>
                   <TableCell
                     className={cn(
                       "text-right font-bold",
-                      m.balance >= 0 ? "text-emerald-600" : "text-red-600",
+                      m.balance >= 0 ? "text-green-600" : "text-red-600",
                     )}
                   >
                     {fmt(m.balance)}

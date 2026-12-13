@@ -7,7 +7,7 @@ import Link from "next/link"
 
 export function LowStockList({ products }: { products: any[] }) {
   return (
-    <Card className="border-none shadow-sm glass">
+    <Card className="border-none shadow-sm bg-card border border-border shadow-sm">
       <CardHeader className="flex flex-row items-center justify-between pb-3">
         <div className="flex items-center gap-2">
           <PackageX className="h-4 w-4 text-red-500" />
@@ -40,7 +40,7 @@ export function LowStockList({ products }: { products: any[] }) {
                   </div>
                   <Badge
                     variant={stock === 0 ? "destructive" : "secondary"}
-                    className="text-[10px] font-mono"
+                    className="text-xs font-mono"
                   >
                     {stock}
                   </Badge>

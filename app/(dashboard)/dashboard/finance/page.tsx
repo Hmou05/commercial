@@ -33,7 +33,7 @@ async function getFinanceData() {
     const agingData = [
         { period: "Current (0-30 days)", amount: 0, count: 0, color: "bg-blue-500" },
         { period: "Overdue (31-60 days)", amount: 0, count: 0, color: "bg-yellow-500" },
-        { period: "Late (61-90 days)", amount: 0, count: 0, color: "bg-orange-500" },
+        { period: "Late (61-90 days)", amount: 0, count: 0, color: "bg-amber-500" },
         { period: "Critical (90+ days)", amount: 0, count: 0, color: "bg-destructive" }
     ]
 

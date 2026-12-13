@@ -66,7 +66,7 @@ export function DashboardCharts({
                         </CardTitle>
                         <CardDescription className="text-xs mt-1">Real-time business growth data</CardDescription>
                     </div>
-                    <div className="flex items-center gap-4 text-[10px] uppercase tracking-widest font-bold">
+                    <div className="flex items-center gap-4 text-xs uppercase tracking-widest font-bold">
                         <div className="flex items-center gap-2">
                             <div className="h-2 w-2 rounded-full bg-primary" />
                             <span>Sales</span>
@@ -98,14 +98,14 @@ export function DashboardCharts({
                                 content={({ active, payload }) => {
                                     if (active && payload && payload.length) {
                                         return (
-                                            <div className="glass p-3 rounded-xl border-none shadow-2xl animate-in-fade">
-                                                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-2">{payload[0].payload.month}</p>
+                                            <div className="bg-card border border-border shadow-sm p-3 rounded-xl border-none shadow-2xl ">
+                                                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">{payload[0].payload.month}</p>
                                                 <div className="space-y-1.5">
                                                     {payload.map((entry: any, index: number) => (
                                                         <div key={index} className="flex items-center gap-3">
                                                             <div className="h-2 w-2 rounded-full" style={{ backgroundColor: entry.color }} />
                                                             <span className="text-xs font-bold">{entry.name}:</span>
-                                                            <span className="text-xs font-black ml-auto">{entry.value.toLocaleString()}</span>
+                                                            <span className="text-xs font-semibold ml-auto">{entry.value.toLocaleString()}</span>
                                                         </div>
                                                     ))}
                                                 </div>

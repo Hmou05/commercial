@@ -33,7 +33,7 @@ function fmt(n: number) {
 
 function RecentInvoices({ data }: { data: any[] }) {
   return (
-    <Card className="border-none shadow-sm glass">
+    <Card className="border-none shadow-sm bg-card border border-border shadow-sm">
       <CardHeader className="flex flex-row items-center justify-between pb-3">
         <div className="flex items-center gap-2">
           <FileText className="h-4 w-4 text-primary" />
@@ -60,7 +60,7 @@ function RecentInvoices({ data }: { data: any[] }) {
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-sm font-semibold">{fmt(Number(inv.total_ttc))}</span>
-                  <Badge variant={statusVariant[inv.status] || "outline"} className="text-[10px]">
+                  <Badge variant={statusVariant[inv.status] || "outline"} className="text-xs">
                     {statusLabel[inv.status] || inv.status}
                   </Badge>
                 </div>
@@ -75,7 +75,7 @@ function RecentInvoices({ data }: { data: any[] }) {
 
 function RecentDeliveryNotes({ data }: { data: any[] }) {
   return (
-    <Card className="border-none shadow-sm glass">
+    <Card className="border-none shadow-sm bg-card border border-border shadow-sm">
       <CardHeader className="flex flex-row items-center justify-between pb-3">
         <div className="flex items-center gap-2">
           <Truck className="h-4 w-4 text-primary" />
@@ -103,11 +103,11 @@ function RecentDeliveryNotes({ data }: { data: any[] }) {
                 <div className="flex items-center gap-3">
                   <span className="text-sm font-semibold">{fmt(Number(dn.total_ttc))}</span>
                   <div className="flex items-center gap-1.5">
-                    <Badge variant={statusVariant[dn.status] || "outline"} className="text-[10px]">
+                    <Badge variant={statusVariant[dn.status] || "outline"} className="text-xs">
                       {statusLabel[dn.status] || dn.status}
                     </Badge>
                     {dn.invoiced && (
-                      <Badge variant="default" className="text-[10px] bg-blue-500/10 text-blue-600 border-none">
+                      <Badge variant="default" className="text-xs bg-blue-500/10 text-blue-600 border-none">
                         Facturé
                       </Badge>
                     )}
@@ -124,7 +124,7 @@ function RecentDeliveryNotes({ data }: { data: any[] }) {
 
 function RecentQuotes({ data }: { data: any[] }) {
   return (
-    <Card className="border-none shadow-sm glass">
+    <Card className="border-none shadow-sm bg-card border border-border shadow-sm">
       <CardHeader className="flex flex-row items-center justify-between pb-3">
         <div className="flex items-center gap-2">
           <FileSignature className="h-4 w-4 text-primary" />
@@ -151,7 +151,7 @@ function RecentQuotes({ data }: { data: any[] }) {
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-sm font-semibold">{fmt(Number(q.total_ttc))}</span>
-                  <Badge variant={statusVariant[q.status] || "outline"} className="text-[10px]">
+                  <Badge variant={statusVariant[q.status] || "outline"} className="text-xs">
                     {statusLabel[q.status] || q.status}
                   </Badge>
                 </div>

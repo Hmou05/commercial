@@ -46,7 +46,7 @@ export default async function DashboardPage() {
         />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button className="h-10 px-5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm shadow-lg shadow-primary/25 hover:scale-105 active:scale-95 transition-all flex items-center gap-2">
+            <Button className="h-10 px-5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm shadow-sm   transition-all flex items-center gap-2">
               <Plus className="h-4 w-4" />
               Nouveau Document
             </Button>
@@ -97,7 +97,7 @@ export default async function DashboardPage() {
 
         <div className="grid gap-6 lg:grid-cols-2">
           <LowStockList products={lowStock} />
-          <div className="glass rounded-lg p-6 flex flex-col items-center justify-center text-center">
+          <div className="bg-card border border-border shadow-sm rounded-lg p-6 flex flex-col items-center justify-center text-center">
             <h3 className="text-sm font-bold text-muted-foreground mb-1">Raccourcis</h3>
             <div className="grid grid-cols-3 gap-3 mt-4 w-full max-w-md">
               <Link
@@ -105,21 +105,21 @@ export default async function DashboardPage() {
                 className="flex flex-col items-center gap-2 p-4 rounded-lg bg-primary/5 hover:bg-primary/10 transition-colors"
               >
                 <FileText className="h-5 w-5 text-primary" />
-                <span className="text-[10px] font-medium">Facture</span>
+                <span className="text-xs font-medium">Facture</span>
               </Link>
               <Link
                 href="/dashboard/sales/delivery-notes/new"
                 className="flex flex-col items-center gap-2 p-4 rounded-lg bg-primary/5 hover:bg-primary/10 transition-colors"
               >
                 <Truck className="h-5 w-5 text-primary" />
-                <span className="text-[10px] font-medium">BL</span>
+                <span className="text-xs font-medium">BL</span>
               </Link>
               <Link
                 href="/dashboard/sales/quotes/new"
                 className="flex flex-col items-center gap-2 p-4 rounded-lg bg-primary/5 hover:bg-primary/10 transition-colors"
               >
                 <FileSignature className="h-5 w-5 text-primary" />
-                <span className="text-[10px] font-medium">Devis</span>
+                <span className="text-xs font-medium">Devis</span>
               </Link>
             </div>
           </div>

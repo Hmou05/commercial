@@ -18,13 +18,13 @@ interface SalesTrendChartProps {
 
 export function SalesTrendChart({ data }: SalesTrendChartProps) {
   return (
-    <Card className="border-none shadow-sm glass">
+    <Card className="border-none shadow-sm bg-card border border-border shadow-sm">
       <CardHeader className="flex flex-row items-center justify-between pb-6">
         <div className="flex items-center gap-2">
           <TrendingUp className="h-4 w-4 text-primary" />
           <CardTitle className="text-sm font-bold">Évolution des Ventes</CardTitle>
         </div>
-        <div className="flex items-center gap-4 text-[10px] uppercase tracking-wider font-medium text-muted-foreground">
+        <div className="flex items-center gap-4 text-xs uppercase tracking-wider font-medium text-muted-foreground">
           <div className="flex items-center gap-1.5">
             <div className="h-2 w-2 rounded-full bg-primary" />
             <span>CA (TTC)</span>
@@ -59,7 +59,7 @@ export function SalesTrendChart({ data }: SalesTrendChartProps) {
               content={({ active, payload, label }) => {
                 if (active && payload && payload.length) {
                   return (
-                    <div className="glass p-3 rounded-lg border-none shadow-xl text-xs">
+                    <div className="bg-card border border-border shadow-sm p-3 rounded-lg border-none shadow-xl text-xs">
                       <p className="font-bold text-muted-foreground mb-2">{label}</p>
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">

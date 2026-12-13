@@ -185,7 +185,7 @@ export function ImportExportClient() {
               disabled={importing}
               className="w-full border-2 border-dashed rounded-xl p-12 flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-900/50 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors cursor-pointer group"
             >
-                <div className="bg-primary/10 p-4 rounded-full text-primary mb-4 group-hover:scale-110 transition-transform">
+                <div className="bg-primary/10 p-4 rounded-full text-primary mb-4 group- transition-transform">
                     <UploadCloud className="h-8 w-8" />
                 </div>
                 <h3 className="font-semibold text-lg">{importing ? "Import en cours…" : "Click or drag CSV file to upload"}</h3>
