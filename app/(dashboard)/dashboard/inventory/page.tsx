@@ -1,8 +1,8 @@
-import { query } from "@/lib/db"
+import { query, queryOne } from "@/lib/db"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Package, AlertTriangle, CheckCircle, XCircle } from "lucide-react"
 import { StockTable } from "./stock-table"
-import PageHeader from "@/components/layout/PageHeader"
+import { WarehouseFilter } from "./warehouse-filter"
 
 interface StockItem {
   id: number
@@ -15,52 +15,71 @@ interface StockItem {
   status: "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK"
 }
 
-async function getStockLevels() {
-  const stocks = await query<StockItem>(`
+export interface WarehouseOption {
+  id: number
+  name: string
+}
+
+interface SearchParams {
+  entrepot?: string | string[]
+}
+
+async function getWarehouses(): Promise<WarehouseOption[]> {
+  return query<WarehouseOption>(`SELECT id, name FROM warehouses ORDER BY name`)
+}
+
+async function getStockLevels(warehouseId: number | null) {
+  const stocks = await query<StockItem>(
+    `
     SELECT * FROM v_stock_details
-    ORDER BY 
-      CASE 
+    WHERE ($1::int IS NULL OR warehouse_id = $1::int)
+    ORDER BY
+      CASE
         WHEN qty = 0 THEN 1
         WHEN qty <= stock_alert THEN 2
         ELSE 3
       END,
       product_name
-  `)
+  `,
+    [warehouseId],
+  )
   return stocks
 }
 
-async function getStockSummary() {
-  const [total, lowStock, outOfStock] = await Promise.all([
-    query<{ count: string }>(`
-      SELECT COUNT(DISTINCT s.product_id) as count 
-      FROM stock s 
-      JOIN products p ON s.product_id = p.id 
-    `),
-    query<{ count: string }>(`
-      SELECT COUNT(*) as count 
-      FROM v_products 
-      WHERE total_stock > 0 AND total_stock <= stock_alert
-    `),
-    query<{ count: string }>(`
-      SELECT COUNT(*) as count 
-      FROM v_products 
-      WHERE total_stock = 0
-    `),
-  ])
+// Per-warehouse summary: statuses are read straight from v_stock_details so
+// the cards always agree with the table below them.
+async function getStockSummary(warehouseId: number | null) {
+  const summary = await queryOne<{ total: number; low_stock: number; out_of_stock: number }>(
+    `
+    SELECT
+      COUNT(DISTINCT product_id) as total,
+      COUNT(*) FILTER (WHERE status = 'LOW_STOCK') as low_stock,
+      COUNT(*) FILTER (WHERE status = 'OUT_OF_STOCK') as out_of_stock
+    FROM v_stock_details
+    WHERE ($1::int IS NULL OR warehouse_id = $1::int)
+  `,
+    [warehouseId],
+  )
 
+  const view = warehouseId === null
+
+  const total = Number(summary?.total ?? 0)
+  const lowStock = Number(summary?.low_stock ?? 0)
+  const outOfStock = Number(summary?.out_of_stock ?? 0)
   return {
-    total: Number.parseInt(total[0]?.count || "0"),
-    lowStock: Number.parseInt(lowStock[0]?.count || "0"),
-    outOfStock: Number.parseInt(outOfStock[0]?.count || "0"),
-    inStock:
-      Number.parseInt(total[0]?.count || "0") -
-      Number.parseInt(lowStock[0]?.count || "0") -
-      Number.parseInt(outOfStock[0]?.count || "0"),
+    total,
+    lowStock,
+    outOfStock,
+    inStock: view ? total - lowStock - outOfStock : Math.max(total - lowStock - outOfStock, 0),
   }
 }
 
-export default async function InventoryPage() {
-  const [stocks, summary] = await Promise.all([getStockLevels(), getStockSummary()])
+export default async function InventoryPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const { entrepot } = await searchParams
+  const raw = Array.isArray(entrepot) ? entrepot[0] : entrepot
+  const warehouseId = raw && /^\d+$/.test(raw) ? Number(raw) : null
+
+  const [stocks, summary, warehouses] = await Promise.all([getStockLevels(warehouseId), getStockSummary(warehouseId), getWarehouses()])
 
   return (
     <div className="space-y-6">
@@ -106,7 +125,12 @@ export default async function InventoryPage() {
         </Card>
       </div>
 
-      <StockTable stocks={stocks} />
+      <div className="space-y-4">
+        <div className="flex justify-end">
+          <WarehouseFilter warehouses={warehouses} selected={warehouseId} />
+        </div>
+        <StockTable stocks={stocks} />
+      </div>
     </div>
   )
 }
