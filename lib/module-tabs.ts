@@ -1,3 +1,4 @@
+import { Database, Settings, ShoppingCart, TrendingUp, type LucideIcon } from "lucide-react"
 import { dataNavItems, salesNavItems, purchasingNavItems, adminNavItems } from "./navigation"
 
 // One row of object tabs per module, Lightning-style: the module's
@@ -33,6 +34,14 @@ export const moduleLandings: Record<string, string> = {
 export function tabsForModule(module: string): ModuleTab[] {
     const items: NavItem[] = navByModule[module] ?? navByModule.data
     return items.map((item) => ({ title: item.title, href: item.href, icon: item.icon }))
+}
+
+// Distinct icon per module group, used by the header switcher.
+export const moduleIcons: Record<string, LucideIcon> = {
+    data: Database,
+    sales: TrendingUp,
+    purchase: ShoppingCart,
+    settings: Settings,
 }
 
 export const moduleLabels: Record<string, string> = {

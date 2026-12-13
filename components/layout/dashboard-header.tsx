@@ -17,7 +17,7 @@ import { NotificationBell } from "@/components/notifications/notification-bell"
 import { CommandPalette, openCommandPalette } from "@/components/command-palette"
 import { ThemeToggleItem } from "@/components/theme-toggle"
 import { useModule } from "@/app/providers/module-provider"
-import { MODULES, moduleLabels, moduleLandings, tabsForModule } from "@/lib/module-tabs"
+import { MODULES, moduleIcons, moduleLabels, moduleLandings, tabsForModule } from "@/lib/module-tabs"
 
 interface DashboardHeaderProps {
   user: UserSession
@@ -57,7 +57,10 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
             className="flex h-8 items-center gap-2 rounded-md px-2 hover:bg-accent"
             aria-label="Changer de module"
           >
-            <LayoutDashboard className="h-4 w-4 text-primary" />
+            {(() => {
+              const Icon = moduleIcons[currentModule] ?? LayoutDashboard
+              return <Icon className="h-4 w-4 text-primary" />
+            })()}
             <span className="hidden text-sm font-semibold text-foreground sm:inline">
               {moduleLabels[currentModule] ?? "Données"}
             </span>
@@ -74,7 +77,10 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
                   router.push(moduleLandings[m])
                 }}
               >
-                <LayoutDashboard className="mr-2 h-4 w-4" />
+                {(() => {
+                  const Icon = moduleIcons[m] ?? LayoutDashboard
+                  return <Icon className="mr-2 h-4 w-4" />
+                })()}
                 {moduleLabels[m]}
               </DropdownMenuItem>
             ))}
