@@ -17,7 +17,7 @@ import { NotificationBell } from "@/components/notifications/notification-bell"
 import { CommandPalette, openCommandPalette } from "@/components/command-palette"
 import { ThemeToggleItem } from "@/components/theme-toggle"
 import { useModule } from "@/app/providers/module-provider"
-import { MODULES, moduleLabels, tabsForModule } from "@/lib/module-tabs"
+import { MODULES, moduleLabels, moduleLandings, tabsForModule } from "@/lib/module-tabs"
 
 interface DashboardHeaderProps {
   user: UserSession
@@ -60,15 +60,7 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
                 className={`cursor-pointer ${m === currentModule ? "bg-accent" : ""}`}
                 onClick={() => {
                   setModule(m)
-                  router.push(
-                    m === "data"
-                      ? "/dashboard"
-                      : m === "sales"
-                        ? "/dashboard/sales/delivery-notes"
-                        : m === "purchase"
-                          ? "/dashboard/purchase/delivery-notes"
-                          : "/dashboard/settings",
-                  )
+                  router.push(moduleLandings[m])
                 }}
               >
                 <LayoutDashboard className="mr-2 h-4 w-4" />
