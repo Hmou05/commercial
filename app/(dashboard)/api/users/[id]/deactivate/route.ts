@@ -1,0 +1,31 @@
+import { NextResponse } from "next/server"
+import { query } from "@/lib/db"
+import { getSession } from "@/lib/auth"
+
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const session = await getSession()
+  if (!session || session.role !== "ADMIN") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+
+  try {
+    const { id: idStr } = await params
+    const id = Number(idStr)
+
+    if (!id || Number.isNaN(id)) {
+      return NextResponse.json({ error: "Invalid user id" }, { status: 400 })
+    }
+
+    // Don't allow deactivating your own account.
+    if (id === session.id) {
+      return NextResponse.json({ error: "Cannot deactivate your own account" }, { status: 400 })
+    }
+
+    await query(`UPDATE appuser SET is_active = false WHERE id = $1`, [id])
+
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error("Error deactivating user:", error)
+    return NextResponse.json({ error: "Failed to deactivate user" }, { status: 500 })
+  }
+}

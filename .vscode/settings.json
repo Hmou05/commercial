@@ -1,0 +1,12 @@
+{
+    "sqltools.connections": [
+        {
+            "ssh": "Disabled",
+            "previewLimit": 50,
+            "server": "localhost",
+            "driver": "PostgreSQL",
+            "name": "PostgreSQL-commerce",
+            "connectString": "postgres://postgres@${SQLTOOLS_PASSWORD}@localhost:54943/commercial_db"
+        }
+    ]
+}
