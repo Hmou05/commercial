@@ -30,7 +30,7 @@ export default async function ProductCategoriesPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <PageHeader title="Product Categories" description="Organize your products into categories" />
+        <PageHeader title="Catégories de produits" description="Organisez vos produits par catégorie" />
       </div>
       <ProductCategoriesClient categories={categories} />
     </div>

@@ -48,7 +48,7 @@ export default async function DebtTrackingPage() {
             header: "Balance",
             cell: ({ row }) => {
                 const balance = Number(row.original.total_ttc) - Number(row.original.amount_paid)
-                return <span className="font-black text-destructive">{balance.toLocaleString()} MAD</span>
+                return <span className="font-semibold text-destructive">{balance.toLocaleString()} MAD</span>
             }
         },
         {
@@ -90,7 +90,7 @@ export default async function DebtTrackingPage() {
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-2xl font-black">Debt Tracking</h1>
+                    <h1 className="text-2xl font-semibold">Debt Tracking</h1>
                     <p className="text-muted-foreground text-sm">Detailed list of all outstanding receivables.</p>
                 </div>
                 <Button variant="outline" asChild>

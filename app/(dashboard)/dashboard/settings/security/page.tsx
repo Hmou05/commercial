@@ -143,7 +143,7 @@ export default function SecuritySettingsPage() {
             <ArrowLeft className="h-4 w-4" />
           </Link>
         </Button>
-        <PageHeader title="Security Settings" description="Manage your account security and password" />
+        <PageHeader title="Sécurité" description="Gérez la sécurité de votre compte et votre mot de passe" />
       </div>
 
       <Card>

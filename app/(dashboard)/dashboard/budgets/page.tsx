@@ -10,7 +10,7 @@ export default async function BudgetsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Budgets & Expenses" description="Track and manage your budgets and expenses effectively." />
+      <PageHeader title="Budgets & Dépenses" description="Suivi et gestion de vos budgets et de vos dépenses." />
       <BudgetsClient 
         initialBudgets={budgets} 
         expenses={expenses}

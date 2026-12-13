@@ -70,7 +70,7 @@ export default async function FinancePage() {
 
     return (
         <div className="space-y-6">
-            <PageHeader title="Financial Overview" description="Get insights into your financial health and performance." />
+            <PageHeader title="Trésorerie" description="Vue d'ensemble de votre santé financière." />
 
             <FinanceOverview stats={stats} agingData={agingData} forecast={forecast} accountBalance={accountBalance} />
         </div>

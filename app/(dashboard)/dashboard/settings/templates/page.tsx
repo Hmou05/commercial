@@ -10,7 +10,7 @@ export default async function TemplatesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Document Templates" description="Interactive drag and drop builder for Invoices, Quotes, and BLs." />
+      <PageHeader title="Modèles de documents" description="Éditeur de modèles pour factures, devis et bons de livraison." />
       <TemplateBuilder initialTemplates={templates} />
     </div>
   )

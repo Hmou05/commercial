@@ -13,7 +13,7 @@ export default async function TasksPage() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-6rem)] space-y-4">
-      <PageHeader title="Task Board" description="Kanban project management" />
+      <PageHeader title="Tâches" description="Gestion de projet en tableau Kanban" />
       <TasksBoard initialTasks={tasks} workers={workers} />
     </div>
   )

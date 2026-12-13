@@ -8,7 +8,7 @@ export default async function PaymentMethodsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Payment Methods" description="Configure accepted payment types across your company." />
+      <PageHeader title="Moyens de paiement" description="Configurez les moyens de paiement acceptés." />
       <PaymentMethodsClient initialMethods={methods} />
     </div>
   )

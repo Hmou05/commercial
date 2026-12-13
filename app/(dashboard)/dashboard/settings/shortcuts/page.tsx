@@ -13,7 +13,7 @@ export default async function KeyboardShortcutsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Keyboard Shortcuts" description="Configure and view keyboard shortcuts for quick navigation" />
+      <PageHeader title="Raccourcis clavier" description="Raccourcis pour une navigation rapide" />
 
       <Suspense fallback={<div>Loading...</div>}>
         <ShortcutsClient />

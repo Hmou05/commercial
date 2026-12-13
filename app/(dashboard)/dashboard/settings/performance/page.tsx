@@ -112,7 +112,7 @@ export default function PerformanceSettingsPage() {
             <ArrowLeft className="h-4 w-4" />
           </Link>
         </Button>
-        <PageHeader title="Performance Settings" description="Optimize application performance and data loading" />
+        <PageHeader title="Performance" description="Optimisez les performances et le chargement des données" />
       </div>
 
       <Card>
