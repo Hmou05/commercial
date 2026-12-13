@@ -93,10 +93,10 @@ export function WarehousesClient({ warehouses }: WarehousesClientProps) {
 
     const result = await deleteWarehouse(selectedWarehouse.id)
     if (result.success) {
-      toast.success("Warehouse deleted successfully")
+      toast.success("Entrepôt supprimé")
       router.refresh()
     } else {
-      toast.error(result.error || "Failed to delete warehouse")
+      toast.error(result.error || "Échec de la suppression de l'entrepôt")
     }
     setDeleteDialogOpen(false)
     setSelectedWarehouse(null)

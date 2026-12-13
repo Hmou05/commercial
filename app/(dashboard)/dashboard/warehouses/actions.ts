@@ -1,6 +1,7 @@
 "use server"
 
-import { query } from "@/lib/db"
+import { revalidatePath } from "next/cache"
+import { query, queryOne, withTransaction } from "@/lib/db"
 import { getSession } from "@/lib/auth"
 
 export async function createWarehouse(formData: FormData) {
@@ -54,24 +55,52 @@ export async function updateWarehouse(id: number, formData: FormData) {
   }
 }
 
+// A warehouse may be deleted only when nothing is stored in it: any real
+// quantity blocks the delete, and the zero-quantity stock rows (created by
+// the product-init trigger for every product × warehouse) are purged first
+// since they would otherwise keep the foreign key alive.
 export async function deleteWarehouse(id: number) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
   }
 
-  try {
-    await query(
-      `
-      DELETE FROM warehouses 
-      WHERE id = $1
-    `,
-      [id],
-    )
+  if (!Number.isInteger(id) || id <= 0) {
+    return { success: false, error: "Entrepôt invalide." }
+  }
 
-    return { success: true }
-  } catch (error) {
+  try {
+    const result = await withTransaction(async () => {
+      // 1. Anything still actually stored here?
+      const occupied = await queryOne<{ n: number }>(
+        `SELECT COUNT(*)::int AS n FROM stock WHERE warehouse_id = $1 AND qty > 0`,
+        [id],
+      )
+      if (occupied && occupied.n > 0) {
+        return {
+          success: false as const,
+          error: "Impossible de supprimer : des produits sont encore en stock dans cet entrepôt. Transférez-les d'abord.",
+        }
+      }
+
+      // 2. Purge the zero-quantity placeholder rows, then delete.
+      await query(`DELETE FROM stock WHERE warehouse_id = $1 AND qty = 0`, [id])
+      await query(`DELETE FROM warehouses WHERE id = $1`, [id])
+      return { success: true as const }
+    })
+
+    revalidatePath("/dashboard/warehouses")
+    return result
+  } catch (error: any) {
     console.error("Delete warehouse error:", error)
-    return { success: false, error: "Failed to delete warehouse" }
+    if (error?.code === "23503" || String(error?.message).includes("violates foreign key")) {
+      // Real history (stock movements, delivery notes, invoices…) references
+      // this warehouse — that is business history, not deletable residue.
+      return {
+        success: false,
+        error: "Impossible de supprimer : cet entrepôt est référencé par des mouvements de stock ou des documents. Vous pouvez le désactiver ou le renommer, mais pas le supprimer.",
+      }
+    }
+    return { success: false, error: "Échec de la suppression de l'entrepôt." }
   }
 }
