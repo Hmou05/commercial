@@ -55,26 +55,27 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
     notFound()
   }
 
+  let quote
+  let products
   try {
-    const [quote, products] = await Promise.all([getQuote(numericId.toString()), getQuoteProducts(numericId.toString())])
-
-    if (!quote) {
-      notFound()
-    }
-
-    return <QuoteDetail quote={quote} products={products} />
+    ;[quote, products] = await Promise.all([getQuote(numericId.toString()), getQuoteProducts(numericId.toString())])
   } catch (error) {
     console.error("Error loading quote:", error)
-    return (
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-semibold">Quote</h1>
-        </div>
-        <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-          <p className="font-medium">Failed to Load Quote</p>
-          <p>An error occurred while loading the quote. Please try again.</p>
-        </div>
-      </div>
-    )
   }
+
+  if (quote && products) {
+    return <QuoteDetail quote={quote} products={products} />
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">Quote</h1>
+      </div>
+      <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+        <p className="font-medium">Failed to Load Quote</p>
+        <p>An error occurred while loading the quote. Please try again.</p>
+      </div>
+    </div>
+  )
 }

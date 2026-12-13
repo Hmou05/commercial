@@ -6,7 +6,11 @@
     "build": "next build",
     "dev": "next dev",
     "lint": "eslint .",
-    "start": "next start -H 0.0.0.0 -p 3000"
+    "start": "next start -H 0.0.0.0 -p 3000",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:smoke": "node scripts/db-smoke.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
@@ -58,6 +62,8 @@
     "@types/react-dom": "^19",
     "@vitest/browser-playwright": "^4.0.18",
     "@vitest/coverage-v8": "^4.0.18",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.1.6",
     "playwright": "^1.58.2",
     "postcss": "^8.5",
     "tailwindcss": "^4.1.9",
@@ -65,5 +71,6 @@
     "typescript": "^5",
     "vite": "^7.3.1",
     "vitest": "^4.0.18"
-  }
+  },
+  "packageManager": "pnpm@12.29.0"
 }

@@ -54,9 +54,9 @@ export function ModuleProvider({ children }: { children: React.ReactNode }) {
     }, [])
 
     useEffect(() => {
-        const module = moduleForPath(pathname)
-        if (module) {
-            setCurrentModule(module)
+        const resolvedModule = moduleForPath(pathname)
+        if (resolvedModule) {
+            setCurrentModule(resolvedModule)
         }
     }, [pathname])
 
