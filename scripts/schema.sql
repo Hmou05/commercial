@@ -30,6 +30,8 @@ CREATE TYPE product_type AS ENUM ('simple', 'composed', 'service');
 -- ============================================
 -- 2. EXTENSIONS
 -- ============================================
+-- pgcrypto powers crypt()/gen_salt() in the legacy password re-hash below.
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 -- ============================================
 -- 3. SEQUENCES (Starting at 1000)
 -- ============================================
@@ -1545,3 +1547,20 @@ VALUES (
         1
     )
 ;
+-- ============================================
+-- 11. LEGACY DATA FIXES (merged from archived migrations)
+-- ============================================
+-- Merged from scripts/_archive/migration-p0-auth.sql. On a fresh install these
+-- statements are no-ops (the seed above is already bcrypt + ADMIN); they exist
+-- so this file stays the single source of truth. For an EXISTING database that
+-- predates these fixes, the archived scripts remain the upgrade path.
+-- Re-hash plaintext passwords (bcrypt hashes start with a $ algorithm marker).
+UPDATE appuser
+SET password = crypt(password, gen_salt('bf', 12))
+WHERE password NOT LIKE '$2%';
+-- Map legacy free-text roles onto the application's role vocabulary.
+UPDATE appuser SET role = 'ADMIN'     WHERE lower(role) = 'admin';
+UPDATE appuser SET role = 'MANAGER'   WHERE lower(role) IN ('manager');
+UPDATE appuser SET role = 'SALES'     WHERE lower(role) IN ('sale', 'sales');
+UPDATE appuser SET role = 'WAREHOUSE' WHERE lower(role) IN ('warehouse', 'inventory', 'stock');
+UPDATE appuser SET role = 'SALES' WHERE role NOT IN ('ADMIN', 'MANAGER', 'SALES', 'WAREHOUSE');

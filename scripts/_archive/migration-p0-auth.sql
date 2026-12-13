@@ -1,6 +1,8 @@
--- Migration P0 (authentication) — run once against an EXISTING database.
--- New installs (fresh schema.sql) do not need this script: CREATE EXTENSION
--- is idempotent anyway, and rows are created hashed from the start.
+-- Migration P0 (authentication) — ARCHIVED 2026-12-13.
+-- The schema-level parts were merged into scripts/schema.sql (pgcrypto
+-- extension + legacy password/role fixes at the end of the file); for a fresh
+-- install this file is NOT needed. Kept as the upgrade path for a database
+-- created before 2026-12-13: run once against an EXISTING database.
 --
 -- What it does:
 --   1. Enables pgcrypto.

@@ -1,5 +1,7 @@
--- Migration P1 (document flows & stock functions) — run once against an
--- EXISTING database. Fresh installs via scripts/schema.sql don't need it.
+-- Migration P1 (document flows & stock functions) — ARCHIVED 2026-12-13.
+-- Every statement here has been merged into scripts/schema.sql; for a fresh
+-- install this file is NOT needed. Kept as the upgrade path for a database
+-- created before 2026-12-13: run once against an EXISTING database.
 --
 -- 1. sales_returns gains a status column (drives stock application on
 --    validation); purchase_returns loses the never-written return_id column.
