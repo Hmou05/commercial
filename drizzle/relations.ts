@@ -74,17 +74,17 @@ export const appuserRelations = relations(appuser, ({many}) => ({
 	salesInvoices_updatedBy: many(salesInvoices, {
 		relationName: "salesInvoices_updatedBy_appuser_id"
 	}),
-	purchaseOrders_createdBy: many(purchaseOrders, {
-		relationName: "purchaseOrders_createdBy_appuser_id"
-	}),
-	purchaseOrders_updatedBy: many(purchaseOrders, {
-		relationName: "purchaseOrders_updatedBy_appuser_id"
-	}),
 	salesReturns_createdBy: many(salesReturns, {
 		relationName: "salesReturns_createdBy_appuser_id"
 	}),
 	salesReturns_updatedBy: many(salesReturns, {
 		relationName: "salesReturns_updatedBy_appuser_id"
+	}),
+	purchaseOrders_createdBy: many(purchaseOrders, {
+		relationName: "purchaseOrders_createdBy_appuser_id"
+	}),
+	purchaseOrders_updatedBy: many(purchaseOrders, {
+		relationName: "purchaseOrders_updatedBy_appuser_id"
 	}),
 	purchaseDeliveryNotes_createdBy: many(purchaseDeliveryNotes, {
 		relationName: "purchaseDeliveryNotes_createdBy_appuser_id"
@@ -361,19 +361,7 @@ export const salesInvoiceItemsRelations = relations(salesInvoiceItems, ({one}) =
 	}),
 }));
 
-export const salesReturnItemsRelations = relations(salesReturnItems, ({one}) => ({
-	salesReturn: one(salesReturns, {
-		fields: [salesReturnItems.returnId],
-		references: [salesReturns.id]
-	}),
-	product: one(products, {
-		fields: [salesReturnItems.productId],
-		references: [products.id]
-	}),
-}));
-
 export const salesReturnsRelations = relations(salesReturns, ({one, many}) => ({
-	salesReturnItems: many(salesReturnItems),
 	customer: one(customers, {
 		fields: [salesReturns.customerId],
 		references: [customers.id]
@@ -391,6 +379,18 @@ export const salesReturnsRelations = relations(salesReturns, ({one, many}) => ({
 		fields: [salesReturns.updatedBy],
 		references: [appuser.id],
 		relationName: "salesReturns_updatedBy_appuser_id"
+	}),
+	salesReturnItems: many(salesReturnItems),
+}));
+
+export const salesReturnItemsRelations = relations(salesReturnItems, ({one}) => ({
+	salesReturn: one(salesReturns, {
+		fields: [salesReturnItems.returnId],
+		references: [salesReturns.id]
+	}),
+	product: one(products, {
+		fields: [salesReturnItems.productId],
+		references: [products.id]
 	}),
 }));
 
