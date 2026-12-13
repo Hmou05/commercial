@@ -28,7 +28,7 @@ export default async function DashboardLayout({
             <SidebarInset className="bg-background">
               <DashboardHeader user={session} />
               <main className="flex-1 overflow-x-hidden">
-                <div className="container-wide py-8">
+                <div className="container-wide py-6">
                   {children}
                 </div>
               </main>

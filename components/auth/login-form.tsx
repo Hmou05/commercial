@@ -35,7 +35,7 @@ export function LoginForm() {
           {error && <div className="p-3 text-sm text-destructive bg-destructive/10 rounded-md">{error}</div>}
 
           <div className="space-y-2">
-            <Label htmlFor="username">Username or Email</Label>
+            <Label htmlFor="username">Nom d’utilisateur ou e-mail</Label>
             <Input
               id="username"
               name="username"
@@ -47,7 +47,7 @@ export function LoginForm() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">Mot de passe</Label>
             <Input
               id="password"
               name="password"
@@ -61,7 +61,7 @@ export function LoginForm() {
 
         <CardFooter className="pt-6">
           <Button type="submit" className="w-full" disabled={loading}>
-            {loading ? "Signing in..." : "Sign in"}
+            {loading ? "Connexion…" : "Sign in"}
           </Button>
         </CardFooter>
       </form>

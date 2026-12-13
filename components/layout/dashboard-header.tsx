@@ -1,8 +1,7 @@
 "use client"
 
-import { useRouter, usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { SidebarTrigger } from "@/components/ui/sidebar"
-import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,18 +10,24 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { LogOut, User, Settings } from "lucide-react"
+import Link from "next/link"
+import { LogOut, User, Settings, Search, LayoutDashboard, ChevronDown } from "lucide-react"
 import { logoutAction } from "@/app/(auth)/actions"
 import type { UserSession } from "@/lib/types"
 import { NotificationBell } from "@/components/notifications/notification-bell"
-import { CommandPalette } from "@/components/command-palette"
+import { CommandPalette, openCommandPalette } from "@/components/command-palette"
+import { ThemeToggleItem } from "@/components/theme-toggle"
 import { useModule } from "@/app/providers/module-provider"
+import { MODULES, moduleLabels, tabsForModule } from "@/lib/module-tabs"
+
 interface DashboardHeaderProps {
   user: UserSession
 }
 
 export function DashboardHeader({ user }: DashboardHeaderProps) {
   const router = useRouter()
+  const pathname = usePathname()
+  const { currentModule, setModule } = useModule()
 
   async function handleLogout() {
     await logoutAction()
@@ -30,110 +35,129 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
     router.refresh()
   }
 
-  const { currentModule, setModule } = useModule()
+  const tabs = tabsForModule(currentModule)
 
   return (
-    <header className="sticky top-0 z-10 flex h-24 items-center justify-between gap-8 bg-background/40 backdrop-blur-2xl px-12 border-b border-border/20">
-      <div className="flex items-center gap-6">
-        <SidebarTrigger className="h-11 w-11 rounded-2xl hover:bg-primary/10 hover:text-primary transition-all border-none bg-white/50 shadow-sm" />
+    <header className="sticky top-0 z-30">
+      {/* Global bar */}
+      <div className="flex h-12 items-center gap-2 border-b border-border bg-background px-3">
+        <SidebarTrigger className="h-8 w-8 shrink-0 rounded-md hover:bg-accent" />
+
+        {/* Module switcher */}
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            className="flex h-8 items-center gap-2 rounded-md px-2 hover:bg-accent"
+            aria-label="Changer de module"
+          >
+            <LayoutDashboard className="h-4 w-4 text-primary" />
+            <span className="hidden text-sm font-semibold text-foreground sm:inline">
+              {moduleLabels[currentModule] ?? "Données"}
+            </span>
+            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-44">
+            <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">Modules</DropdownMenuLabel>
+            {MODULES.map((m) => (
+              <DropdownMenuItem
+                key={m}
+                className={`cursor-pointer ${m === currentModule ? "bg-accent" : ""}`}
+                onClick={() => {
+                  setModule(m)
+                  router.push(
+                    m === "data"
+                      ? "/dashboard"
+                      : m === "sales"
+                        ? "/dashboard/sales/delivery-notes"
+                        : m === "purchase"
+                          ? "/dashboard/purchase/delivery-notes"
+                          : "/dashboard/settings",
+                  )
+                }}
+              >
+                <LayoutDashboard className="mr-2 h-4 w-4" />
+                {moduleLabels[m]}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Search trigger */}
+        <button
+          type="button"
+          onClick={openCommandPalette}
+          className="mr-2 hidden h-8 w-72 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm text-muted-foreground transition-colors hover:bg-accent md:flex"
+        >
+          <Search className="h-4 w-4" />
+          Rechercher produits, clients, factures…
+          <kbd className="ml-auto rounded-sm border border-border bg-muted px-1.5 text-[10px] text-muted-foreground">
+            Ctrl K
+          </kbd>
+        </button>
+
+        <div className="flex-1" />
+
+        <NotificationBell />
+
+        {/* User */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="relative ml-1 flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary transition-colors hover:bg-primary/20"
+              aria-label="Menu utilisateur"
+            >
+              {user.name.charAt(0).toUpperCase()}
+              <span className="absolute -bottom-0 -right-0 h-2.5 w-2.5 rounded-full border-2 border-background bg-green-500" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
+              Mon espace
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild className="cursor-pointer">
+              <Link href="/dashboard/settings/users">
+                <User className="mr-2 h-4 w-4" />
+                Profil
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="cursor-pointer">
+              <Link href="/dashboard/settings">
+                <Settings className="mr-2 h-4 w-4" />
+                Paramètres
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <ThemeToggleItem />
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-destructive focus:text-destructive">
+              <LogOut className="mr-2 h-4 w-4" />
+              Déconnexion
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
-      <div className="flex items-center p-1.5 bg-white/60 rounded-2xl border border-border/30 shadow-sm">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            setModule('data')
-            router.push('/dashboard/products')
-          }}
-          className={`h-9 px-6 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${currentModule === 'data'
-            ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25'
-            : 'text-muted-foreground hover:text-foreground hover:bg-white/50'
-            }`}
-        >
-          Data
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            setModule('sales')
-            router.push('/dashboard/sales/delivery-notes')
-          }}
-          className={`h-9 px-6 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${currentModule === 'sales'
-            ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25'
-            : 'text-muted-foreground hover:text-foreground hover:bg-white/50'
-            }`}
-        >
-          Sells
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            setModule('purchase')
-            router.push('/dashboard/purchase/delivery-notes')
-          }}
-          className={`h-9 px-6 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${currentModule === 'purchase'
-            ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25'
-            : 'text-muted-foreground hover:text-foreground hover:bg-white/50'
-            }`}
-        >
-          Purchases
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            setModule('settings')
-            router.push('/dashboard/settings')
-          }}
-          className={`h-9 px-6 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${currentModule === 'settings'
-            ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25'
-            : 'text-muted-foreground hover:text-foreground hover:bg-white/50'
-            }`}
-        >
-          Settings
-        </Button>
-      </div>
-
-      <div className="flex items-center gap-8">
-        <div className="flex items-center gap-6">
-          <NotificationBell />
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-auto p-1.5 hover:bg-white/60 rounded-2xl flex items-center gap-4 group transition-all border border-transparent hover:border-border/30">
-                <div className="relative">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary overflow-hidden font-black border border-primary/20 shadow-inner">
-                    {user.name.charAt(0).toUpperCase()}
-                  </div>
-                  <div className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-background bg-green-500 shadow-sm" />
-                </div>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-64 mt-3 rounded-3xl p-3 border-border/20 shadow-2xl glass-dark text-white animate-in-fade">
-              <DropdownMenuLabel className="px-4 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-white/50">My Workspace</DropdownMenuLabel>
-              <DropdownMenuSeparator className="bg-white/10 mx-2" />
-              <DropdownMenuItem className="rounded-2xl h-12 px-4 focus:bg-white/10 focus:text-white transition-all cursor-pointer group">
-                <User className="mr-3 h-4.5 w-4.5 text-white/40 group-focus:text-white transition-colors" />
-                <span className="font-bold text-sm text-white/90">View Profile</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild className="rounded-2xl h-12 px-4 focus:bg-white/10 focus:text-white transition-all cursor-pointer group">
-                <a href="/dashboard/settings" className="flex items-center">
-                  <Settings className="mr-3 h-4.5 w-4.5 text-white/40 group-focus:text-white transition-colors" />
-                  <span className="font-bold text-sm text-white/90">System Settings</span>
-                </a>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator className="bg-white/10 mx-2" />
-              <DropdownMenuItem onClick={handleLogout} className="rounded-2xl h-12 px-4 focus:bg-destructive/10 focus:text-destructive transition-all cursor-pointer group text-destructive">
-                <LogOut className="mr-3 h-4.5 w-4.5" />
-                <span className="font-black text-sm uppercase tracking-widest">Disconnect</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
+      {/* Object tabs */}
+      <nav className="flex h-10 items-stretch overflow-x-auto border-b border-border bg-background" aria-label="Navigation du module">
+        {tabs.map((tab, index) => {
+          const active =
+            index === 0 ? pathname === tab.href : (pathname?.startsWith(tab.href) ?? false)
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              className={`relative flex shrink-0 items-center whitespace-nowrap border-b-2 px-4 text-sm transition-colors ${
+                active
+                  ? "border-primary font-semibold text-primary"
+                  : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
+              }`}
+            >
+              {tab.title}
+            </Link>
+          )
+        })}
+      </nav>
 
       <CommandPalette />
     </header>

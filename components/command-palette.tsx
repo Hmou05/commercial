@@ -32,6 +32,12 @@ interface SearchResult {
   href: string
 }
 
+// Programmatic open bridge (header search button, app launcher shortcuts).
+export const OPEN_COMMAND_PALETTE_EVENT = "open-command-palette"
+export function openCommandPalette() {
+  window.dispatchEvent(new CustomEvent(OPEN_COMMAND_PALETTE_EVENT))
+}
+
 export function CommandPalette() {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState("")
@@ -50,6 +56,13 @@ export function CommandPalette() {
 
     document.addEventListener("keydown", down)
     return () => document.removeEventListener("keydown", down)
+  }, [])
+
+  // External open requests (header search trigger).
+  useEffect(() => {
+    const openExternal = () => setOpen(true)
+    document.addEventListener(OPEN_COMMAND_PALETTE_EVENT, openExternal)
+    return () => document.removeEventListener(OPEN_COMMAND_PALETTE_EVENT, openExternal)
   }, [])
 
   // Debounced search
