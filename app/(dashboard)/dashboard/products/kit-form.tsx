@@ -192,7 +192,7 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
             {/* Basic Info */}
             <div className="grid grid-cols-3 gap-3">
                 <div className="col-span-3 lg:col-span-1 space-y-1.5">
-                    <Label htmlFor="name" className="text-[10px] font-black uppercase tracking-widest opacity-60">Nom du Kit *</Label>
+                    <Label htmlFor="name" className="text-xs font-semibold uppercase tracking-widest opacity-60">Nom du Kit *</Label>
                     <Input
                         id="name"
                         value={name}
@@ -204,7 +204,7 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                 </div>
 
                 <div className="space-y-1.5">
-                    <Label htmlFor="installation_cost" className="text-[10px] font-black uppercase tracking-widest opacity-60">Frais d&apos;Installation (MAD)</Label>
+                    <Label htmlFor="installation_cost" className="text-xs font-semibold uppercase tracking-widest opacity-60">Frais d&apos;Installation (MAD)</Label>
                     <Input
                         id="installation_cost"
                         type="number"
@@ -218,7 +218,7 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                 </div>
 
                 <div className="space-y-1.5">
-                    <Label htmlFor="tax_id" className="text-[10px] font-black uppercase tracking-widest opacity-60">TVA *</Label>
+                    <Label htmlFor="tax_id" className="text-xs font-semibold uppercase tracking-widest opacity-60">TVA *</Label>
                     <Select
                         value={selectedTaxId?.toString()}
                         onValueChange={(v) => setSelectedTaxId(v ? Number(v) : undefined)}
@@ -239,14 +239,14 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
             </div>
 
             {/* Components Section */}
-            <Card className="border-border/40 shadow-none bg-muted/20 overflow-hidden rounded-2xl">
+            <Card className="border-border/40 shadow-none bg-muted/20 overflow-hidden rounded-lg">
                 <CardHeader className="py-3 px-4 bg-muted/30 border-b border-border/40">
                     <div className="flex items-center justify-between">
-                        <CardTitle className="text-xs font-black uppercase tracking-widest flex items-center gap-2 opacity-70">
+                        <CardTitle className="text-xs font-semibold uppercase tracking-widest flex items-center gap-2 opacity-70">
                             <Package className="h-3.5 w-3.5" />
                             Composants du Kit
                         </CardTitle>
-                        <Button type="button" variant="outline" size="sm" onClick={handleAddComponent} className="h-8 rounded-lg text-[10px] font-black uppercase tracking-widest bg-white">
+                        <Button type="button" variant="outline" size="sm" onClick={handleAddComponent} className="h-8 rounded-lg text-xs font-semibold uppercase tracking-widest bg-white">
                             <Plus className="h-3 w-3 mr-1" />
                             Ajouter un article
                         </Button>
@@ -262,12 +262,12 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                             <Table>
                                 <TableHeader className="sticky top-0 bg-muted/30 backdrop-blur-sm z-10 shadow-sm">
                                     <TableRow className="border-border/40 hover:bg-transparent">
-                                        <TableHead className="text-[10px] uppercase font-black tracking-widest py-2">Article</TableHead>
-                                        <TableHead className="text-[10px] uppercase font-black tracking-widest py-2 text-center w-[100px]">Qté</TableHead>
-                                        <TableHead className="text-[10px] uppercase font-black tracking-widest py-2 text-right">Prix Revient</TableHead>
-                                        <TableHead className="text-[10px] uppercase font-black tracking-widest py-2 text-right">P.U HT</TableHead>
-                                        <TableHead className="text-[10px] uppercase font-black tracking-widest py-2 text-right">Total HT</TableHead>
-                                        <TableHead className="text-[10px] uppercase font-black tracking-widest py-2 text-center w-[60px]">Stock</TableHead>
+                                        <TableHead className="text-xs uppercase font-semibold tracking-widest py-2">Article</TableHead>
+                                        <TableHead className="text-xs uppercase font-semibold tracking-widest py-2 text-center w-[100px]">Qté</TableHead>
+                                        <TableHead className="text-xs uppercase font-semibold tracking-widest py-2 text-right">Prix Revient</TableHead>
+                                        <TableHead className="text-xs uppercase font-semibold tracking-widest py-2 text-right">P.U HT</TableHead>
+                                        <TableHead className="text-xs uppercase font-semibold tracking-widest py-2 text-right">Total HT</TableHead>
+                                        <TableHead className="text-xs uppercase font-semibold tracking-widest py-2 text-center w-[60px]">Stock</TableHead>
                                         <TableHead className="w-[40px]"></TableHead>
                                     </TableRow>
                                 </TableHeader>
@@ -307,13 +307,13 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                                             <TableCell className="py-2 text-center">
                                                 {product ? (
                                                     <span className={cn(
-                                                        "text-[10px] font-mono px-1.5 py-0.5 rounded-full",
+                                                        "text-xs font-mono px-1.5 py-0.5 rounded-full",
                                                         stock > 0 ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
                                                     )}>
                                                         {stock}
                                                     </span>
                                                 ) : (
-                                                    <span className="text-[10px] text-muted-foreground">—</span>
+                                                    <span className="text-xs text-muted-foreground">—</span>
                                                 )}
                                             </TableCell>
                                             <TableCell className="py-2">
@@ -340,28 +340,28 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
             <div className="flex flex-col sm:flex-row items-end sm:items-center justify-between gap-4 pt-2 border-t border-border/40">
                 <div className="flex flex-wrap gap-6">
                     <div className="flex flex-col">
-                        <span className="text-[9px] font-black uppercase tracking-widest opacity-50">Total Coût HT</span>
+                        <span className="text-[9px] font-semibold uppercase tracking-widest opacity-50">Total Coût HT</span>
                         <span className="font-mono text-sm font-bold text-muted-foreground">{totals.totalCost.toFixed(2)} MAD</span>
                     </div>
                     <div className="flex flex-col">
-                        <span className="text-[9px] font-black uppercase tracking-widest opacity-50">Articles HT</span>
+                        <span className="text-[9px] font-semibold uppercase tracking-widest opacity-50">Articles HT</span>
                         <span className="font-mono text-sm font-bold">{totals.productsTotal.toFixed(2)} MAD</span>
                     </div>
                     <div className="flex flex-col">
-                        <span className="text-[9px] font-black uppercase tracking-widest opacity-50">Pose HT</span>
+                        <span className="text-[9px] font-semibold uppercase tracking-widest opacity-50">Pose HT</span>
                         <span className="font-mono text-sm font-bold">{totals.installationCost.toFixed(2)} MAD</span>
                     </div>
                     {selectedTax && (
                         <div className="flex flex-col">
-                            <span className="text-[9px] font-black uppercase tracking-widest opacity-50">TVA ({selectedTax.rate}%)</span>
-                            <span className="font-mono text-sm font-bold text-orange-600">{(totals.ht * taxRate).toFixed(2)} MAD</span>
+                            <span className="text-[9px] font-semibold uppercase tracking-widest opacity-50">TVA ({selectedTax.rate}%)</span>
+                            <span className="font-mono text-sm font-bold text-amber-600">{(totals.ht * taxRate).toFixed(2)} MAD</span>
                         </div>
                     )}
                     <div className="flex flex-col">
-                        <span className="text-[9px] font-black uppercase tracking-widest opacity-50">Marge</span>
+                        <span className="text-[9px] font-semibold uppercase tracking-widest opacity-50">Marge</span>
                         <span className={cn(
                             "font-mono text-sm font-bold",
-                            totals.margin >= 0 ? "text-emerald-600" : "text-red-600"
+                            totals.margin >= 0 ? "text-green-600" : "text-red-600"
                         )}>
                             {totals.margin.toFixed(2)} MAD ({totals.marginRate.toFixed(1)}%)
                         </span>
@@ -370,17 +370,17 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
 
                 <div className="flex items-center gap-6">
                     <div className="flex flex-col items-end">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Total HT</span>
+                        <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Total HT</span>
                         <span className="text-base font-bold">{totals.ht.toFixed(2)} MAD</span>
-                        <span className="text-[10px] font-black uppercase tracking-widest text-primary">Total TTC</span>
-                        <span className="text-xl font-black text-primary tracking-tight">{totals.ttc.toFixed(2)} <span className="text-[10px]">MAD</span></span>
+                        <span className="text-xs font-semibold uppercase tracking-widest text-primary">Total TTC</span>
+                        <span className="text-xl font-semibold text-primary tracking-tight">{totals.ttc.toFixed(2)} <span className="text-xs">MAD</span></span>
                     </div>
 
                     <Button
                         type="button"
                         onClick={handleSubmit}
                         disabled={loading}
-                        className="h-12 px-8 rounded-2xl font-black uppercase tracking-widest shadow-lg shadow-primary/20 transition-all active:scale-95"
+                        className="h-12 px-8 rounded-lg font-semibold uppercase tracking-widest shadow-sm transition-all "
                     >
                         {loading ? "Enregistrement..." : kit ? "Modifier le Kit" : "Créer le Kit"}
                     </Button>

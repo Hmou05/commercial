@@ -59,7 +59,7 @@ export function WorkersClient({ initialWorkers }: WorkersClientProps) {
       <Card>
         <CardContent className="p-0">
           <Table>
-            <TableHeader className="bg-slate-50 dark:bg-slate-900 border-b">
+            <TableHeader className="bg-muted border-b">
               <TableRow>
                 <TableHead>Worker</TableHead>
                 <TableHead>Contact</TableHead>
@@ -78,7 +78,7 @@ export function WorkersClient({ initialWorkers }: WorkersClientProps) {
                 </TableRow>
               ) : (
                 workers.map((worker) => (
-                  <TableRow key={worker.id} className="cursor-pointer hover:bg-slate-50/50">
+                  <TableRow key={worker.id} className="cursor-pointer bg-muted">
                     <TableCell>
                       <div className="font-semibold">{worker.first_name} {worker.last_name}</div>
                       {worker.hire_date && (
@@ -101,7 +101,7 @@ export function WorkersClient({ initialWorkers }: WorkersClientProps) {
                         {worker.status.toUpperCase()}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right font-medium text-slate-700 dark:text-slate-300">
+                    <TableCell className="text-right font-medium text-foreground ">
                       {formatCurrency(Number(worker.salary))}
                     </TableCell>
                     <TableCell className="text-right">

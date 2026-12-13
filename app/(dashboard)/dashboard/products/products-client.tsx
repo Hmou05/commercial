@@ -219,7 +219,7 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-orange-600 hover:text-orange-700 hover:bg-orange-50"
+                className="h-8 w-8 text-amber-600 hover:text-amber-700 hover:bg-amber-50"
                 onClick={() => {
                   setSelectedProduct(product)
                   setStockDialogOpen(true)
@@ -414,7 +414,7 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
       </Tabs>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className={`rounded-3xl border-none shadow-2xl p-0 overflow-hidden ${formType === "kit" ? "max-w-4xl h-[auto] max-h-[95vh]" : "max-w-2xl"}`}>
+        <DialogContent className={`rounded-lg border-none shadow-2xl p-0 overflow-hidden ${formType === "kit" ? "max-w-4xl h-[auto] max-h-[95vh]" : "max-w-2xl"}`}>
           <div className={`p-6 ${formType === "kit" ? "overflow-y-auto max-h-[95vh]" : ""}`}>
             <DialogHeader className="mb-4">
               <DialogTitle className="text-xl font-bold">
@@ -458,7 +458,7 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
       </Dialog>
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent className="rounded-3xl border-none shadow-2xl">
+        <AlertDialogContent className="rounded-lg border-none shadow-2xl">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-xl font-bold">Confirmation de suppression</AlertDialogTitle>
             <AlertDialogDescription className="text-secondary-foreground/70">
@@ -467,12 +467,12 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 pt-4">
-            <AlertDialogCancel className="rounded-2xl border-none bg-muted hover:bg-muted/80 font-bold uppercase tracking-widest h-12">
+            <AlertDialogCancel className="rounded-lg border-none bg-muted hover:bg-muted/80 font-bold uppercase tracking-widest h-12">
               Annuler
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              className="rounded-2xl bg-destructive text-destructive-foreground hover:bg-destructive/90 font-bold uppercase tracking-widest h-12 shadow-lg shadow-destructive/20"
+              className="rounded-lg bg-destructive text-destructive-foreground hover:bg-destructive/90 font-bold uppercase tracking-widest h-12 shadow-lg shadow-destructive/20"
             >
               Supprimer l'article
             </AlertDialogAction>
@@ -481,24 +481,24 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
       </AlertDialog>
 
       <Dialog open={stockDialogOpen} onOpenChange={setStockDialogOpen}>
-        <DialogContent className="rounded-3xl border-none shadow-2xl max-w-md">
+        <DialogContent className="rounded-lg border-none shadow-2xl max-w-md">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold">Ajuster le Stock</DialogTitle>
           </DialogHeader>
           <div className="space-y-6 py-4">
-            <div className="rounded-2xl bg-muted/50 p-4 border border-border/50">
+            <div className="rounded-lg bg-muted/50 p-4 border border-border/50">
               <p className="font-bold text-foreground">{selectedProduct?.name}</p>
               <p className="text-secondary-foreground/60 text-sm mt-1">Stock Total Actuel: <span className="font-mono font-bold text-primary">{selectedProduct?.total_stock || 0}</span></p>
             </div>
 
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label className="text-xs font-black uppercase tracking-widest opacity-70">Entrepôt</Label>
+                <Label className="text-xs font-semibold uppercase tracking-widest opacity-70">Entrepôt</Label>
                 <Select value={selectedWarehouseId} onValueChange={setSelectedWarehouseId}>
-                  <SelectTrigger className="h-12 rounded-2xl border-none bg-white/50 shadow-sm">
+                  <SelectTrigger className="h-12 rounded-lg border-none bg-card/70 shadow-sm">
                     <SelectValue placeholder="Choisir un entrepôt" />
                   </SelectTrigger>
-                  <SelectContent className="rounded-2xl border-none shadow-2xl">
+                  <SelectContent className="rounded-lg border-none shadow-2xl">
                     {warehouses.map((w) => (
                       <SelectItem key={w.id} value={w.id.toString()} className="rounded-xl">
                         {w.name}
@@ -509,12 +509,12 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs font-black uppercase tracking-widest opacity-70">Type d&apos;ajustement</Label>
-                <div className="grid grid-cols-2 gap-2 p-1 bg-muted/30 rounded-2xl border border-border/20">
+                <Label className="text-xs font-semibold uppercase tracking-widest opacity-70">Type d&apos;ajustement</Label>
+                <div className="grid grid-cols-2 gap-2 p-1 bg-muted/30 rounded-lg border border-border/20">
                   <Button
                     type="button"
                     variant={adjustmentType === "add" ? "default" : "ghost"}
-                    className={`h-10 rounded-xl text-xs font-black uppercase transition-all ${adjustmentType === "add" ? "shadow-lg shadow-primary/20" : "hover:bg-white/50"}`}
+                    className={`h-10 rounded-xl text-xs font-semibold uppercase transition-all ${adjustmentType === "add" ? "shadow-sm" : "hover:bg-card/70"}`}
                     onClick={() => setAdjustmentType("add")}
                   >
                     Ajouter (+)
@@ -522,7 +522,7 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
                   <Button
                     type="button"
                     variant={adjustmentType === "remove" ? "default" : "ghost"}
-                    className={`h-10 rounded-xl text-xs font-black uppercase transition-all ${adjustmentType === "remove" ? "shadow-lg shadow-primary/20" : "hover:bg-white/50"}`}
+                    className={`h-10 rounded-xl text-xs font-semibold uppercase transition-all ${adjustmentType === "remove" ? "shadow-sm" : "hover:bg-card/70"}`}
                     onClick={() => setAdjustmentType("remove")}
                   >
                     Retirer (-)
@@ -531,7 +531,7 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs font-black uppercase tracking-widest opacity-70">Quantité</Label>
+                <Label className="text-xs font-semibold uppercase tracking-widest opacity-70">Quantité</Label>
                 <Input
                   type="number"
                   step="0.001"
@@ -539,18 +539,18 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
                   value={adjustmentQuantity}
                   onChange={(e) => setAdjustmentQuantity(e.target.value)}
                   placeholder="0.000"
-                  className="h-12 rounded-2xl border-none bg-white/50 shadow-sm font-mono text-center text-lg"
+                  className="h-12 rounded-lg border-none bg-card/70 shadow-sm font-mono text-center text-lg"
                 />
               </div>
             </div>
 
             <div className="flex gap-3 pt-4">
-              <Button variant="ghost" onClick={() => setStockDialogOpen(false)} className="flex-1 h-12 rounded-2xl font-bold uppercase tracking-widest">
+              <Button variant="ghost" onClick={() => setStockDialogOpen(false)} className="flex-1 h-12 rounded-lg font-bold uppercase tracking-widest">
                 Annuler
               </Button>
               <Button
                 onClick={handleStockAdjust}
-                className="flex-1 h-12 rounded-2xl font-bold uppercase tracking-widest shadow-lg shadow-primary/25"
+                className="flex-1 h-12 rounded-lg font-bold uppercase tracking-widest shadow-sm"
                 disabled={stockLoading || !selectedWarehouseId || Number(adjustmentQuantity) <= 0}
               >
                 {stockLoading ? "Ajustement..." : "Confirmer"}
@@ -560,7 +560,7 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
         </DialogContent>
       </Dialog>
       <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
-        <DialogContent className="rounded-3xl border-none shadow-2xl max-w-2xl">
+        <DialogContent className="rounded-lg border-none shadow-2xl max-w-2xl">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold flex items-center gap-2">
               <BarChart3 className="h-5 w-5 text-indigo-600" />

@@ -197,7 +197,7 @@ function DataGrid({ data, color }: { data: any, color: 'emerald' | 'rose' }) {
     )
 
     return (
-        <div className="rounded-2xl border border-border/40 overflow-hidden bg-card/30">
+        <div className="rounded-lg border border-border/40 overflow-hidden bg-card/30">
             <div className="divide-y divide-border/20">
                 {keys.map(key => (
                     <div key={key} className="grid grid-cols-12 py-3 px-4 items-center hover:bg-muted/30 transition-all">
@@ -232,7 +232,7 @@ function DiffViewer({ oldValues, newValues }: { oldValues: any, newValues: any }
 
     if (changes.length === 0) {
         return (
-            <div className="p-12 text-center rounded-3xl border-2 border-dashed border-border/20 bg-muted/10">
+            <div className="p-12 text-center rounded-lg border-2 border-dashed border-border/20 bg-muted/10">
                 <p className="text-muted-foreground font-medium italic">Aucun changement de données détecté dans les valeurs brutes.</p>
             </div>
         )
@@ -247,7 +247,7 @@ function DiffViewer({ oldValues, newValues }: { oldValues: any, newValues: any }
                 const isDeleted = newVal === undefined || newVal === null
 
                 return (
-                    <div key={key} className="p-4 rounded-2xl border border-border/40 bg-card/30 flex flex-col gap-2">
+                    <div key={key} className="p-4 rounded-lg border border-border/40 bg-card/30 flex flex-col gap-2">
                         <div className="flex items-center justify-between">
                             <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-tight">
                                 {getPropertyName(key)}
@@ -261,7 +261,7 @@ function DiffViewer({ oldValues, newValues }: { oldValues: any, newValues: any }
                             )}
                             {!isNew && !isDeleted && <ArrowRight className="h-3 w-3 text-muted-foreground/30" />}
                             {!isDeleted && (
-                                <div className="flex-1 p-2 rounded-xl bg-emerald-500/5 text-emerald-700 font-bold truncate">
+                                <div className="flex-1 p-2 rounded-xl bg-green-500/5 text-green-700 font-bold truncate">
                                     {typeof newVal === 'object' ? JSON.stringify(newVal) : String(newVal)}
                                 </div>
                             )}
@@ -281,8 +281,8 @@ function LogActionDetails({ log }: { log: AuditLog }) {
         return (
             <div className="space-y-4">
                 <div className="flex items-center gap-2">
-                    <h4 className="font-black text-sm uppercase tracking-widest text-emerald-600">Données Insérées</h4>
-                    <div className="h-px flex-1 bg-emerald-500/20" />
+                    <h4 className="font-semibold text-sm uppercase tracking-widest text-green-600">Données Insérées</h4>
+                    <div className="h-px flex-1 bg-green-500/20" />
                 </div>
                 <DataGrid data={log.new_values} color="emerald" />
             </div>
@@ -293,7 +293,7 @@ function LogActionDetails({ log }: { log: AuditLog }) {
         return (
             <div className="space-y-4">
                 <div className="flex items-center gap-2">
-                    <h4 className="font-black text-sm uppercase tracking-widest text-rose-600">Données Supprimées</h4>
+                    <h4 className="font-semibold text-sm uppercase tracking-widest text-rose-600">Données Supprimées</h4>
                     <div className="h-px flex-1 bg-rose-500/20" />
                 </div>
                 <DataGrid data={log.old_values} color="rose" />
@@ -304,7 +304,7 @@ function LogActionDetails({ log }: { log: AuditLog }) {
     return (
         <div className="space-y-4">
             <div className="flex items-center gap-2">
-                <h4 className="font-black text-sm uppercase tracking-widest text-amber-500">Comparaison des Changements</h4>
+                <h4 className="font-semibold text-sm uppercase tracking-widest text-amber-500">Comparaison des Changements</h4>
                 <div className="h-px flex-1 bg-amber-500/20" />
             </div>
             <DiffViewer oldValues={log.old_values} newValues={log.new_values} />
@@ -324,7 +324,7 @@ export function AuditLogsClient({ initialLogs }: { initialLogs: AuditLog[] }) {
     const getOperationBadge = (op: string) => {
         switch (op.toUpperCase()) {
             case "INSERT":
-                return <Badge className="bg-emerald-500 hover:bg-emerald-600 transition-colors shadow-sm">INSERTION</Badge>
+                return <Badge className="bg-green-500 hover:bg-green-600 transition-colors shadow-sm">INSERTION</Badge>
             case "UPDATE":
                 return <Badge className="bg-amber-500 hover:bg-amber-600 transition-colors shadow-sm">MODIFICATION</Badge>
             case "DELETE":
@@ -338,7 +338,7 @@ export function AuditLogsClient({ initialLogs }: { initialLogs: AuditLog[] }) {
         <div className="space-y-6">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                    <h1 className="text-3xl font-black tracking-tight text-primary">Journal d'Audit</h1>
+                    <h1 className="text-3xl font-semibold tracking-tight text-primary">Journal d'Audit</h1>
                     <p className="text-muted-foreground font-medium mt-1">
                         Suivez en temps réel toutes les modifications apportées à votre système
                     </p>
@@ -353,7 +353,7 @@ export function AuditLogsClient({ initialLogs }: { initialLogs: AuditLog[] }) {
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                             <Input
                                 placeholder="Rechercher par document, action, utilisateur..."
-                                className="pl-10 h-11 rounded-2xl bg-muted/50 border-none focus-visible:ring-primary/20"
+                                className="pl-10 h-11 rounded-lg bg-muted/50 border-none focus-visible:ring-primary/20"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                             />
@@ -361,7 +361,7 @@ export function AuditLogsClient({ initialLogs }: { initialLogs: AuditLog[] }) {
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <div className="rounded-2xl border border-border/40 overflow-hidden">
+                    <div className="rounded-lg border border-border/40 overflow-hidden">
                         <Table>
                             <TableHeader className="bg-muted/30">
                                 <TableRow className="hover:bg-transparent border-border/40">
@@ -390,14 +390,14 @@ export function AuditLogsClient({ initialLogs }: { initialLogs: AuditLog[] }) {
                                                     <span className="font-bold text-sm">
                                                         {format(new Date(log.changed_at), "HH:mm:ss", { locale: fr })}
                                                     </span>
-                                                    <span className="text-[10px] text-muted-foreground font-medium">
+                                                    <span className="text-xs text-muted-foreground font-medium">
                                                         {format(new Date(log.changed_at), "dd/MM/yyyy", { locale: fr })}
                                                     </span>
                                                 </div>
                                             </TableCell>
                                             <TableCell>
                                                 <div className="flex items-center gap-2">
-                                                    <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary text-[10px]">
+                                                    <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary text-xs">
                                                         {log.first_name?.[0] || log.username?.[0] || "?"}
                                                     </div>
                                                     <span className="font-medium text-sm">
@@ -412,7 +412,7 @@ export function AuditLogsClient({ initialLogs }: { initialLogs: AuditLog[] }) {
                                                         {getEntityIcon(log.table_name)}
                                                     </div>
                                                     <div className="flex flex-col">
-                                                        <span className="font-black text-[11px] uppercase tracking-tighter text-primary/80">
+                                                        <span className="font-semibold text-[11px] uppercase tracking-tighter text-primary/80">
                                                             {getDocumentName(log.table_name)}
                                                         </span>
                                                         <span className="font-bold text-sm truncate max-w-[200px]">
@@ -424,19 +424,19 @@ export function AuditLogsClient({ initialLogs }: { initialLogs: AuditLog[] }) {
                                             <TableCell className="text-right">
                                                 <Sheet>
                                                     <SheetTrigger asChild>
-                                                        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl opacity-0 group-hover:opacity-100 group-hover:bg-primary/10 group-hover:text-primary transition-all">
+                                                        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl group-hover:opacity-100 group-hover:bg-primary/10 group-hover:text-primary transition-all">
                                                             <Eye className="h-4 w-4" />
                                                         </Button>
                                                     </SheetTrigger>
-                                                    <SheetContent className="w-[600px] sm:w-[800px] max-w-full overflow-y-auto border-l-0 p-0 glass">
+                                                    <SheetContent className="w-[600px] sm:w-[800px] max-w-full overflow-y-auto border-l-0 p-0 bg-card border border-border shadow-sm">
                                                         <div className="p-8 space-y-8">
                                                             <SheetHeader>
                                                                 <div className="flex items-center gap-4 mb-2">
-                                                                    <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center">
+                                                                    <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center">
                                                                         <History className="h-6 w-6 text-primary" />
                                                                     </div>
                                                                     <div>
-                                                                        <SheetTitle className="text-2xl font-black">Action #{log.id}</SheetTitle>
+                                                                        <SheetTitle className="text-2xl font-semibold">Action #{log.id}</SheetTitle>
                                                                         <SheetDescription className="font-medium">
                                                                             Analyse détaillée de la modification de l'enregistrement
                                                                         </SheetDescription>
@@ -444,25 +444,25 @@ export function AuditLogsClient({ initialLogs }: { initialLogs: AuditLog[] }) {
                                                                 </div>
                                                             </SheetHeader>
 
-                                                            <div className="grid grid-cols-2 gap-6 bg-muted/30 p-6 rounded-3xl border border-border/40">
+                                                            <div className="grid grid-cols-2 gap-6 bg-muted/30 p-6 rounded-lg border border-border/40">
                                                                 <div className="space-y-1">
-                                                                    <span className="text-[10px] uppercase font-black text-muted-foreground tracking-widest">Utilisateur</span>
+                                                                    <span className="text-xs uppercase font-semibold text-muted-foreground tracking-widest">Utilisateur</span>
                                                                     <span className="font-bold flex items-center gap-2">
                                                                         <div className="h-2 w-2 rounded-full bg-primary" />
                                                                         {log.first_name} {log.last_name} (@{log.username})
                                                                     </span>
                                                                 </div>
                                                                 <div className="space-y-1">
-                                                                    <span className="text-[10px] uppercase font-black text-muted-foreground tracking-widest">Horodatage</span>
+                                                                    <span className="text-xs uppercase font-semibold text-muted-foreground tracking-widest">Horodatage</span>
                                                                     <span className="font-bold">{format(new Date(log.changed_at), "PPP p", { locale: fr })}</span>
                                                                 </div>
                                                                 <div className="space-y-1">
-                                                                    <span className="text-[10px] uppercase font-black text-muted-foreground tracking-widest">Opération</span>
+                                                                    <span className="text-xs uppercase font-semibold text-muted-foreground tracking-widest">Opération</span>
                                                                     <div>{getOperationBadge(log.operation)}</div>
                                                                 </div>
                                                                 <div className="space-y-1">
-                                                                    <span className="text-[10px] uppercase font-black text-muted-foreground tracking-widest">Document</span>
-                                                                    <span className="font-black text-primary uppercase text-xs tracking-tighter">
+                                                                    <span className="text-xs uppercase font-semibold text-muted-foreground tracking-widest">Document</span>
+                                                                    <span className="font-semibold text-primary uppercase text-xs tracking-tighter">
                                                                         {getDocumentName(log.table_name)}
                                                                     </span>
                                                                 </div>

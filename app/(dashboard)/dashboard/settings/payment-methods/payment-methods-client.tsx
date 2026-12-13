@@ -68,9 +68,9 @@ export function PaymentMethodsClient({ initialMethods }: { initialMethods: any[]
 
       <div className="grid gap-4">
         {methods.map(m => (
-          <div key={m.id} className="flex justify-between items-center p-4 bg-white dark:bg-slate-900 border rounded-lg shadow-sm">
+          <div key={m.id} className="flex justify-between items-center p-4 bg-white border rounded-lg shadow-sm">
             <div className="flex items-center gap-4">
-              <div className={`p-2 rounded-full ${m.is_active ? 'bg-green-100 text-green-600' : 'bg-slate-100 text-slate-400'}`}>
+              <div className={`p-2 rounded-full ${m.is_active ? 'bg-green-100 text-green-600' : 'bg-muted text-muted-foreground'}`}>
                 <CheckCircle2 className="h-5 w-5" />
               </div>
               <span className={`font-semibold text-lg ${!m.is_active && 'text-muted-foreground'}`}>{m.name}</span>
