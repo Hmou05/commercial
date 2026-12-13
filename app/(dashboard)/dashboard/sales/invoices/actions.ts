@@ -237,7 +237,10 @@ export async function createInvoiceFromDeliveryNote(
         await query(`UPDATE sales_delivery_notes SET invoiced = TRUE WHERE id = $1`, [dnId])
       }
 
-      // 3. Copy Items
+      // 3. Copy Items. NB: sales_delivery_note_items.total stores the line's
+      // TTC amount, while sales_invoice_items.total stores HT — copying the
+      // value verbatim (and applying the tax a second time in the totals) was
+      // producing invoices worth 1.x times the DN. Recompute HT here.
       await query(
         `INSERT INTO sales_invoice_items (invoice_id, product_id, qty, price, total, order_no)
          SELECT
@@ -245,32 +248,40 @@ export async function createInvoiceFromDeliveryNote(
            product_id,
            qty,
            price,
-           total,
+           qty * price,
            order_no
          FROM sales_delivery_note_items sdn_items
          WHERE delivery_note_id = ANY($2)`,
         [invoiceId, ids]
       )
 
-      // 4. Update Invoice Totals server-side from the copied items
+      // 4. Update Invoice Totals server-side from the copied items — always
+      // recomputed from qty × price × the product's tax rate, never from the
+      // stored total column (whose semantics differ between tables).
       await query(
         `UPDATE sales_invoices
          SET
-           total_ht = (SELECT COALESCE(SUM(total), 0) FROM sales_invoice_items WHERE invoice_id = $1),
+           total_ht = (
+             SELECT COALESCE(SUM(sii.qty * sii.price), 0)
+             FROM sales_invoice_items sii
+             WHERE sii.invoice_id = $1
+           ),
            total_ttc = (
              SELECT COALESCE(SUM(
-               sii.total * (1 + (SELECT rate FROM tax WHERE id = p.tax_id)/100)
+               sii.qty * sii.price * (1 + COALESCE(t.rate, 0)/100)
              ), 0)
              FROM sales_invoice_items sii
              JOIN products p ON p.id = sii.product_id
+             LEFT JOIN tax t ON p.tax_id = t.id
              WHERE sii.invoice_id = $1
            ),
            total_tva = (
              SELECT COALESCE(SUM(
-               sii.total * ((SELECT rate FROM tax WHERE id = p.tax_id)/100)
+               sii.qty * sii.price * COALESCE(t.rate, 0)/100
              ), 0)
              FROM sales_invoice_items sii
              JOIN products p ON p.id = sii.product_id
+             LEFT JOIN tax t ON p.tax_id = t.id
              WHERE sii.invoice_id = $1
            )
          WHERE id = $1`,
