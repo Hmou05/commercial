@@ -89,7 +89,7 @@ export function LineItemsTable({
                       />
                     </div>
                     {line.product_id && products.find(p => p.id === line.product_id)?.stock !== undefined && (
-                      <div className="mt-1 text-[10px] text-muted-foreground">
+                      <div className="mt-1 text-[11px] text-muted-foreground">
                         Stock actuel: {products.find(p => p.id === line.product_id)?.stock}
                       </div>
                     )}

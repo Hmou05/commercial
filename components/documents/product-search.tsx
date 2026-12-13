@@ -101,7 +101,7 @@ export function ProductSearch({ products, onSelect, value, placeholder = "Search
                                             <span>{product.name}</span>
                                             {product.stock !== undefined && (
                                                 <span className={cn(
-                                                    "text-[10px] font-medium px-1.5 py-0.5 rounded-full",
+                                                    "text-[11px] font-medium px-1.5 py-0.5 rounded-full",
                                                     product.stock > 0 ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
                                                 )}>
                                                     Stock: {product.stock}
@@ -109,10 +109,10 @@ export function ProductSearch({ products, onSelect, value, placeholder = "Search
                                             )}
                                         </div>
                                         {product.sell_price !== undefined && (
-                                            <span className="text-[10px] text-muted-foreground">{product.sell_price.toFixed(2)} MAD</span>
+                                            <span className="text-[11px] text-muted-foreground">{product.sell_price.toFixed(2)} MAD</span>
                                         )}
                                         {customerPrices?.[product.id] !== undefined && (
-                                            <span className="text-[10px] text-blue-600 font-medium">
+                                            <span className="text-[11px] font-medium">
                                                 Dernier prix client: {customerPrices[product.id].toFixed(2)} MAD
                                             </span>
                                         )}
