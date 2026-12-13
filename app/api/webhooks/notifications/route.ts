@@ -1,4 +1,7 @@
-import { query, queryOne } from "@/lib/db"
+import { getDb } from "@/lib/drizzle"
+import { appuser } from "@/drizzle/schema"
+import { query } from "@/lib/db"
+import { and, eq } from "drizzle-orm"
 import { type NextRequest, NextResponse } from "next/server"
 
 // Fail closed: the endpoint is disabled until WEBHOOK_SECRET is configured.
@@ -32,10 +35,11 @@ export async function POST(request: NextRequest) {
         }
 
         // Find user ID from username
-        const user = await queryOne<{ id: number }>(
-            "SELECT id FROM appuser WHERE username = $1 AND is_active = true",
-            [username]
-        )
+        const [user] = await getDb()
+            .select({ id: appuser.id })
+            .from(appuser)
+            .where(and(eq(appuser.username, String(username)), eq(appuser.isActive, true)))
+            .limit(1)
 
         if (!user) {
             return NextResponse.json({ error: `User '${username}' not found or inactive` }, { status: 404 })

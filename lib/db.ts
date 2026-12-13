@@ -9,8 +9,7 @@ let pool: Pool | null = null
 let lastConnectionTime = 0
 const CONNECTION_TIMEOUT = 5 * 60 * 1000 // 5 minutes
 
-function getPool() {
-  const now = Date.now()
+export function getPool() {  const now = Date.now()
 
   if (pool && now - lastConnectionTime > CONNECTION_TIMEOUT) {
     pool.end()

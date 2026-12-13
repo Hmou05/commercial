@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server"
-import { query } from "@/lib/db"
+import { and, eq, ne } from "drizzle-orm"
+import { getDb } from "@/lib/drizzle"
+import { appuser } from "@/drizzle/schema"
 import { getSession } from "@/lib/auth"
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -14,24 +16,42 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     const body = await request.json()
     const { firstName, lastName, username, email, role } = body
 
-    // Check if email is already taken by another user
-    const existingEmail = await query(`SELECT id FROM appuser WHERE email = $1 AND id != $2`, [email, id])
-    if (existingEmail.length > 0) {
+    const db = getDb()
+
+    // Check if email or username is already taken by another user
+    const [clash] = await db
+      .select({ id: appuser.id, email: appuser.email, username: appuser.username })
+      .from(appuser)
+      .where(and(ne(appuser.id, id), eq(appuser.email, String(email))))
+      .limit(1)
+    if (clash) {
       return NextResponse.json({ error: "Email already in use" }, { status: 400 })
     }
 
-    // Check if username is already taken by another user
-    const existingUsername = await query(`SELECT id FROM appuser WHERE username = $1 AND id != $2`, [username, id])
-    if (existingUsername.length > 0) {
+    const [clashByName] = await db
+      .select({ id: appuser.id })
+      .from(appuser)
+      .where(and(ne(appuser.id, id), eq(appuser.username, String(username))))
+      .limit(1)
+    if (clashByName) {
       return NextResponse.json({ error: "Username already in use" }, { status: 400 })
     }
 
-    await query(
-      `UPDATE appuser SET 
-        first_name = $1, last_name = $2, username = $3, email = $4, role = $5, updated_at = NOW()
-      WHERE id = $6`,
-      [firstName, lastName, username, email, role, id],
-    )
+    if (!["ADMIN", "MANAGER", "SALES", "WAREHOUSE"].includes(String(role))) {
+      return NextResponse.json({ error: "Invalid role" }, { status: 400 })
+    }
+
+    await db
+      .update(appuser)
+      .set({
+        firstName: String(firstName),
+        lastName: String(lastName ?? ""),
+        username: String(username),
+        email: String(email),
+        role: String(role),
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(appuser.id, id))
 
     return NextResponse.json({ success: true })
   } catch (error) {
@@ -55,7 +75,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       return NextResponse.json({ error: "Cannot delete your own account" }, { status: 400 })
     }
 
-    await query(`UPDATE appuser SET is_active = false WHERE id = $1`, [id])
+    await getDb().update(appuser).set({ isActive: false }).where(eq(appuser.id, id))
 
     return NextResponse.json({ success: true })
   } catch (error) {

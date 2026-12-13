@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server"
+import { asc, eq, or } from "drizzle-orm"
+import { getDb } from "@/lib/drizzle"
+import { appuser } from "@/drizzle/schema"
 import { getUserSession, hashPassword } from "@/lib/auth"
-import { query } from "@/lib/db"
 
 export async function GET() {
   try {
@@ -9,19 +11,19 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const users = await query(
-      `SELECT 
-        id,
-        first_name,
-        last_name,
-        username,
-        email,
-        role,
-        is_active,
-        created_at
-      FROM appuser
-      ORDER BY username`,
-    )
+    const users = await getDb()
+      .select({
+        id: appuser.id,
+        firstName: appuser.firstName,
+        lastName: appuser.lastName,
+        username: appuser.username,
+        email: appuser.email,
+        role: appuser.role,
+        isActive: appuser.isActive,
+        createdAt: appuser.createdAt,
+      })
+      .from(appuser)
+      .orderBy(asc(appuser.username))
 
     return NextResponse.json({ success: true, data: users })
   } catch (error) {
@@ -51,20 +53,30 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid role" }, { status: 400 })
     }
 
-    // Check if user already exists
-    const existingUser = await query(`SELECT id FROM appuser WHERE username = $1 OR email = $2`, [username, email])
-    if (existingUser.length > 0) {
+    const db = getDb()
+
+    // Check if the username or email is already taken.
+    const [existing] = await db
+      .select({ id: appuser.id })
+      .from(appuser)
+      .where(or(eq(appuser.username, username), eq(appuser.email, email)))
+      .limit(1)
+    if (existing) {
       return NextResponse.json({ error: "Username or email already in use" }, { status: 400 })
     }
 
     // Store only the bcrypt hash of the password.
     const passwordHash = await hashPassword(password)
 
-    await query(
-      `INSERT INTO appuser (first_name, last_name, username, email, password, role, is_active)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [firstName || username, lastName || "", username, email, passwordHash, role, true],
-    )
+    await db.insert(appuser).values({
+      firstName: firstName || username,
+      lastName: lastName || "",
+      username,
+      email,
+      password: passwordHash,
+      role,
+      isActive: true,
+    })
 
     return NextResponse.json({ success: true })
   } catch (error) {

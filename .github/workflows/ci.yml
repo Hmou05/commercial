@@ -60,6 +60,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Run smoke test (drops & recreates the disposable CI database)
         run: node scripts/db-smoke.mjs
+      - name: Drizzle integration tests against the same database
+        run: pnpm test
 
   build:
     name: Next.js build

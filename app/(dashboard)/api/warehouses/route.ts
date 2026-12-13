@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server"
-import { query } from "@/lib/db"
+import { asc } from "drizzle-orm"
+import { getDb } from "@/lib/drizzle"
+import { warehouses } from "@/drizzle/schema"
 import { getSession } from "@/lib/auth"
 
 export async function GET() {
@@ -9,11 +11,10 @@ export async function GET() {
   }
 
   try {
-    const result = await query(`
-      SELECT id, name, location as address
-      FROM warehouses
-      ORDER BY name
-    `)
+    const result = await getDb()
+      .select({ id: warehouses.id, name: warehouses.name, address: warehouses.location })
+      .from(warehouses)
+      .orderBy(asc(warehouses.name))
     return NextResponse.json(result)
   } catch (error) {
     console.error("Error fetching warehouses:", error)

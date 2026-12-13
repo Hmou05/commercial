@@ -92,6 +92,14 @@ it is used for fresh installs (Docker first boot) and by the automated smoke tes
 database created before 2026-12-13, apply the archived upgrade scripts in
 `scripts/_archive/` (p0-auth, then p1-document-flows).
 
+### Data access
+
+Queries run through the same connection pool two ways: raw parameterized SQL
+(`lib/db.ts`) and a typed [Drizzle ORM](https://orm.drizzle.team/) client
+(`lib/drizzle.ts`). The Drizzle schema (`drizzle/schema.ts`) is **generated** by
+introspection — `pnpm db:pull` — and never hand-edited; a CI test fails when it
+drifts from `scripts/schema.sql`.
+
 ### Tests & CI
 
 `pnpm test` runs unit tests (session tokens, document math). `pnpm lint` and

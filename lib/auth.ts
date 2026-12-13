@@ -1,13 +1,16 @@
 import bcrypt from "bcryptjs"
 import { cookies, headers } from "next/headers"
-import { queryOne, query } from "./db"
+import { and, eq } from "drizzle-orm"
+import { getDb } from "./drizzle"
+import { appuser } from "@/drizzle/schema"
+import { query } from "./db"
 import {
   SESSION_COOKIE_NAME,
   SESSION_TTL_SECONDS,
   createSessionToken,
   verifySessionToken,
 } from "./session-token"
-import type { appuser, UserSession } from "./types"
+import type { UserSession } from "./types"
 
 const SALT_ROUNDS = 12
 
@@ -50,14 +53,18 @@ export async function getSession(): Promise<UserSession | null> {
     return null
   }
 
-  const user = await queryOne<appuser>(
-    `
-    SELECT id, username, first_name, last_name, email, role
-    FROM appuser
-    WHERE id = $1 AND is_active = true
-  `,
-    [userId],
-  )
+  const [user] = await getDb()
+    .select({
+      id: appuser.id,
+      username: appuser.username,
+      first_name: appuser.firstName,
+      last_name: appuser.lastName,
+      email: appuser.email,
+      role: appuser.role,
+    })
+    .from(appuser)
+    .where(and(eq(appuser.id, userId), eq(appuser.isActive, true)))
+    .limit(1)
 
   if (!user) {
     return null
@@ -96,14 +103,24 @@ export async function login(
 
   const isEmail = username.includes("@")
 
-  const user = await queryOne<appuser>(
-    `
-    SELECT id, username, first_name, last_name, email, password, role
-    FROM appuser
-    WHERE ${isEmail ? "email" : "username"} = $1 AND is_active = true
-  `,
-    [username],
-  )
+  const [user] = await getDb()
+    .select({
+      id: appuser.id,
+      username: appuser.username,
+      first_name: appuser.firstName,
+      last_name: appuser.lastName,
+      email: appuser.email,
+      password: appuser.password,
+      role: appuser.role,
+    })
+    .from(appuser)
+    .where(
+      and(
+        isEmail ? eq(appuser.email, username) : eq(appuser.username, username),
+        eq(appuser.isActive, true),
+      ),
+    )
+    .limit(1)
 
   if (!user) {
     await recordLoginFailure(username, undefined)

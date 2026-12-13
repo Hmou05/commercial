@@ -55,6 +55,14 @@ flowchart LR
   `AUTH_SECRET`), login rate limiting, login events in `audit_logs`.
 - **Caching** — none beyond Next's own request cache; the old in-process TTL map
   was removed with the dead-code sweep.
+- **Data access** — two layers over the same `node-postgres` pool:
+  raw parameterized SQL helpers (`lib/db.ts`, incl. `withTransaction()`) and a
+  typed **Drizzle ORM** client (`lib/drizzle.ts`, schema introspected into
+  `drizzle/schema.ts` via `pnpm db:pull`). Security-critical and new read/CRUD
+  paths use Drizzle; money flows and trigger-heavy writes stay on raw SQL.
+  `scripts/schema.sql` remains the database source of truth (triggers/views live
+  only in SQL); `tests/drizzle-coverage.test.ts` fails CI if the typed schema
+  drifts from it.
 
 ## Deliberately not present (yet)
 

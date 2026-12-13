@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server"
-import { query } from "@/lib/db"
+import { eq } from "drizzle-orm"
+import { getDb } from "@/lib/drizzle"
+import { appuser } from "@/drizzle/schema"
 import { getSession } from "@/lib/auth"
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -12,7 +14,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const { id: idStr } = await params
     const id = Number(idStr)
 
-    await query(`UPDATE appuser SET is_active = true WHERE id = $1`, [id])
+    await getDb().update(appuser).set({ isActive: true }).where(eq(appuser.id, id))
 
     return NextResponse.json({ success: true })
   } catch (error) {
