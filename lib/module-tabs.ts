@@ -1,20 +1,18 @@
-import { LayoutDashboard, type LucideIcon } from "lucide-react"
 import { dataNavItems, salesNavItems, purchasingNavItems, adminNavItems } from "./navigation"
 
-// One row of object tabs per module, Lightning-style: a leading
-// «Tableau de bord» pointing at the global dashboard (so it never
-// duplicates a module entry), then the module's sidebar entries verbatim
-// (single source of truth in lib/navigation.ts).
+// One row of object tabs per module, Lightning-style: the module's
+// navigation entries verbatim (single source of truth in lib/navigation.ts).
+// The dashboard itself lives behind the home icon in the header, not a tab.
 export interface ModuleTab {
     title: string
     href: string
-    icon: LucideIcon
+    icon: import("lucide-react").LucideIcon
 }
 
 interface NavItem {
     title: string
     href: string
-    icon: LucideIcon
+    icon: import("lucide-react").LucideIcon
 }
 
 const navByModule: Record<string, NavItem[]> = {
@@ -34,10 +32,7 @@ export const moduleLandings: Record<string, string> = {
 
 export function tabsForModule(module: string): ModuleTab[] {
     const items: NavItem[] = navByModule[module] ?? navByModule.data
-    return [
-        { title: "Tableau de bord", href: "/dashboard", icon: LayoutDashboard },
-        ...items.map((item) => ({ title: item.title, href: item.href, icon: item.icon })),
-    ]
+    return items.map((item) => ({ title: item.title, href: item.href, icon: item.icon }))
 }
 
 export const moduleLabels: Record<string, string> = {

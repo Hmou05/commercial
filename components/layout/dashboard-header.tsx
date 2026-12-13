@@ -40,6 +40,17 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
     <header className="sticky top-0 z-30">
       {/* Global bar */}
       <div className="flex h-12 items-center gap-2 border-b border-border bg-background px-3">
+        <Link
+          href="/dashboard"
+          aria-label="Tableau de bord"
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors ${
+            pathname === "/dashboard"
+              ? "bg-accent text-primary"
+              : "text-muted-foreground hover:bg-accent hover:text-foreground"
+          }`}
+        >
+          <LayoutDashboard className="h-4 w-4" />
+        </Link>
         {/* Module switcher */}
         <DropdownMenu>
           <DropdownMenuTrigger
@@ -129,9 +140,17 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
 
       {/* Object tabs */}
       <nav className="flex h-10 items-stretch overflow-x-auto border-b border-border bg-background" aria-label="Navigation du module">
-        {tabs.map((tab, index) => {
-          const active =
-            index === 0 ? pathname === tab.href : (pathname?.startsWith(tab.href) ?? false)
+        {tabs.map((tab) => {
+          // Longest-prefix wins so a parent (Stock) never lights up next to
+          // its own child (Mouvements).
+          const matches = tabs.filter(
+            (t) => (pathname === t.href) || (pathname?.startsWith(t.href + "/") ?? false),
+          )
+          const longest = matches.reduce(
+            (best, t) => (t.href.length > (best?.href.length ?? -1) ? t : best),
+            undefined as (typeof tabs)[number] | undefined,
+          )
+          const active = longest?.href === tab.href
           return (
             <Link
               key={tab.href}
