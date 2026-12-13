@@ -1,4 +1,5 @@
 import type { NotificationPreference } from "./types"
+import { defaultSoundFor, playNotificationSound } from "@/lib/notification-sounds"
 
 /**
  * Browser Desktop Notifications
@@ -37,37 +38,7 @@ export async function sendDesktopNotification(
  * Play sound alert
  */
 export function playSoundAlert(soundType: "info" | "warning" | "urgent" = "info"): void {
-  try {
-    const audio = new Audio()
-
-    // Map sound types to frequencies for beep generation
-    const soundConfig = {
-      info: { frequency: 800, duration: 200 },
-      warning: { frequency: 600, duration: 300 },
-      urgent: { frequency: 400, duration: 500 },
-    }
-
-    const config = soundConfig[soundType]
-
-    // Create AudioContext for generating beep sounds
-    const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)()
-    const oscillator = audioContext.createOscillator()
-    const gainNode = audioContext.createGain()
-
-    oscillator.connect(gainNode)
-    gainNode.connect(audioContext.destination)
-
-    oscillator.frequency.value = config.frequency
-    oscillator.type = "sine"
-
-    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime)
-    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + config.duration / 1000)
-
-    oscillator.start(audioContext.currentTime)
-    oscillator.stop(audioContext.currentTime + config.duration / 1000)
-  } catch (error) {
-    console.error("Error playing sound:", error)
-  }
+  playNotificationSound(defaultSoundFor(soundType), 0.5)
 }
 
 /**

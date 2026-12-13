@@ -9,6 +9,8 @@ import { ArrowLeft, Bell, Volume2, Monitor } from "lucide-react"
 import Link from "next/link"
 
 import { requestNotificationPermission } from "@/lib/notification-channels"
+import { DEFAULT_SOUND, NOTIFICATION_SOUNDS, playNotificationSound, resolveSoundLabel } from "@/lib/notification-sounds"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,6 +25,9 @@ import PageHeader from "@/components/layout/PageHeader"
 export default function NotificationsPage() {
   const [preferences, setPreferences] = useState<any[]>([])
   const [isSaving, setIsSaving] = useState(false)
+  const [sound, setSound] = useState<string>(DEFAULT_SOUND)
+  const [volume, setVolume] = useState(50)
+  const [isSavingSound, setIsSavingSound] = useState(false)
   const [desktopPermission, setDesktopPermission] = useState<NotificationPermission>("default")
   const [alertOpen, setAlertOpen] = useState(false)
   const [alertContent, setAlertContent] = useState({ title: "", description: "" })
@@ -32,6 +37,15 @@ export default function NotificationsPage() {
     if ("Notification" in window) {
       setDesktopPermission(Notification.permission)
     }
+    // Chosen sound + volume live in the generic settings table
+    fetch("/api/settings?category=notifications")
+      .then((r) => (r.ok ? r.json() : ({ data: {} } as any)))
+      .then((d) => {
+        const data = d?.data ?? {}
+        if (typeof data.sound === "string") setSound(data.sound)
+        if (typeof data.volume === "number") setVolume(Math.round(Math.max(0, Math.min(1, data.volume)) * 100))
+      })
+      .catch(() => {})
   }, [])
 
   async function loadPreferences() {
@@ -43,6 +57,30 @@ export default function NotificationsPage() {
       }
     } catch (error) {
       console.error("Error loading preferences:", error)
+    }
+  }
+
+  async function saveSound(nextSound: string, nextVolume: number) {
+    setIsSavingSound(true)
+    try {
+      const response = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category: "notifications",
+          settings: { sound: nextSound, volume: Math.max(0, Math.min(1, nextVolume / 100)) },
+        }),
+      })
+      if (response.ok) {
+        showAlert("Succès", "Configuration du son enregistrée.")
+      } else {
+        showAlert("Erreur", "L'enregistrement du son a échoué.")
+      }
+    } catch (error) {
+      console.error("Error saving sound settings:", error)
+      showAlert("Erreur", "L'enregistrement du son a échoué.")
+    } finally {
+      setIsSavingSound(false)
     }
   }
 
@@ -215,6 +253,79 @@ export default function NotificationsPage() {
                 </Button>
               </div>
             </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Son de notification</CardTitle>
+          <CardDescription>Choisissez la sonnerie et le volume des alertes sonores</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="flex-1">
+              <Label className="text-sm font-medium">Sonnerie</Label>
+              <Select value={sound} onValueChange={(v) => setSound(v)}>
+                <SelectTrigger className="w-full mt-1.5">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {NOTIFICATION_SOUNDS.map((sd) => (
+                    <SelectItem key={sd.key} value={sd.key}>
+                      {sd.label} — {sd.description}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="shrink-0 mt-6"
+              onClick={() => playNotificationSound(sound, volume / 100)}
+            >
+              <Volume2 className="mr-2 h-4 w-4" />
+              Écouter
+            </Button>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between">
+              <Label className="text-sm font-medium">Volume</Label>
+              <span className="text-sm font-mono text-muted-foreground">{volume} %</span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={volume}
+              onChange={(e) => {
+                const v = Number(e.target.value)
+                setVolume(v)
+              }}
+              onMouseUp={() => playNotificationSound(sound, volume / 100)}
+              onTouchEnd={() => playNotificationSound(sound, volume / 100)}
+              className="mt-2 w-full accent-[var(--primary)] cursor-pointer"
+              aria-label="Volume des notifications"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setSound(DEFAULT_SOUND)
+                setVolume(50)
+              }}
+            >
+              Par défaut
+            </Button>
+            <Button size="sm" disabled={isSavingSound} onClick={() => void saveSound(sound, volume)}>
+              {isSavingSound ? "Enregistrement…" : "Enregistrer le son"}
+            </Button>
           </div>
         </CardContent>
       </Card>

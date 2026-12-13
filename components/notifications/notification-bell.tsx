@@ -1,12 +1,12 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Bell, X, Check, AlertCircle, Info, AlertTriangle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
 import { formatDateTime } from "@/lib/date-utils"
-import { playSoundAlert } from "@/lib/notification-channels"
+import { isKnownSound, playNotificationSound, defaultSoundFor } from "@/lib/notification-sounds"
 
 interface Notification {
   id: number
@@ -30,10 +30,23 @@ export function NotificationBell() {
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [open, setOpen] = useState(false)
   const [lastCount, setLastCount] = useState(0)
+  const soundRef = useRef<{ sound?: string; volume: number }>({ volume: 0.5 })
 
   useEffect(() => {
     fetchNotifications()
     const interval = setInterval(fetchNotifications, 30000)
+
+    // The sound the user chose in Settings (key + volume).
+    fetch("/api/settings?category=notifications")
+      .then((r) => (r.ok ? r.json() : ({ data: {} } as any)))
+      .then((d) => {
+        const data = d?.data ?? {}
+        soundRef.current = {
+          sound: isKnownSound(data.sound) ? data.sound : undefined,
+          volume: typeof data.volume === "number" ? data.volume : 0.5,
+        }
+      })
+      .catch(() => {})
 
     return () => clearInterval(interval)
   }, [])
@@ -44,13 +57,9 @@ export function NotificationBell() {
       const hasUrgent = notifications.some((n) => !n.is_read && n.priority === "URGENT")
       const hasWarning = notifications.some((n) => !n.is_read && n.notification_type === "LOW_STOCK")
 
-      if (hasUrgent) {
-        playSoundAlert("urgent")
-      } else if (hasWarning) {
-        playSoundAlert("warning")
-      } else {
-        playSoundAlert("info")
-      }
+      const kind = hasUrgent ? "urgent" : hasWarning ? "warning" : "info"
+      const { sound, volume } = soundRef.current
+      playNotificationSound(sound ?? defaultSoundFor(kind), volume)
     }
     setLastCount(unreadCount)
   }, [notifications])
