@@ -13,9 +13,6 @@ import {
     Pie,
     Cell,
 } from "recharts"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-
-const COLORS = ["#3b82f6", "#2563eb", "#1d4ed8", "#1e40af", "#1e3a8a"]
 
 interface SalesTrendChartProps {
     data: any[]
@@ -23,24 +20,43 @@ interface SalesTrendChartProps {
 
 export function SalesTrendChart({ data }: SalesTrendChartProps) {
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Sales Trend</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                    <LineChart data={data}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="month" />
-                        <YAxis />
-                        <Tooltip />
-                        <Legend />
-                        <Line type="monotone" dataKey="revenue" stroke="#3b82f6" name="Revenue (MAD)" />
-                        <Line type="monotone" dataKey="invoiceCount" stroke="#2563eb" name="Invoice Count" yAxisId="right" />
-                    </LineChart>
-                </ResponsiveContainer>
-            </CardContent>
-        </Card>
+        <ResponsiveContainer width="100%" height={300}>
+            <LineChart data={data}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                <XAxis dataKey="month" tick={{ fontSize: 12, fill: "var(--muted-foreground)" }} />
+                <YAxis yAxisId="left" tick={{ fontSize: 12, fill: "var(--muted-foreground)" }} />
+                <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 12, fill: "var(--muted-foreground)" }} />
+                <Tooltip
+                    cursor={{ stroke: "var(--border)", strokeDasharray: "3 3" }}
+                    contentStyle={{
+                        background: "var(--popover)",
+                        border: "1px solid var(--border)",
+                        borderRadius: 8,
+                        color: "var(--popover-foreground)",
+                    }}
+                    formatter={(value: number, name: string) => [value.toLocaleString("fr-FR"), name]}
+                />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Line
+                    type="monotone"
+                    dataKey="revenue"
+                    stroke="var(--chart-1)"
+                    name="Chiffre d'affaires (MAD)"
+                    yAxisId="left"
+                    strokeWidth={2}
+                    dot={false}
+                />
+                <Line
+                    type="monotone"
+                    dataKey="invoiceCount"
+                    stroke="var(--chart-2)"
+                    name="Nombre de factures"
+                    yAxisId="right"
+                    strokeWidth={2}
+                    dot={false}
+                />
+            </LineChart>
+        </ResponsiveContainer>
     )
 }
 
@@ -53,36 +69,37 @@ interface InventoryHealthChartProps {
 }
 
 export function InventoryHealthChart({ metrics }: InventoryHealthChartProps) {
+    const inStock = Math.max(metrics.totalProducts - metrics.lowStockCount - metrics.outOfStockCount, 0)
+    const data = [
+        { name: "En stock", value: inStock, fill: "var(--chart-5)" },
+        { name: "Stock faible", value: metrics.lowStockCount, fill: "var(--chart-2)" },
+        { name: "Rupture", value: metrics.outOfStockCount, fill: "var(--destructive)" },
+    ]
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Inventory Health</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <ResponsiveContainer width="100%" height={250}>
-                    <PieChart>
-                        <Pie
-                            data={[
-                                { name: "In Stock", value: metrics.totalProducts - metrics.lowStockCount },
-                                { name: "Low Stock", value: metrics.lowStockCount - metrics.outOfStockCount },
-                                { name: "Out of Stock", value: metrics.outOfStockCount },
-                            ]}
-                            cx="50%"
-                            cy="50%"
-                            labelLine={false}
-                            label={({ name, value }) => `${name}: ${value}`}
-                            outerRadius={80}
-                            fill="#8884d8"
-                            dataKey="value"
-                        >
-                            {COLORS.map((color, index) => (
-                                <Cell key={`cell-${index}`} fill={color} />
-                            ))}
-                        </Pie>
-                        <Tooltip />
-                    </PieChart>
-                </ResponsiveContainer>
-            </CardContent>
-        </Card>
+        <ResponsiveContainer width="100%" height={250}>
+            <PieChart>
+                <Pie
+                    data={data}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({ name, value }) => `${name} : ${value}`}
+                    outerRadius={80}
+                    dataKey="value"
+                >
+                    {data.map((entry) => (
+                        <Cell key={entry.name} fill={entry.fill} />
+                    ))}
+                </Pie>
+                <Tooltip
+                    contentStyle={{
+                        background: "var(--popover)",
+                        border: "1px solid var(--border)",
+                        borderRadius: 8,
+                        color: "var(--popover-foreground)",
+                    }}
+                />
+            </PieChart>
+        </ResponsiveContainer>
     )
 }

@@ -12,8 +12,6 @@ import { SalesTrendChart, InventoryHealthChart } from "./analytics-charts"
 import { DollarSign, TrendingUp, Package } from "lucide-react"
 import PageHeader from "@/components/layout/PageHeader"
 
-const COLORS = ["#3b82f6", "#2563eb", "#1d4ed8", "#1e40af", "#1e3a8a"]
-
 export default async function AnalyticsPage() {
   const session = await getSession()
   const [salesMetrics, purchasingMetrics, inventoryMetrics, topProducts, topCustomers, salesOverTime] =
@@ -36,55 +34,55 @@ export default async function AnalyticsPage() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+            <CardTitle className="text-sm font-medium">Chiffre d'affaires</CardTitle>
             <DollarSign className="h-4 w-4 text-green-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {salesMetrics.totalRevenue.toLocaleString("en-US", { style: "currency", currency: "MAD" })}
+              {salesMetrics.totalRevenue.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
             </div>
-            <p className="text-xs text-muted-foreground">{salesMetrics.totalInvoices} invoices</p>
+            <p className="text-xs text-muted-foreground">{salesMetrics.totalInvoices} factures</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Expenses</CardTitle>
+            <CardTitle className="text-sm font-medium">Dépenses d'achat</CardTitle>
             <TrendingUp className="h-4 w-4 text-orange-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {purchasingMetrics.totalExpenses.toLocaleString("en-US", { style: "currency", currency: "MAD" })}
+              {purchasingMetrics.totalExpenses.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
             </div>
-            <p className="text-xs text-muted-foreground">{purchasingMetrics.totalPurchaseOrders} orders</p>
+            <p className="text-xs text-muted-foreground">{purchasingMetrics.totalPurchaseOrders} commandes</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Gross Profit</CardTitle>
+            <CardTitle className="text-sm font-medium">Marge brute</CardTitle>
             <TrendingUp className="h-4 w-4 text-blue-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {profitMargin.toLocaleString("en-US", { style: "currency", currency: "MAD" })}
+              {profitMargin.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
             </div>
             <p className={`text-xs ${profitMarginPercent >= 0 ? "text-green-600" : "text-red-600"}`}>
-              {profitMarginPercent.toFixed(1)}% margin
+              {profitMarginPercent.toFixed(1)}% de marge
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Inventory Value</CardTitle>
+            <CardTitle className="text-sm font-medium">Valeur du stock</CardTitle>
             <Package className="h-4 w-4 text-purple-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {inventoryMetrics.totalStockValue.toLocaleString("en-US", { style: "currency", currency: "MAD" })}
+              {inventoryMetrics.totalStockValue.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
             </div>
-            <p className="text-xs text-muted-foreground">{inventoryMetrics.totalProducts} products</p>
+            <p className="text-xs text-muted-foreground">{inventoryMetrics.totalProducts} produits</p>
           </CardContent>
         </Card>
       </div>
@@ -92,25 +90,25 @@ export default async function AnalyticsPage() {
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Receivables Status</CardTitle>
+            <CardTitle className="text-base">État des créances</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
               <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">Collected</span>
+                <span className="text-sm text-muted-foreground">Encaissé</span>
                 <span className="font-semibold">
-                  {salesMetrics.paidAmount.toLocaleString("en-US", { style: "currency", currency: "MAD" })}
+                  {salesMetrics.paidAmount.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">Outstanding</span>
+                <span className="text-sm text-muted-foreground">En attente</span>
                 <span className="font-semibold text-orange-600">
-                  {salesMetrics.outstandingAmount.toLocaleString("en-US", { style: "currency", currency: "MAD" })}
+                  {salesMetrics.outstandingAmount.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
                 </span>
               </div>
               <div className="pt-2 border-t">
                 <div className="flex justify-between">
-                  <span className="text-sm font-medium">Collection Rate</span>
+                  <span className="text-sm font-medium">Taux de recouvrement</span>
                   <span className="font-semibold">
                     {(
                       (salesMetrics.paidAmount / (salesMetrics.paidAmount + salesMetrics.outstandingAmount)) *
@@ -126,25 +124,25 @@ export default async function AnalyticsPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Payables Status</CardTitle>
+            <CardTitle className="text-base">État des dettes</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
               <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">Paid</span>
+                <span className="text-sm text-muted-foreground">Payé</span>
                 <span className="font-semibold">
-                  {purchasingMetrics.paidAmount.toLocaleString("en-US", { style: "currency", currency: "MAD" })}
+                  {purchasingMetrics.paidAmount.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">Outstanding</span>
+                <span className="text-sm text-muted-foreground">En attente</span>
                 <span className="font-semibold text-red-600">
-                  {purchasingMetrics.outstandingAmount.toLocaleString("en-US", { style: "currency", currency: "MAD" })}
+                  {purchasingMetrics.outstandingAmount.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
                 </span>
               </div>
               <div className="pt-2 border-t">
                 <div className="flex justify-between">
-                  <span className="text-sm font-medium">Payment Rate</span>
+                  <span className="text-sm font-medium">Taux de règlement</span>
                   <span className="font-semibold">
                     {(
                       (purchasingMetrics.paidAmount /
@@ -162,7 +160,7 @@ export default async function AnalyticsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Sales Trend</CardTitle>
+          <CardTitle>Évolution du chiffre d'affaires</CardTitle>
         </CardHeader>
         <CardContent>
           <SalesTrendChart data={salesOverTime} />
@@ -172,18 +170,18 @@ export default async function AnalyticsPage() {
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Top 5 Products</CardTitle>
+            <CardTitle>Top 5 produits</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {topProducts.map((product, index) => (
+              {topProducts.map((product) => (
                 <div key={product.product_id} className="flex items-center justify-between">
                   <div>
                     <p className="font-semibold text-sm">{product.product_name}</p>
                     <p className="text-xs text-muted-foreground">{product.total_quantity} units sold</p>
                   </div>
                   <span className="text-sm font-semibold">
-                    {product.total_revenue.toLocaleString("en-US", { style: "currency", currency: "MAD" })}
+                    {product.total_revenue.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
                   </span>
                 </div>
               ))}
@@ -193,7 +191,7 @@ export default async function AnalyticsPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Top 5 Customers</CardTitle>
+            <CardTitle>Top 5 clients</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
@@ -204,7 +202,7 @@ export default async function AnalyticsPage() {
                     <p className="text-xs text-muted-foreground">{customer.total_invoices} invoices</p>
                   </div>
                   <span className="text-sm font-semibold">
-                    {customer.total_amount.toLocaleString("en-US", { style: "currency", currency: "MAD" })}
+                    {customer.total_amount.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
                   </span>
                 </div>
               ))}
@@ -214,24 +212,31 @@ export default async function AnalyticsPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <InventoryHealthChart metrics={inventoryMetrics} />
+        <Card>
+          <CardHeader>
+            <CardTitle>Santé du stock</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <InventoryHealthChart metrics={inventoryMetrics} />
+          </CardContent>
+        </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Inventory Metrics</CardTitle>
+            <CardTitle>Stock — indicateurs</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
               <div className="flex justify-between items-center pb-2 border-b">
-                <span className="text-sm text-muted-foreground">Total Products</span>
+                <span className="text-sm text-muted-foreground">Total produits</span>
                 <span className="font-semibold">{inventoryMetrics.totalProducts}</span>
               </div>
               <div className="flex justify-between items-center pb-2 border-b">
-                <span className="text-sm text-muted-foreground">Low Stock Items</span>
+                <span className="text-sm text-muted-foreground">Articles en stock faible</span>
                 <span className="font-semibold text-yellow-600">{inventoryMetrics.lowStockCount}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">Out of Stock</span>
+                <span className="text-sm text-muted-foreground">En rupture</span>
                 <span className="font-semibold text-red-600">{inventoryMetrics.outOfStockCount}</span>
               </div>
             </div>

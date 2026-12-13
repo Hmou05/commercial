@@ -126,9 +126,9 @@ export async function getInventoryMetrics(): Promise<InventoryMetrics> {
       out_of_stock: string
     }>(`
       SELECT
-        COALESCE(SUM(s.qty * p.price_ht), 0) as total_value,
+        COALESCE(SUM(s.qty * p.buy_price_ht), 0) as total_value,
         COUNT(DISTINCT s.product_id) as total_products,
-        SUM(CASE WHEN s.qty <= p.stock_alert THEN 1 ELSE 0 END) as low_stock,
+        SUM(CASE WHEN s.qty > 0 AND s.qty <= p.stock_alert THEN 1 ELSE 0 END) as low_stock,
         SUM(CASE WHEN s.qty = 0 THEN 1 ELSE 0 END) as out_of_stock
       FROM stock s
       JOIN products p ON s.product_id = p.id
@@ -233,7 +233,7 @@ export async function getSalesOverTime(months = 12): Promise<SalesData[]> {
     `)
 
     return results.map((row) => ({
-      month: new Date(row.month).toLocaleDateString("en-US", { month: "short", year: "numeric" }),
+      month: new Date(row.month).toLocaleDateString("fr-FR", { month: "short", year: "2-digit" }),
       revenue: Number.parseFloat(row.revenue || "0"),
       invoiceCount: Number.parseInt(row.invoice_count || "0"),
     }))
