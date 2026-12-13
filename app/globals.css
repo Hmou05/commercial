@@ -3,46 +3,49 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ── Salesforce Lightning Design System token mapping ──────────────────────
+   Light: gray canvas #f3f3f3 · white cards · brand blue #0176d3
+   Dark:  graphite canvas #181818 · raised cards #262626 · same brand blue  */
 :root {
-  --background: #fdfbf7;
-  --foreground: #2d2a26;
+  --background: #f3f3f3;
+  --foreground: #181818;
   --card: #ffffff;
-  --card-foreground: #2d2a26;
+  --card-foreground: #181818;
   --popover: #ffffff;
-  --popover-foreground: #2d2a26;
-  --primary: #d4a373;
+  --popover-foreground: #181818;
+  --primary: #0176d3;
   --primary-foreground: #ffffff;
-  --secondary: #fefae0;
-  --secondary-foreground: #606c38;
-  --muted: #f1f0ea;
-  --muted-foreground: #8a817c;
-  --accent: #e9c46a2f;
-  --accent-foreground: #bc6c25;
-  --destructive: #e76f51;
+  --secondary: #eaf5fe;
+  --secondary-foreground: #0b5cab;
+  --muted: #f3f3f3;
+  --muted-foreground: #444444;
+  --accent: #ebebeb;
+  --accent-foreground: #181818;
+  --destructive: #ea001e;
   --destructive-foreground: #ffffff;
-  --border: #e9e4db;
-  --input: #e9e4db;
-  --ring: #d4a373;
-  --chart-1: #d4a373;
-  --chart-2: #e9c46a;
-  --chart-3: #bc6c25;
-  --chart-4: #f4a261;
-  --chart-5: #e76f51;
+  --border: #e5e5e5;
+  --input: #c9c9c9;
+  --ring: #0176d3;
+  --chart-1: #0176d3;
+  --chart-2: #fe9339;
+  --chart-3: #0d9399;
+  --chart-4: #9065b9;
+  --chart-5: #2e844a;
   --radius: 0.5rem;
   --sidebar: #ffffff;
-  --sidebar-foreground: #2d2a26;
-  --sidebar-primary: #d4a373;
+  --sidebar-foreground: #181818;
+  --sidebar-primary: #0176d3;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #fcf9f1;
-  --sidebar-accent-foreground: #d4a373;
-  --sidebar-border: #f3f0e8;
-  --sidebar-ring: #d4a373;
+  --sidebar-accent: #eaf5fe;
+  --sidebar-accent-foreground: #014486;
+  --sidebar-border: #e5e5e5;
+  --sidebar-ring: #0176d3;
   --shadow-x: 0px;
-  --shadow-y: 4px;
-  --shadow-blur: 20px;
-  --shadow-spread: -4px;
-  --shadow-opacity: 0.08;
-  --shadow-color: #4a3f35;
+  --shadow-y: 2px;
+  --shadow-blur: 4px;
+  --shadow-spread: 0px;
+  --shadow-opacity: 0.06;
+  --shadow-color: #0e1a2b;
 }
 
 @layer base {
@@ -53,11 +56,6 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
-    background-image: url('/background.jfif');
-    background-size: cover;
-    background-position: center;
-    background-attachment: fixed;
-    background-repeat: no-repeat;
   }
 
   /* Smooth Scroll */
@@ -85,16 +83,13 @@
     @apply mx-auto w-full max-w-[1800px] px-4 md:px-8;
   }
 
+  /* Legacy aliases — kept while the page sweep removes every usage. */
   .glass {
-    @apply bg-white/60 backdrop-blur-2xl border border-white/40 shadow-xl shadow-amber-900/5;
+    @apply bg-card border border-border shadow-sm;
   }
 
   .glass-dark {
-    @apply bg-black/50 backdrop-blur-xl border border-white/10 shadow-2xl;
-  }
-
-  .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-br from-primary via-primary to-primary/40;
+    @apply bg-popover border border-border shadow-lg;
   }
 
   .animate-in-fade {
@@ -145,49 +140,49 @@
 }
 
 .dark {
-  --background: #171717;
+  --background: #181818;
   --foreground: #e5e5e5;
   --card: #262626;
   --card-foreground: #e5e5e5;
   --popover: #262626;
   --popover-foreground: #e5e5e5;
-  --primary: #3b82f6;
+  --primary: #0176d3;
   --primary-foreground: #ffffff;
   --secondary: #262626;
   --secondary-foreground: #e5e5e5;
   --muted: #262626;
-  --muted-foreground: #a3a3a3;
-  --accent: #1e3a8a;
-  --accent-foreground: #bfdbfe;
-  --destructive: #ef4444;
-  --destructive-foreground: #ffffff;
-  --border: #404040;
-  --input: #404040;
-  --ring: #3b82f6;
-  --chart-1: #60a5fa;
-  --chart-2: #3b82f6;
-  --chart-3: #2563eb;
-  --chart-4: #1d4ed8;
-  --chart-5: #1e40af;
-  --sidebar: #171717;
+  --muted-foreground: #adadad;
+  --accent: #2e2e2e;
+  --accent-foreground: #e5e5e5;
+  --destructive: #fe5c4c;
+  --destructive-foreground: #181818;
+  --border: #444444;
+  --input: #444444;
+  --ring: #1b96ff;
+  --chart-1: #1b96ff;
+  --chart-2: #fe9339;
+  --chart-3: #16b0a4;
+  --chart-4: #b07ad6;
+  --chart-5: #45c65a;
+  --sidebar: #181818;
   --sidebar-foreground: #e5e5e5;
-  --sidebar-primary: #3b82f6;
+  --sidebar-primary: #0176d3;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #1e3a8a;
-  --sidebar-accent-foreground: #bfdbfe;
-  --sidebar-border: #404040;
-  --sidebar-ring: #3b82f6;
+  --sidebar-accent: #12395c;
+  --sidebar-accent-foreground: #8ac2f5;
+  --sidebar-border: #3a3a3a;
+  --sidebar-ring: #1b96ff;
   --shadow-x: 0px;
   --shadow-y: 1px;
   --shadow-blur: 2px;
   --shadow-spread: 0px;
-  --shadow-opacity: 0.05;
+  --shadow-opacity: 0.35;
   --shadow-color: #000000;
 }
 
 @theme inline {
-  --font-sans: "Inter", "Inter Fallback";
-  --font-mono: "Geist Mono", "Geist Mono Fallback";
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -212,10 +207,11 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* SLDS radius scale: 2px small · 4px controls · 8px cards/modals */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -224,7 +220,7 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --font-serif: "Source Serif 4", "Source Serif 4 Fallback";
+  --font-serif: var(--font-source-serif), Georgia, serif;
   /* computed shadow variables below - do not modify */
   --shadow-2xs: var(--shadow-x) var(--shadow-y) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
   --shadow-xs: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) color-mix(in srgb, var(--shadow-color) calc(var(--shadow-opacity) * 100%), transparent);
