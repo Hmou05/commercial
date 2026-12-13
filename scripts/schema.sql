@@ -1016,14 +1016,14 @@ SELECT component_product_id,
     quantity
 FROM product_components
 WHERE kit_product_id = v_item.product_id LOOP
-INSERT INTO stock (product_id, warehouse_id, qty)
-VALUES (
-        v_comp.component_product_id,
-        v_warehouse_id,
-        v_item.qty * v_comp.quantity * v_factor
-    ) ON CONFLICT (product_id, warehouse_id) DO
-UPDATE
-SET qty = stock.qty + (v_item.qty * v_comp.quantity * v_factor);
+UPDATE stock
+SET qty = qty + (v_item.qty * v_comp.quantity * v_factor)
+WHERE product_id = v_comp.component_product_id
+    AND warehouse_id = v_warehouse_id;
+IF NOT FOUND THEN
+    INSERT INTO stock (product_id, warehouse_id, qty)
+    VALUES (v_comp.component_product_id, v_warehouse_id, v_item.qty * v_comp.quantity * v_factor);
+END IF;
 END LOOP;
 RETURN v_item;
 ELSIF v_product_type = 'service' THEN RETURN v_item;
@@ -1031,14 +1031,17 @@ END IF;
 -- Handle Simple Products
 IF (TG_OP = 'INSERT') THEN IF v_factor = 1 THEN PERFORM fn_calculate_wac(NEW.product_id, NEW.qty, NEW.price);
 END IF;
-INSERT INTO stock (product_id, warehouse_id, qty)
-VALUES (
-        NEW.product_id,
-        v_warehouse_id,
-        NEW.qty * v_factor
-    ) ON CONFLICT (product_id, warehouse_id) DO
-UPDATE
-SET qty = stock.qty + (NEW.qty * v_factor);
+-- Update-then-insert: CHECK constraints are evaluated on the
+-- pre-arbitration tuple, so INSERT ... ON CONFLICT with a negative
+-- delta fails stock_qty_check before the conflict branch runs.
+UPDATE stock
+SET qty = qty + (NEW.qty * v_factor)
+WHERE product_id = NEW.product_id
+    AND warehouse_id = v_warehouse_id;
+IF NOT FOUND THEN
+    INSERT INTO stock (product_id, warehouse_id, qty)
+    VALUES (NEW.product_id, v_warehouse_id, NEW.qty * v_factor);
+END IF;
 -- Mirror movement
 INSERT INTO stock_movements (
         warehouse_id,
@@ -1167,11 +1170,17 @@ PERFORM fn_apply_item_movement(comp.component_product_id,
 END LOOP;
 RETURN;
 END IF;
-INSERT INTO stock (product_id, warehouse_id, qty)
-VALUES (p_product_id, p_warehouse_id, p_signed_qty)
-ON CONFLICT (product_id, warehouse_id) DO
-UPDATE
-SET qty = stock.qty + p_signed_qty;
+-- Upsert with a delta that can be negative: the ON CONFLICT form cannot be
+-- used here because CHECK constraints are evaluated on the pre-arbitration
+-- tuple (a negative delta fails stock_qty_check before the conflict branch).
+-- Update first, insert only when the row does not exist yet.
+UPDATE stock
+SET qty = qty + p_signed_qty
+WHERE product_id = p_product_id AND warehouse_id = p_warehouse_id;
+IF NOT FOUND THEN
+    INSERT INTO stock (product_id, warehouse_id, qty)
+    VALUES (p_product_id, p_warehouse_id, p_signed_qty);
+END IF;
 INSERT INTO stock_movements (
         warehouse_id,
         product_id,
