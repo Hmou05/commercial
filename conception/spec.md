@@ -349,3 +349,6 @@ stock_movement_type	in, out	Movement direction
 stock_movement_source	sale, purchase, manual	Movement origin
 payment_method	cash, card, bank, cheque	Payment types
 product_type	simple, composed, service, box	Product classification
+
+---
+**Status: HISTORICAL — superseded as a faithful description by ARCHITECTURE.md.**<br/><br/>**Note (2026-12-13):** this document is kept for historical record. The implementation has diverged: no NextAuth (custom signed sessions), no Redis/BullMQ/S3, no Electron/Prisma, no transaction-scoped sequence diagrams (transactions now wrap server actions), and role names differ. The authoritative descriptions of what exists are ARCHITECTURE.md and the code. See also scripts/schema.sql for the real data model.

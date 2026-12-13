@@ -1,53 +1,71 @@
 # Architecture Overview
 
-This document shows a high-level architecture overview for the commercial ERP built with Next.js and TypeScript. It highlights the main runtime components, data stores, background workers, and external integrations.
+This document describes the system **as implemented** (updated 2026-12-13).
 
 ```mermaid
 flowchart LR
   subgraph Clients[Clients]
-    Browser[Web Browser (Next.js React UI)]
-    Mobile[Mobile App / PWA]
+    Browser[Web Browser (Next.js React UI, French)]
   end
 
-  Browser -->|HTTPS| CDN[CDN / Edge Cache]
-  Mobile -->|HTTPS| CDN
+  Browser -->|HTTPS| Next[Next.js 16 App Router<br/>(Server Components + Server Actions)<br/>(TypeScript)]
 
-  CDN --> Next[Next.js (Frontend, SSR/SSG, API Routes)\n(TypeScript)]
-  Next -->|Server-side / Server Actions| AppServer[App Server / Edge Runtime]
+  Next -->|node-postgres queries / server actions| AppServer[App Server / Node Runtime]
 
-  AppServer -->|reads/writes| DB[(PostgreSQL)]
-  DB -->|stored procedures| PLpgSQL[PL/pgSQL (business logic / triggers)]
+  AppServer -->|reads/writes| DB[(PostgreSQL 16)]
+  DB -->|business logic| Triggers[PL/pgSQL triggers & functions<br/>(document numbering, stock sync,<br/>WAC, payment status, audit)]
 
-  AppServer -->|cache| Redis[(Redis Cache)]
-  AppServer -->|enqueue jobs| Queue[(Job Queue - Redis / BullMQ)]
-  Queue --> Workers[Background Workers (TypeScript) - processing jobs]
+  AppServer -->|in-process Map| MemoryCache[Module-level caches<br/>(per-process, ephemeral)]
 
-  AppServer -->|object storage| S3[(S3-compatible Object Storage)]
-  AppServer -->|external APIs| External[External Services (Payments, Email, SMS, 3rd-party Integrations)]
-
-  CI[CI / CD (GitHub Actions)] --> Next
+  CI[GitHub Actions<br/>(lint, typecheck, unit tests,<br/>DB smoke tests, build)] --> Next
 
   subgraph Users[User Roles]
     Admin[Admin]
+    Manager[Manager]
     Sales[Sales]
-    Inventory[Inventory]
-    Accounting[Accounting]
+    Warehouse[Warehouse]
   end
 
   Admin --> Browser
+  Manager --> Browser
   Sales --> Browser
-  Inventory --> Browser
-  Accounting --> Browser
+  Warehouse --> Browser
 
   classDef infra fill:#f9f,stroke:#333,stroke-width:1px;
-  class CDN,AppServer,DB,Redis,Queue,S3,External,CI infra;
-
-  %% Notes
-  %% - AppServer represents Next.js server/edge runtime handling SSR, API routes, and server actions.
-  %% - PL/pgSQL is used for stored procedures / triggers and represents the database-side business logic.
-  %% - Background workers handle long-running tasks (reports, imports/exports, async processing).
+  class AppServer,DB,Triggers,MemoryCache,CI infra;
 ```
 
-Notes
-- Primary language: TypeScript; database uses PostgreSQL with some PL/pgSQL.
-- This is a conceptual overview — adjust component names and details to match the repo's actual implementation.
+## What actually exists
+
+- **Next.js 16.1.6 / React 19 / TypeScript (strict)** — App Router, server actions for all
+  document writes, `node-postgres` via a pooled connection (`lib/db.ts`), with an
+  `AsyncLocalStorage`-backed `withTransaction()` so multi-statement writes are atomic.
+- **PostgreSQL 16** — `scripts/schema.sql` is the single source of truth
+  (41 tables, 13 enums, 38+ indexes) plus:
+  - document numbering via sequences + BEFORE-INSERT triggers;
+  - partner snapshotting on documents (name/address frozen at creation);
+  - unified stock sync on item rows and stock application on document-header
+    status changes (`draft→validated`, `pending→received`), including kit
+    expansion and weighted-average-cost updates on purchase intake;
+  - payment status triggers (`amount_paid`, `unpaid/partial/paid`);
+  - an audit trigger writing old/new row values on ~20 tables;
+  - `fn_mark_overdue_invoices()` for overdue marking — **not scheduled yet**.
+- **Authentication** — custom credentials login: bcrypt (12 rounds), HMAC-signed
+  session tokens with 7-day expiry (`lib/session-token.ts`, secret from
+  `AUTH_SECRET`), login rate limiting, login events in `audit_logs`.
+- **Caching** — none beyond Next's own request cache; the old in-process TTL map
+  was removed with the dead-code sweep.
+
+## Deliberately not present (yet)
+
+The following were described by the original design documents but this
+architecture does not include them: Redis, BullMQ/background workers, S3
+storage, email/SMS/WhatsApp delivery (in-app + desktop notifications only),
+and a PWA/mobile client. If any of these are added, update this file first.
+
+## Database & migrations
+
+- Fresh installs: Docker first boot runs `scripts/schema.sql`; the automated
+  smoke test (`pnpm db:smoke`) drops and recreates a disposable database with it.
+- Existing databases: upgrade scripts live in `scripts/_archive/` (p0-auth,
+  p1-document-flows) and are applied once, in order.

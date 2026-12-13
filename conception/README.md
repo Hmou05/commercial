@@ -1543,3 +1543,6 @@ graph LR
 
 *Document generated on: January 2026*  
 *Version: 1.0*
+
+---
+**Status: HISTORICAL — superseded as a faithful description by ARCHITECTURE.md.**<br/><br/>**Note (2026-12-13):** this document is kept for historical record. The implementation has diverged: no NextAuth (custom signed sessions), no Redis/BullMQ/S3, no Electron/Prisma, no transaction-scoped sequence diagrams (transactions now wrap server actions), and role names differ. The authoritative descriptions of what exists are ARCHITECTURE.md and the code. See also scripts/schema.sql for the real data model.
