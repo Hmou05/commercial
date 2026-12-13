@@ -1,4 +1,5 @@
 import { drizzle } from "drizzle-orm/node-postgres"
+import type { NodePgDatabase } from "drizzle-orm/node-postgres"
 import * as schema from "@/drizzle/schema"
 import { getPool } from "./db"
 
@@ -11,14 +12,21 @@ import { getPool } from "./db"
 // single-statement CRUD where types pay off. Money flows and trigger-heavy
 // writes keep using raw parameterized SQL (lib/db.ts) — same pool, same
 // transaction helper.
+//
+// The client is bound per pool instance: lib/db.ts recycles the pool after a
+// long idle period, so a memoized client would keep speaking to a terminated
+// pool ("Failed query: select ... from appuser ..."). getDb() rebinds the
+// moment getPool() hands back a different pool.
+type Db = NodePgDatabase<typeof schema>
 
-let _db: ReturnType<typeof createClient> | null = null
+let _boundPool: unknown = null
+let _db: Db | null = null
 
-function createClient() {
-  return drizzle({ client: getPool(), schema })
-}
-
-export function getDb() {
-  if (!_db) _db = createClient()
-  return _db
+export function getDb(): Db {
+  const pool = getPool()
+  if (pool !== _boundPool) {
+    _boundPool = pool
+    _db = drizzle({ client: pool, schema })
+  }
+  return _db!
 }
