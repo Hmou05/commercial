@@ -198,11 +198,12 @@ export async function deleteSupplierDeliveryNote(id: number) {
 
     revalidatePath("/dashboard/purchase/delivery-notes")
     return { success: true }
-  } catch (error: any) {
+  } catch (error) {
     console.error("Delete supplier delivery note error:", error)
     // Surface database messages (e.g. "Insufficient stock: ..." from the
     // deferred stock trigger) instead of swallowing them.
-    return { success: false, error: error.message || "Failed to delete delivery note" }
+    const message = error instanceof Error ? error.message : "Failed to delete delivery note"
+    return { success: false, error: message || "Failed to delete delivery note" }
   }
 }
 

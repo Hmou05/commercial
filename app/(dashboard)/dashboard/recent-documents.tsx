@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
 import { FileText, Truck, FileSignature } from "lucide-react"
 import { useDensity } from "./density"
+import type { LatestDeliveryNote, LatestInvoice, LatestQuote } from "./queries"
 
 const statusVariant: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   paid: "default",
@@ -29,7 +30,7 @@ const statusLabel: Record<string, string> = {
   rejected: "Rejeté",
 }
 
-function RecentInvoices({ data }: { data: any[] }) {
+function RecentInvoices({ data }: { data: LatestInvoice[] }) {
   const { density } = useDensity()
   const compact = density === "compact"
   return (
@@ -73,7 +74,7 @@ function RecentInvoices({ data }: { data: any[] }) {
   )
 }
 
-function RecentDeliveryNotes({ data }: { data: any[] }) {
+function RecentDeliveryNotes({ data }: { data: LatestDeliveryNote[] }) {
   const { density } = useDensity()
   const compact = density === "compact"
   return (
@@ -124,7 +125,7 @@ function RecentDeliveryNotes({ data }: { data: any[] }) {
   )
 }
 
-function RecentQuotes({ data }: { data: any[] }) {
+function RecentQuotes({ data }: { data: LatestQuote[] }) {
   const { density } = useDensity()
   const compact = density === "compact"
   return (
@@ -173,9 +174,9 @@ export function RecentDocuments({
   deliveryNotes,
   quotes,
 }: {
-  invoices: any[]
-  deliveryNotes: any[]
-  quotes: any[]
+  invoices: LatestInvoice[]
+  deliveryNotes: LatestDeliveryNote[]
+  quotes: LatestQuote[]
 }) {
   return (
     <div className="grid gap-6 lg:grid-cols-3">

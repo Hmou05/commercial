@@ -5,8 +5,9 @@ import { Badge } from "@/components/ui/badge"
 import { PackageX } from "lucide-react"
 import Link from "next/link"
 import { useDensity } from "./density"
+import type { LowStockProduct } from "./queries"
 
-export function LowStockList({ products }: { products: any[] }) {
+export function LowStockList({ products }: { products: LowStockProduct[] }) {
   const { density } = useDensity()
   const compact = density === "compact"
   return (

@@ -16,6 +16,7 @@ import { QuickStats } from "./quick-stats"
 import { RecentDocuments } from "./recent-documents"
 import { LowStockList } from "./low-stock-list"
 import { useDensity } from "./density"
+import type { LatestDeliveryNote, LatestInvoice, LatestQuote, LowStockProduct } from "./queries"
 
 interface TodayStats {
   todayRevenue: number
@@ -43,10 +44,10 @@ interface DashboardViewProps {
   metrics: DashboardMetricsData
   salesTrend: SalesTrendPoint[]
   todayStats: TodayStats
-  invoices: any[]
-  deliveryNotes: any[]
-  quotes: any[]
-  lowStock: any[]
+  invoices: LatestInvoice[]
+  deliveryNotes: LatestDeliveryNote[]
+  quotes: LatestQuote[]
+  lowStock: LowStockProduct[]
 }
 
 export function DashboardView({

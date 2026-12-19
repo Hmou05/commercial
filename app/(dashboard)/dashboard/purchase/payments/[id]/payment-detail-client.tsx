@@ -13,6 +13,14 @@ interface PaymentDetailClientProps {
     payment: any
 }
 
+interface PaymentAllocation {
+    invoice_id: number
+    invoice_number: string
+    amount: number
+    invoice_total: number
+    invoice_paid: number
+}
+
 export function PaymentDetailClient({ payment }: PaymentDetailClientProps) {
     const [companyInfo, setCompanyInfo] = useState<any>(null)
     const componentRef = useRef<HTMLDivElement>(null)
@@ -199,7 +207,7 @@ export function PaymentDetailClient({ payment }: PaymentDetailClientProps) {
                                         <span className="text-xs font-bold uppercase text-muted-foreground block mb-1">
                                             Concerne {(payment.allocations || []).length > 1 ? "les Factures" : "la Facture"}
                                         </span>
-                                        {(payment.allocations || []).map((a: any) => (
+                                        {(payment.allocations || []).map((a: PaymentAllocation) => (
                                             <div key={a.invoice_id} className="leading-6">
                                                 <Link
                                                     href={`/dashboard/purchase/invoices/${a.invoice_id}`}
@@ -248,7 +256,7 @@ export function PaymentDetailClient({ payment }: PaymentDetailClientProps) {
                             {/* Invoice Status Snapshot */}
                             {(payment.allocations || []).length > 0 && (
                                 <div className="bg-muted p-3 rounded border border-border mt-4">
-                                    {(payment.allocations || []).map((a: any) => (
+                                    {(payment.allocations || []).map((a: PaymentAllocation) => (
                                         <div key={a.invoice_id} className="text-xs mb-2 last:mb-0">
                                             <div className="flex justify-between font-semibold">
                                                 <span>FAP-{a.invoice_number}</span>

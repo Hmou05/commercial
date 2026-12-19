@@ -36,7 +36,7 @@ export function AnalyticsOverview({
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">Chiffre d'affaires</CardTitle>
+                        <CardTitle className="text-sm font-medium">Chiffre d&apos;affaires</CardTitle>
                         <DollarSign className="h-4 w-4 text-green-600" />
                     </CardHeader>
                     <CardContent>
@@ -49,7 +49,7 @@ export function AnalyticsOverview({
 
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">Dépenses d'achat</CardTitle>
+                        <CardTitle className="text-sm font-medium">Dépenses d&apos;achat</CardTitle>
                         <TrendingUp className="h-4 w-4 text-orange-600" />
                     </CardHeader>
                     <CardContent>

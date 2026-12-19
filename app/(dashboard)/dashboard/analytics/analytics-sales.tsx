@@ -39,7 +39,7 @@ export function AnalyticsSales({
         <div className="space-y-4">
             <Card>
                 <CardHeader>
-                    <CardTitle>Évolution du chiffre d'affaires</CardTitle>
+                    <CardTitle>Évolution du chiffre d&apos;affaires</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <SalesTrendChart data={salesOverTime} />

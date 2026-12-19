@@ -152,11 +152,12 @@ export async function deleteSupplierInvoice(id: number) {
 
     revalidatePath("/dashboard/purchase/invoices")
     return { success: true }
-  } catch (error: any) {
+  } catch (error) {
     console.error("Delete supplier invoice error:", error)
     // Surface database messages (e.g. "Insufficient stock: ..." from the
     // deferred stock trigger) instead of swallowing them.
-    return { success: false, error: error.message || "Failed to delete invoice" }
+    const message = error instanceof Error ? error.message : "Failed to delete invoice"
+    return { success: false, error: message || "Failed to delete invoice" }
   }
 }
 

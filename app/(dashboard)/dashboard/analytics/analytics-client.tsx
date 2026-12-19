@@ -52,7 +52,7 @@ export function AnalyticsClient(props: AnalyticsClientProps) {
     return (
         <Tabs defaultValue="overview">
             <TabsList className="h-10 w-fit">
-                <TabsTrigger value="overview">Vue d'ensemble</TabsTrigger>
+                <TabsTrigger value="overview">Vue d&apos;ensemble</TabsTrigger>
                 <TabsTrigger value="sales">Ventes</TabsTrigger>
                 <TabsTrigger value="finance">Finance</TabsTrigger>
                 <TabsTrigger value="stock">Stock</TabsTrigger>
