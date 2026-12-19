@@ -1,5 +1,6 @@
 "use client"
 
+import { formatCurrency } from "@/lib/utils"
 import Link from "next/link"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable } from "@/components/ui/data-table"
@@ -11,6 +12,7 @@ import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import { format } from "date-fns"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { TabCount } from "@/components/ui/tab-count"
 import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog"
 import { useState } from "react"
 
@@ -53,6 +55,12 @@ export function DeliveryNotesClient({ deliveryNotes }: DeliveryNotesClientProps)
     return true
   })
 
+  const counts = {
+    all: filteredNotes.length,
+    pending: filteredNotes.filter((d) => !d.invoiced).length,
+    invoiced: filteredNotes.filter((d) => d.invoiced).length,
+  }
+
   const handleDelete = async () => {
     if (!deleteId) return
 
@@ -82,7 +90,7 @@ export function DeliveryNotesClient({ deliveryNotes }: DeliveryNotesClientProps)
       header: "Amount",
       cell: ({ row }) => {
         const amount = Number.parseFloat(row.getValue("total_ttc"))
-        return amount.toLocaleString("en-US", { style: "currency", currency: "MAD" })
+        return formatCurrency(amount)
       },
     },
     {
@@ -94,7 +102,7 @@ export function DeliveryNotesClient({ deliveryNotes }: DeliveryNotesClientProps)
         return (
           <Badge
             variant={isValidated ? "default" : "secondary"}
-            className={isValidated ? "bg-green-100 text-green-800 hover:bg-green-100" : ""}
+            className={isValidated ? "bg-green-100 text-green-800 hover:bg-green-100 dark:bg-green-500/15 dark:text-green-400 dark:hover:bg-green-500/15" : ""}
           >
             {status.toUpperCase()}
           </Badge>
@@ -139,7 +147,7 @@ export function DeliveryNotesClient({ deliveryNotes }: DeliveryNotesClientProps)
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                  className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-500/15"
                   title="Edit"
                 >
                   <Pencil className="h-4 w-4" />
@@ -149,7 +157,7 @@ export function DeliveryNotesClient({ deliveryNotes }: DeliveryNotesClientProps)
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/15"
               onClick={() => {
                 setDeleteId(dn.id)
                 setDeleteDialogOpen(true)
@@ -163,7 +171,7 @@ export function DeliveryNotesClient({ deliveryNotes }: DeliveryNotesClientProps)
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-purple-600 hover:text-purple-700 hover:bg-purple-50"
+                className="h-8 w-8 text-purple-600 hover:text-purple-700 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-500/15"
                 title="Convert to Invoice"
                 onClick={async () => {
                   if (confirm("Convert this delivery note to an invoice?")) {
@@ -196,9 +204,15 @@ export function DeliveryNotesClient({ deliveryNotes }: DeliveryNotesClientProps)
       <Tabs defaultValue="all" className="space-y-4">
         <div className="mb-4">
           <TabsList className="h-10 w-fit">
-            <TabsTrigger value="all">All</TabsTrigger>
-            <TabsTrigger value="pending">Pending</TabsTrigger>
-            <TabsTrigger value="invoiced">Invoiced</TabsTrigger>
+            <TabsTrigger value="all">
+              All <TabCount value={counts.all} />
+            </TabsTrigger>
+            <TabsTrigger value="pending">
+              Pending <TabCount value={counts.pending} />
+            </TabsTrigger>
+            <TabsTrigger value="invoiced">
+              Invoiced <TabCount value={counts.invoiced} />
+            </TabsTrigger>
           </TabsList>
         </div>
 

@@ -75,6 +75,14 @@ export function ProductForm({ product, taxes, categories, onSuccess }: ProductFo
   }, [selectedTaxId])
 
   async function handleSubmit(formData: FormData) {
+    // Reject oversized images client-side; anything beyond the server action's
+    // bodySizeLimit would kill the request with a 413 before this handler runs
+    const imageFile = formData.get("image") as File | null
+    if (imageFile && imageFile.size > 0 && imageFile.size > 5 * 1024 * 1024) {
+      toast.error("The image is too large (max 5 MB). Please choose a smaller image.")
+      return
+    }
+
     setLoading(true)
 
     // Enforce calculated values

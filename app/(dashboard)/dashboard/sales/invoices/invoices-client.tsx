@@ -1,4 +1,5 @@
 "use client"
+import { formatCurrency } from "@/lib/utils"
 import { useRouter } from "next/navigation"
 import { format } from "date-fns"
 import { useAutoRefresh } from "@/app/providers/settings-context"
@@ -10,6 +11,7 @@ import { Badge } from "@/components/ui/badge"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { MoreHorizontal, Plus, Eye, CreditCard, Pencil, Trash2 } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { TabCount } from "@/components/ui/tab-count"
 import { toast } from "sonner"
 import { deleteInvoice } from "./actions"
 import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog"
@@ -47,6 +49,14 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
     }
     return true
   })
+
+  const counts = {
+    all: filteredInvoices.length,
+    unpaid: filteredInvoices.filter((i) => i.status === "unpaid").length,
+    partial: filteredInvoices.filter((i) => i.status === "partial").length,
+    paid: filteredInvoices.filter((i) => i.status === "paid").length,
+    draft: filteredInvoices.filter((i) => i.status === "draft").length,
+  }
 
   const resetFilters = () => {
     setDateRange(undefined)
@@ -88,7 +98,7 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
       header: "Montant",
       cell: ({ row }) => {
         const amount = Number.parseFloat(row.getValue("total_ttc"))
-        return amount.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })
+        return formatCurrency(amount)
       },
     },
     {
@@ -102,7 +112,7 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
 
         return (
           <span className={balance > 0 ? "text-destructive font-medium" : "text-green-600"}>
-            {balance.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
+            {formatCurrency(balance)}
           </span>
         )
       },
@@ -118,8 +128,8 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
             variant={isPaid ? "default" : "secondary"}
             className={
               isPaid
-                ? "bg-green-100 text-green-800 hover:bg-green-100"
-                : "bg-amber-100 text-amber-800 hover:bg-amber-100"
+                ? "bg-green-100 text-green-800 hover:bg-green-100 dark:bg-green-500/15 dark:text-green-400 dark:hover:bg-green-500/15"
+                : "bg-amber-100 text-amber-800 hover:bg-amber-100 dark:bg-amber-500/15 dark:text-amber-400 dark:hover:bg-amber-500/15"
             }
           >
             {status.toUpperCase()}
@@ -165,7 +175,7 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                  className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-500/15"
                   title="Modifier"
                 >
                   <Pencil className="h-4 w-4" />
@@ -175,7 +185,7 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/15"
               onClick={() => {
                 setDeleteId(invoice.id)
                 setDeleteDialogOpen(true)
@@ -196,11 +206,21 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
       <Tabs defaultValue="all" className="space-y-4">
         <div className="mb-4">
           <TabsList className="h-10 w-fit">
-            <TabsTrigger value="all">Tous</TabsTrigger>
-            <TabsTrigger value="unpaid">Non payés</TabsTrigger>
-            <TabsTrigger value="partial">Partiels</TabsTrigger>
-            <TabsTrigger value="paid">Payés</TabsTrigger>
-            <TabsTrigger value="draft">Brouillons</TabsTrigger>
+            <TabsTrigger value="all">
+              Tous <TabCount value={counts.all} />
+            </TabsTrigger>
+            <TabsTrigger value="unpaid">
+              Non payés <TabCount value={counts.unpaid} />
+            </TabsTrigger>
+            <TabsTrigger value="partial">
+              Partiels <TabCount value={counts.partial} />
+            </TabsTrigger>
+            <TabsTrigger value="paid">
+              Payés <TabCount value={counts.paid} />
+            </TabsTrigger>
+            <TabsTrigger value="draft">
+              Brouillons <TabCount value={counts.draft} />
+            </TabsTrigger>
           </TabsList>
         </div>
 
@@ -218,16 +238,6 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
                   label: name,
                   value: name,
                 })),
-              },
-              {
-                columnId: "status",
-                title: "Status",
-                options: [
-                  { label: "Payés", value: "paid" },
-                  { label: "Non payés", value: "unpaid" },
-                  { label: "Partiels", value: "partial" },
-                  { label: "Brouillons", value: "draft" },
-                ],
               }
             ]}
             customFilters={customFiltersNode}

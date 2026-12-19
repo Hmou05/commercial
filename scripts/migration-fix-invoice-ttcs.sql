@@ -3,7 +3,7 @@
 -- sales_delivery_note_items.total stores the line TTC, while
 -- sales_invoice_items.total stores HT. The DN→invoice copy used to carry the
 -- TTC value into the invoice items and then apply the product tax rate a
--- second time when recomputing header totals (a 120 MAD DN became a 144 MAD
+-- second time when recomputing header totals (a 120 DH DN became a 144 DH
 -- invoice at 20%).
 --
 -- This script is idempotent and safe to re-run:

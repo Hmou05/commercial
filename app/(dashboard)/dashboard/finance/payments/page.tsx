@@ -36,19 +36,19 @@ export default async function DebtTrackingPage() {
         {
             accessorKey: "total_ttc",
             header: "Total",
-            cell: ({ row }) => Number(row.getValue("total_ttc")).toLocaleString() + " MAD"
+            cell: ({ row }) => Number(row.getValue("total_ttc")).toLocaleString() + " DH"
         },
         {
             accessorKey: "amount_paid",
             header: "Paid",
-            cell: ({ row }) => Number(row.getValue("amount_paid")).toLocaleString() + " MAD"
+            cell: ({ row }) => Number(row.getValue("amount_paid")).toLocaleString() + " DH"
         },
         {
             id: "balance",
             header: "Balance",
             cell: ({ row }) => {
                 const balance = Number(row.original.total_ttc) - Number(row.original.amount_paid)
-                return <span className="font-semibold text-destructive">{balance.toLocaleString()} MAD</span>
+                return <span className="font-semibold text-destructive">{balance.toLocaleString()} DH</span>
             }
         },
         {

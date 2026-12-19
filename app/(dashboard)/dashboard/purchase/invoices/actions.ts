@@ -110,7 +110,7 @@ export async function deleteSupplierInvoice(id: number) {
 
   try {
     const paymentCheck = await query<any>(
-      `SELECT id FROM supplier_payments WHERE invoice_id = $1 LIMIT 1`,
+      `SELECT id FROM supplier_payment_allocations WHERE invoice_id = $1 LIMIT 1`,
       [id]
     )
 
@@ -154,7 +154,10 @@ export async function deleteSupplierInvoice(id: number) {
     return { success: true }
   } catch (error) {
     console.error("Delete supplier invoice error:", error)
-    return { success: false, error: "Failed to delete invoice" }
+    // Surface database messages (e.g. "Insufficient stock: ..." from the
+    // deferred stock trigger) instead of swallowing them.
+    const message = error instanceof Error ? error.message : "Failed to delete invoice"
+    return { success: false, error: message || "Failed to delete invoice" }
   }
 }
 

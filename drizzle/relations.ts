@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { appuser, customers, suppliers, categories, tax, products, productComponents, warehouses, stockMovements, quotes, quoteItems, salesDeliveryNotes, salesDeliveryNoteItems, salesInvoices, salesInvoiceItems, salesReturns, salesReturnItems, purchaseOrders, purchaseOrderItems, purchaseDeliveryNotes, purchaseDeliveryNoteItems, purchaseInvoices, purchaseInvoiceItems, purchaseReturns, purchaseReturnItems, customerPayments, customerProductPrices, supplierPayments, workers, tasks, budgets, notification, expenses, auditLogs, documentTemplates, notificationPreference, scheduledNotifications, settings, stock } from "./schema";
+import { appuser, customers, suppliers, categories, tax, products, productComponents, warehouses, stockMovements, quotes, quoteItems, salesDeliveryNotes, salesDeliveryNoteItems, salesInvoices, salesInvoiceItems, salesReturns, salesReturnItems, purchaseOrders, purchaseOrderItems, purchaseDeliveryNotes, purchaseDeliveryNoteItems, purchaseInvoices, purchaseInvoiceItems, purchaseReturns, purchaseReturnItems, customerProductPrices, supplierPayments, workers, tasks, budgets, notification, expenses, auditLogs, documentTemplates, notificationPreference, scheduledNotifications, settings, customerPayments, supplierPaymentAllocations, customerPaymentAllocations, stock } from "./schema";
 
 export const customersRelations = relations(customers, ({one, many}) => ({
 	appuser_createdBy: one(appuser, {
@@ -15,8 +15,8 @@ export const customersRelations = relations(customers, ({one, many}) => ({
 	quotes: many(quotes),
 	salesDeliveryNotes: many(salesDeliveryNotes),
 	salesInvoices: many(salesInvoices),
-	salesReturns: many(salesReturns),
 	customerProductPrices: many(customerProductPrices),
+	salesReturns: many(salesReturns),
 }));
 
 export const appuserRelations = relations(appuser, ({many}) => ({
@@ -74,41 +74,11 @@ export const appuserRelations = relations(appuser, ({many}) => ({
 	salesInvoices_updatedBy: many(salesInvoices, {
 		relationName: "salesInvoices_updatedBy_appuser_id"
 	}),
-	salesReturns_createdBy: many(salesReturns, {
-		relationName: "salesReturns_createdBy_appuser_id"
-	}),
-	salesReturns_updatedBy: many(salesReturns, {
-		relationName: "salesReturns_updatedBy_appuser_id"
-	}),
-	purchaseOrders_createdBy: many(purchaseOrders, {
-		relationName: "purchaseOrders_createdBy_appuser_id"
-	}),
-	purchaseOrders_updatedBy: many(purchaseOrders, {
-		relationName: "purchaseOrders_updatedBy_appuser_id"
-	}),
 	purchaseDeliveryNotes_createdBy: many(purchaseDeliveryNotes, {
 		relationName: "purchaseDeliveryNotes_createdBy_appuser_id"
 	}),
 	purchaseDeliveryNotes_updatedBy: many(purchaseDeliveryNotes, {
 		relationName: "purchaseDeliveryNotes_updatedBy_appuser_id"
-	}),
-	purchaseInvoices_createdBy: many(purchaseInvoices, {
-		relationName: "purchaseInvoices_createdBy_appuser_id"
-	}),
-	purchaseInvoices_updatedBy: many(purchaseInvoices, {
-		relationName: "purchaseInvoices_updatedBy_appuser_id"
-	}),
-	purchaseReturns_createdBy: many(purchaseReturns, {
-		relationName: "purchaseReturns_createdBy_appuser_id"
-	}),
-	purchaseReturns_updatedBy: many(purchaseReturns, {
-		relationName: "purchaseReturns_updatedBy_appuser_id"
-	}),
-	customerPayments_createdBy: many(customerPayments, {
-		relationName: "customerPayments_createdBy_appuser_id"
-	}),
-	customerPayments_updatedBy: many(customerPayments, {
-		relationName: "customerPayments_updatedBy_appuser_id"
 	}),
 	supplierPayments_createdBy: many(supplierPayments, {
 		relationName: "supplierPayments_createdBy_appuser_id"
@@ -130,6 +100,36 @@ export const appuserRelations = relations(appuser, ({many}) => ({
 	notificationPreferences: many(notificationPreference),
 	scheduledNotifications: many(scheduledNotifications),
 	settings: many(settings),
+	salesReturns_createdBy: many(salesReturns, {
+		relationName: "salesReturns_createdBy_appuser_id"
+	}),
+	salesReturns_updatedBy: many(salesReturns, {
+		relationName: "salesReturns_updatedBy_appuser_id"
+	}),
+	purchaseOrders_createdBy: many(purchaseOrders, {
+		relationName: "purchaseOrders_createdBy_appuser_id"
+	}),
+	purchaseOrders_updatedBy: many(purchaseOrders, {
+		relationName: "purchaseOrders_updatedBy_appuser_id"
+	}),
+	purchaseInvoices_createdBy: many(purchaseInvoices, {
+		relationName: "purchaseInvoices_createdBy_appuser_id"
+	}),
+	purchaseInvoices_updatedBy: many(purchaseInvoices, {
+		relationName: "purchaseInvoices_updatedBy_appuser_id"
+	}),
+	purchaseReturns_createdBy: many(purchaseReturns, {
+		relationName: "purchaseReturns_createdBy_appuser_id"
+	}),
+	purchaseReturns_updatedBy: many(purchaseReturns, {
+		relationName: "purchaseReturns_updatedBy_appuser_id"
+	}),
+	customerPayments_createdBy: many(customerPayments, {
+		relationName: "customerPayments_createdBy_appuser_id"
+	}),
+	customerPayments_updatedBy: many(customerPayments, {
+		relationName: "customerPayments_updatedBy_appuser_id"
+	}),
 }));
 
 export const suppliersRelations = relations(suppliers, ({one, many}) => ({
@@ -143,8 +143,8 @@ export const suppliersRelations = relations(suppliers, ({one, many}) => ({
 		references: [appuser.id],
 		relationName: "suppliers_updatedBy_appuser_id"
 	}),
-	purchaseOrders: many(purchaseOrders),
 	purchaseDeliveryNotes: many(purchaseDeliveryNotes),
+	purchaseOrders: many(purchaseOrders),
 	purchaseInvoices: many(purchaseInvoices),
 	purchaseReturns: many(purchaseReturns),
 }));
@@ -243,8 +243,8 @@ export const warehousesRelations = relations(warehouses, ({one, many}) => ({
 	stockMovements: many(stockMovements),
 	salesDeliveryNotes: many(salesDeliveryNotes),
 	salesInvoices: many(salesInvoices),
-	salesReturns: many(salesReturns),
 	purchaseDeliveryNotes: many(purchaseDeliveryNotes),
+	salesReturns: many(salesReturns),
 	purchaseInvoices: many(purchaseInvoices),
 	purchaseReturns: many(purchaseReturns),
 	stocks: many(stock),
@@ -261,7 +261,19 @@ export const stockMovementsRelations = relations(stockMovements, ({one}) => ({
 	}),
 }));
 
+export const quoteItemsRelations = relations(quoteItems, ({one}) => ({
+	quote: one(quotes, {
+		fields: [quoteItems.quoteId],
+		references: [quotes.id]
+	}),
+	product: one(products, {
+		fields: [quoteItems.productId],
+		references: [products.id]
+	}),
+}));
+
 export const quotesRelations = relations(quotes, ({one, many}) => ({
+	quoteItems: many(quoteItems),
 	customer: one(customers, {
 		fields: [quotes.customerId],
 		references: [customers.id]
@@ -279,18 +291,6 @@ export const quotesRelations = relations(quotes, ({one, many}) => ({
 		fields: [quotes.updatedBy],
 		references: [appuser.id],
 		relationName: "quotes_updatedBy_appuser_id"
-	}),
-	quoteItems: many(quoteItems),
-}));
-
-export const quoteItemsRelations = relations(quoteItems, ({one}) => ({
-	quote: one(quotes, {
-		fields: [quoteItems.quoteId],
-		references: [quotes.id]
-	}),
-	product: one(products, {
-		fields: [quoteItems.productId],
-		references: [products.id]
 	}),
 }));
 
@@ -327,7 +327,19 @@ export const salesDeliveryNoteItemsRelations = relations(salesDeliveryNoteItems,
 	}),
 }));
 
+export const salesInvoiceItemsRelations = relations(salesInvoiceItems, ({one}) => ({
+	salesInvoice: one(salesInvoices, {
+		fields: [salesInvoiceItems.invoiceId],
+		references: [salesInvoices.id]
+	}),
+	product: one(products, {
+		fields: [salesInvoiceItems.productId],
+		references: [products.id]
+	}),
+}));
+
 export const salesInvoicesRelations = relations(salesInvoices, ({one, many}) => ({
+	salesInvoiceItems: many(salesInvoiceItems),
 	warehouse: one(warehouses, {
 		fields: [salesInvoices.warehouseId],
 		references: [warehouses.id]
@@ -346,22 +358,22 @@ export const salesInvoicesRelations = relations(salesInvoices, ({one, many}) => 
 		references: [appuser.id],
 		relationName: "salesInvoices_updatedBy_appuser_id"
 	}),
-	salesInvoiceItems: many(salesInvoiceItems),
-	customerPayments: many(customerPayments),
+	customerPaymentAllocations: many(customerPaymentAllocations),
 }));
 
-export const salesInvoiceItemsRelations = relations(salesInvoiceItems, ({one}) => ({
-	salesInvoice: one(salesInvoices, {
-		fields: [salesInvoiceItems.invoiceId],
-		references: [salesInvoices.id]
+export const salesReturnItemsRelations = relations(salesReturnItems, ({one}) => ({
+	salesReturn: one(salesReturns, {
+		fields: [salesReturnItems.returnId],
+		references: [salesReturns.id]
 	}),
 	product: one(products, {
-		fields: [salesInvoiceItems.productId],
+		fields: [salesReturnItems.productId],
 		references: [products.id]
 	}),
 }));
 
 export const salesReturnsRelations = relations(salesReturns, ({one, many}) => ({
+	salesReturnItems: many(salesReturnItems),
 	customer: one(customers, {
 		fields: [salesReturns.customerId],
 		references: [customers.id]
@@ -380,21 +392,21 @@ export const salesReturnsRelations = relations(salesReturns, ({one, many}) => ({
 		references: [appuser.id],
 		relationName: "salesReturns_updatedBy_appuser_id"
 	}),
-	salesReturnItems: many(salesReturnItems),
 }));
 
-export const salesReturnItemsRelations = relations(salesReturnItems, ({one}) => ({
-	salesReturn: one(salesReturns, {
-		fields: [salesReturnItems.returnId],
-		references: [salesReturns.id]
+export const purchaseOrderItemsRelations = relations(purchaseOrderItems, ({one}) => ({
+	purchaseOrder: one(purchaseOrders, {
+		fields: [purchaseOrderItems.orderId],
+		references: [purchaseOrders.id]
 	}),
 	product: one(products, {
-		fields: [salesReturnItems.productId],
+		fields: [purchaseOrderItems.productId],
 		references: [products.id]
 	}),
 }));
 
 export const purchaseOrdersRelations = relations(purchaseOrders, ({one, many}) => ({
+	purchaseOrderItems: many(purchaseOrderItems),
 	supplier: one(suppliers, {
 		fields: [purchaseOrders.supplierId],
 		references: [suppliers.id]
@@ -409,21 +421,21 @@ export const purchaseOrdersRelations = relations(purchaseOrders, ({one, many}) =
 		references: [appuser.id],
 		relationName: "purchaseOrders_updatedBy_appuser_id"
 	}),
-	purchaseOrderItems: many(purchaseOrderItems),
 }));
 
-export const purchaseOrderItemsRelations = relations(purchaseOrderItems, ({one}) => ({
-	purchaseOrder: one(purchaseOrders, {
-		fields: [purchaseOrderItems.orderId],
-		references: [purchaseOrders.id]
+export const purchaseDeliveryNoteItemsRelations = relations(purchaseDeliveryNoteItems, ({one}) => ({
+	purchaseDeliveryNote: one(purchaseDeliveryNotes, {
+		fields: [purchaseDeliveryNoteItems.deliveryNoteId],
+		references: [purchaseDeliveryNotes.id]
 	}),
 	product: one(products, {
-		fields: [purchaseOrderItems.productId],
+		fields: [purchaseDeliveryNoteItems.productId],
 		references: [products.id]
 	}),
 }));
 
 export const purchaseDeliveryNotesRelations = relations(purchaseDeliveryNotes, ({one, many}) => ({
+	purchaseDeliveryNoteItems: many(purchaseDeliveryNoteItems),
 	supplier: one(suppliers, {
 		fields: [purchaseDeliveryNotes.supplierId],
 		references: [suppliers.id]
@@ -442,21 +454,21 @@ export const purchaseDeliveryNotesRelations = relations(purchaseDeliveryNotes, (
 		references: [appuser.id],
 		relationName: "purchaseDeliveryNotes_updatedBy_appuser_id"
 	}),
-	purchaseDeliveryNoteItems: many(purchaseDeliveryNoteItems),
 }));
 
-export const purchaseDeliveryNoteItemsRelations = relations(purchaseDeliveryNoteItems, ({one}) => ({
-	purchaseDeliveryNote: one(purchaseDeliveryNotes, {
-		fields: [purchaseDeliveryNoteItems.deliveryNoteId],
-		references: [purchaseDeliveryNotes.id]
+export const purchaseInvoiceItemsRelations = relations(purchaseInvoiceItems, ({one}) => ({
+	purchaseInvoice: one(purchaseInvoices, {
+		fields: [purchaseInvoiceItems.invoiceId],
+		references: [purchaseInvoices.id]
 	}),
 	product: one(products, {
-		fields: [purchaseDeliveryNoteItems.productId],
+		fields: [purchaseInvoiceItems.productId],
 		references: [products.id]
 	}),
 }));
 
 export const purchaseInvoicesRelations = relations(purchaseInvoices, ({one, many}) => ({
+	purchaseInvoiceItems: many(purchaseInvoiceItems),
 	warehouse: one(warehouses, {
 		fields: [purchaseInvoices.warehouseId],
 		references: [warehouses.id]
@@ -475,22 +487,22 @@ export const purchaseInvoicesRelations = relations(purchaseInvoices, ({one, many
 		references: [appuser.id],
 		relationName: "purchaseInvoices_updatedBy_appuser_id"
 	}),
-	purchaseInvoiceItems: many(purchaseInvoiceItems),
-	supplierPayments: many(supplierPayments),
+	supplierPaymentAllocations: many(supplierPaymentAllocations),
 }));
 
-export const purchaseInvoiceItemsRelations = relations(purchaseInvoiceItems, ({one}) => ({
-	purchaseInvoice: one(purchaseInvoices, {
-		fields: [purchaseInvoiceItems.invoiceId],
-		references: [purchaseInvoices.id]
+export const purchaseReturnItemsRelations = relations(purchaseReturnItems, ({one}) => ({
+	purchaseReturn: one(purchaseReturns, {
+		fields: [purchaseReturnItems.returnId],
+		references: [purchaseReturns.id]
 	}),
 	product: one(products, {
-		fields: [purchaseInvoiceItems.productId],
+		fields: [purchaseReturnItems.productId],
 		references: [products.id]
 	}),
 }));
 
 export const purchaseReturnsRelations = relations(purchaseReturns, ({one, many}) => ({
+	purchaseReturnItems: many(purchaseReturnItems),
 	supplier: one(suppliers, {
 		fields: [purchaseReturns.supplierId],
 		references: [suppliers.id]
@@ -509,35 +521,6 @@ export const purchaseReturnsRelations = relations(purchaseReturns, ({one, many})
 		references: [appuser.id],
 		relationName: "purchaseReturns_updatedBy_appuser_id"
 	}),
-	purchaseReturnItems: many(purchaseReturnItems),
-}));
-
-export const purchaseReturnItemsRelations = relations(purchaseReturnItems, ({one}) => ({
-	purchaseReturn: one(purchaseReturns, {
-		fields: [purchaseReturnItems.returnId],
-		references: [purchaseReturns.id]
-	}),
-	product: one(products, {
-		fields: [purchaseReturnItems.productId],
-		references: [products.id]
-	}),
-}));
-
-export const customerPaymentsRelations = relations(customerPayments, ({one}) => ({
-	salesInvoice: one(salesInvoices, {
-		fields: [customerPayments.invoiceId],
-		references: [salesInvoices.id]
-	}),
-	appuser_createdBy: one(appuser, {
-		fields: [customerPayments.createdBy],
-		references: [appuser.id],
-		relationName: "customerPayments_createdBy_appuser_id"
-	}),
-	appuser_updatedBy: one(appuser, {
-		fields: [customerPayments.updatedBy],
-		references: [appuser.id],
-		relationName: "customerPayments_updatedBy_appuser_id"
-	}),
 }));
 
 export const customerProductPricesRelations = relations(customerProductPrices, ({one}) => ({
@@ -551,11 +534,7 @@ export const customerProductPricesRelations = relations(customerProductPrices, (
 	}),
 }));
 
-export const supplierPaymentsRelations = relations(supplierPayments, ({one}) => ({
-	purchaseInvoice: one(purchaseInvoices, {
-		fields: [supplierPayments.invoiceId],
-		references: [purchaseInvoices.id]
-	}),
+export const supplierPaymentsRelations = relations(supplierPayments, ({one, many}) => ({
 	appuser_createdBy: one(appuser, {
 		fields: [supplierPayments.createdBy],
 		references: [appuser.id],
@@ -566,6 +545,7 @@ export const supplierPaymentsRelations = relations(supplierPayments, ({one}) => 
 		references: [appuser.id],
 		relationName: "supplierPayments_updatedBy_appuser_id"
 	}),
+	supplierPaymentAllocations: many(supplierPaymentAllocations),
 }));
 
 export const tasksRelations = relations(tasks, ({one}) => ({
@@ -647,6 +627,42 @@ export const settingsRelations = relations(settings, ({one}) => ({
 	appuser: one(appuser, {
 		fields: [settings.userId],
 		references: [appuser.id]
+	}),
+}));
+
+export const customerPaymentsRelations = relations(customerPayments, ({one, many}) => ({
+	appuser_createdBy: one(appuser, {
+		fields: [customerPayments.createdBy],
+		references: [appuser.id],
+		relationName: "customerPayments_createdBy_appuser_id"
+	}),
+	appuser_updatedBy: one(appuser, {
+		fields: [customerPayments.updatedBy],
+		references: [appuser.id],
+		relationName: "customerPayments_updatedBy_appuser_id"
+	}),
+	customerPaymentAllocations: many(customerPaymentAllocations),
+}));
+
+export const supplierPaymentAllocationsRelations = relations(supplierPaymentAllocations, ({one}) => ({
+	supplierPayment: one(supplierPayments, {
+		fields: [supplierPaymentAllocations.paymentId],
+		references: [supplierPayments.id]
+	}),
+	purchaseInvoice: one(purchaseInvoices, {
+		fields: [supplierPaymentAllocations.invoiceId],
+		references: [purchaseInvoices.id]
+	}),
+}));
+
+export const customerPaymentAllocationsRelations = relations(customerPaymentAllocations, ({one}) => ({
+	customerPayment: one(customerPayments, {
+		fields: [customerPaymentAllocations.paymentId],
+		references: [customerPayments.id]
+	}),
+	salesInvoice: one(salesInvoices, {
+		fields: [customerPaymentAllocations.invoiceId],
+		references: [salesInvoices.id]
 	}),
 }));
 

@@ -5,13 +5,11 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-// <CHANGE> Add formatCurrency utility function
-export function formatCurrency(value: number, currency = "MAD"): string {
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: currency,
+export function formatCurrency(value: number): string {
+  return `${new Intl.NumberFormat("fr-FR", {
     minimumFractionDigits: 2,
-  }).format(value)
+    maximumFractionDigits: 2,
+  }).format(value)} DH`
 }
 
 export function formatDate(date: Date | string | number): string {

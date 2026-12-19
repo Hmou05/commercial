@@ -61,12 +61,12 @@ export function PriceHistory({ productId, productName, currentPrice }: PriceHist
             <div className="grid grid-cols-2 gap-4">
                 <div className="bg-card border border-border shadow-sm p-4 rounded-lg">
                     <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Current WAC</p>
-                    <p className="text-xl font-semibold">{currentPrice.toLocaleString()} MAD</p>
+                    <p className="text-xl font-semibold">{currentPrice.toLocaleString()} DH</p>
                 </div>
                 <div className="bg-card border border-border shadow-sm p-4 rounded-lg">
                     <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Last Purchase</p>
                     <div className="flex items-center gap-2">
-                        <p className="text-xl font-semibold">{latestPrice.toLocaleString()} MAD</p>
+                        <p className="text-xl font-semibold">{latestPrice.toLocaleString()} DH</p>
                         {priceDiff !== 0 && (
                             <div className={`flex items-center text-xs font-bold ${isHigher ? 'text-destructive' : 'text-green-600'}`}>
                                 {isHigher ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
@@ -101,7 +101,7 @@ export function PriceHistory({ productId, productName, currentPrice }: PriceHist
                                     return (
                                         <div className="bg-card border border-border shadow-sm p-3 rounded-xl shadow-2xl border-none ">
                                             <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1">{format(new Date(d.date), "dd/MM/yyyy")}</p>
-                                            <p className="text-xs font-semibold">{d.price.toLocaleString()} MAD</p>
+                                            <p className="text-xs font-semibold">{d.price.toLocaleString()} DH</p>
                                             <p className="text-xs font-bold text-primary mt-1">{d.supplier}</p>
                                             <p className="text-xs text-muted-foreground">Doc: {d.document}</p>
                                         </div>
@@ -134,7 +134,7 @@ export function PriceHistory({ productId, productName, currentPrice }: PriceHist
                                 <span className="font-bold">{h.supplier}</span>
                                 <span className="text-xs text-muted-foreground">{format(new Date(h.date), "dd/MM/yyyy")}</span>
                             </div>
-                            <span className="font-semibold">{h.price.toLocaleString()} MAD</span>
+                            <span className="font-semibold">{h.price.toLocaleString()} DH</span>
                         </div>
                     ))}
                 </div>

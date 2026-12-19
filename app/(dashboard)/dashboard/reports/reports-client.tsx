@@ -4,7 +4,7 @@ import { useState, useEffect, useTransition } from "react"
 import { format, startOfMonth, endOfMonth, startOfYear, endOfYear, subMonths } from "date-fns"
 import { CalendarIcon, Loader2, TrendingUp, TrendingDown, DollarSign, Wallet } from "lucide-react"
 
-import { cn } from "@/lib/utils"
+import { cn, formatCurrency } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import {
@@ -113,13 +113,6 @@ export function ReportsClient() {
     useEffect(() => {
         fetchData()
     }, [period, date])
-
-    const formatCurrency = (amount: number) => {
-        return new Intl.NumberFormat("en-US", {
-            style: "currency",
-            currency: "MAD",
-        }).format(amount)
-    }
 
     return (
         <div className="space-y-8">

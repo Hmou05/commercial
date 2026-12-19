@@ -1,5 +1,6 @@
 "use client"
 
+import { formatCurrency } from "@/lib/utils"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { format } from "date-fns"
@@ -38,9 +39,9 @@ interface QuotesClientProps {
 }
 
 const statusColors: Record<string, string> = {
-  draft: "bg-gray-100 text-gray-800",
-  accepted: "bg-green-100 text-green-800",
-  rejected: "bg-red-100 text-red-800",
+  draft: "bg-gray-100 text-gray-800 dark:bg-neutral-500/15 dark:text-neutral-300",
+  accepted: "bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-400",
+  rejected: "bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-400",
 }
 
 export function QuotesClient({ quotes, customers, products, taxes }: QuotesClientProps) {
@@ -64,7 +65,7 @@ export function QuotesClient({ quotes, customers, products, taxes }: QuotesClien
       header: "Amount",
       cell: ({ row }) => {
         const amount = Number.parseFloat(row.getValue("total_ttc"))
-        return amount.toLocaleString("en-US", { style: "currency", currency: "MAD" })
+        return formatCurrency(amount)
       },
     },
     {
@@ -84,7 +85,7 @@ export function QuotesClient({ quotes, customers, products, taxes }: QuotesClien
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-7 w-7 text-green-600 border-green-200 hover:bg-green-50"
+                  className="h-7 w-7 text-green-600 border-green-200 hover:bg-green-50 dark:text-green-400 dark:border-green-500/30 dark:hover:bg-green-500/15"
                   onClick={() => handleStatusChange(quote.id, 'accepted')}
                 >
                   <Check className="h-4 w-4" />
@@ -92,7 +93,7 @@ export function QuotesClient({ quotes, customers, products, taxes }: QuotesClien
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-7 w-7 text-red-600 border-red-200 hover:bg-red-50"
+                  className="h-7 w-7 text-red-600 border-red-200 hover:bg-red-50 dark:text-red-400 dark:border-red-500/30 dark:hover:bg-red-500/15"
                   onClick={() => handleStatusChange(quote.id, 'rejected')}
                 >
                   <X className="h-4 w-4" />
@@ -127,7 +128,7 @@ export function QuotesClient({ quotes, customers, products, taxes }: QuotesClien
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-500/15"
                 title="Edit"
               >
                 <Pencil className="h-4 w-4" />
@@ -136,7 +137,7 @@ export function QuotesClient({ quotes, customers, products, taxes }: QuotesClien
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/15"
               onClick={() => {
                 setSelectedQuote(quote)
                 setDeleteDialogOpen(true)

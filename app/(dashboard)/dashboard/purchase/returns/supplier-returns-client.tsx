@@ -1,4 +1,5 @@
 "use client"
+import { formatCurrency } from "@/lib/utils"
 import { format } from "date-fns"
 
 import { useState } from "react"
@@ -71,7 +72,7 @@ export default function SupplierReturnsClient({ returns, suppliers }: SupplierRe
       header: "Amount",
       cell: ({ row }) => {
         const amount = Number.parseFloat(row.getValue("total_ttc") || "0")
-        return amount.toLocaleString("en-US", { style: "currency", currency: "MAD" })
+        return formatCurrency(amount)
       },
     },
     {
@@ -80,8 +81,8 @@ export default function SupplierReturnsClient({ returns, suppliers }: SupplierRe
       cell: ({ row }) => {
         const status = (row.getValue("status") as string) || "draft"
         const statusColors = {
-          draft: "bg-gray-100 text-gray-800",
-          validated: "bg-green-100 text-green-800",
+          draft: "bg-gray-100 text-gray-800 dark:bg-neutral-500/15 dark:text-neutral-300",
+          validated: "bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-400",
         }
         return (
           <Badge className={statusColors[status as keyof typeof statusColors] || ""} variant="secondary">

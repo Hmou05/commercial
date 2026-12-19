@@ -1,9 +1,9 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { cn } from "@/lib/utils"
+import { formatCurrency,  cn } from "@/lib/utils"
 
 // Read-only document line items, identical across all document types
 // (invoices, delivery notes, quotes, purchase orders): Code | Article |
-// Qté | Prix HT | Prix TTC | Montant TTC | TVA en %. Prices are read as
+// Qté | Prix HT | Prix TTC | Montant TTC | TVA. Prices are read as
 // HT unit prices (what every item table stores); tax comes from the
 // product as tax_rate.
 export interface DocumentLineItem {
@@ -42,7 +42,7 @@ export function computeLineMoney(item: DocumentLineItem) {
 }
 
 function money(value: number): string {
-  return value.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })
+  return formatCurrency(value)
 }
 
 export function DocumentLineItems({ items }: { items: DocumentLineItem[] | undefined | null }) {
@@ -67,7 +67,7 @@ export function DocumentLineItems({ items }: { items: DocumentLineItem[] | undef
             <TableHead className="w-[110px] text-right">Prix HT</TableHead>
             <TableHead className="w-[110px] text-right">Prix TTC</TableHead>
             <TableHead className="w-[120px] text-right">Montant TTC</TableHead>
-            <TableHead className="w-[80px] text-right">TVA en %</TableHead>
+            <TableHead className="w-[80px] text-right">TVA</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

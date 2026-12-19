@@ -151,20 +151,42 @@ export async function deleteOrder(id: number) {
   }
 }
 
+// Mirrors the purchase_order_status enum ('draft' | 'ordered' | 'received').
+const VALID_STATUS_TRANSITIONS: Record<string, string[]> = {
+  draft: ["ordered", "received"],
+  ordered: ["received"],
+  received: [],
+}
+
 export async function updateOrderStatus(id: number, status: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
   }
 
+  const newStatus = status.toLowerCase()
+  if (!(newStatus in VALID_STATUS_TRANSITIONS)) {
+    return { success: false, error: `Invalid status: ${newStatus}` }
+  }
+
   try {
+    const current = await query<{ status: string }>(`SELECT status FROM purchase_orders WHERE id = $1`, [id])
+    if (current.length === 0) {
+      return { success: false, error: "Order not found" }
+    }
+
+    const allowedNext = VALID_STATUS_TRANSITIONS[current[0].status] ?? []
+    if (!allowedNext.includes(newStatus)) {
+      return { success: false, error: `Cannot change status from ${current[0].status} to ${newStatus}` }
+    }
+
     await query(
       `
       UPDATE purchase_orders
       SET status = $1, updated_by = $2, updated_at = NOW()
       WHERE id = $3
     `,
-      [status.toLowerCase(), session.id, id],
+      [newStatus, session.id, id],
     )
 
     revalidatePath("/dashboard/purchase/orders")

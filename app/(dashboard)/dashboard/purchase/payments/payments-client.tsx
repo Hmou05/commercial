@@ -33,11 +33,13 @@ import {
 
 import { MonthYearPicker } from "@/components/ui/month-year-picker"
 import { DatePickerWithRange } from "@/components/ui/date-range-picker"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { TabCount } from "@/components/ui/tab-count"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { DateRange } from "react-day-picker"
 import { isWithinInterval, startOfDay, endOfDay } from "date-fns"
 
 interface PaymentWithDetails extends SupplierPayment {
-  invoice_number: number
   supplier_name: string
   payment_method_name: string
 }
@@ -72,6 +74,18 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
     }
     return true
   })
+
+  // Méthode tabs
+  const [methodTab, setMethodTab] = useState("all")
+  const methodLabels: Record<string, string> = {
+    cash: "Espèces",
+    cheque: "Chèque",
+    bank: "Virement",
+    card: "Carte Bancaire",
+    LCN: "LCN",
+  }
+  const methods = ["cash", "cheque", "bank", "card", "LCN"]
+  const tabPayments = methodTab === "all" ? filteredPayments : filteredPayments.filter((p) => p.payment_method_name === methodTab)
 
   // Edit Form State
   const [editAmount, setEditAmount] = useState("")
@@ -116,7 +130,8 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
 
     setLoading(true)
     const formData = new FormData()
-    formData.append("amount", editAmount)
+    // Record the amount rounded to 2 decimals
+    formData.append("amount", Number.parseFloat(editAmount).toFixed(2))
     formData.append("payment_method_id", editMethod)
     formData.append("description", editNotes)
     formData.append("date", editDate)
@@ -147,17 +162,41 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
       },
     },
     {
-      accessorKey: "invoice_number",
+      id: "invoices",
       header: "Invoice",
       cell: ({ row }) => {
-        const payment = row.original
+        const allocations = row.original.allocations || []
+        if (allocations.length === 0) return <span className="text-muted-foreground text-sm">—</span>
+        const first = allocations[0]
         return (
-          <Link
-            href={`/dashboard/purchase/invoices/${payment.invoice_id}`}
-            className="font-mono font-medium text-primary hover:underline"
-          >
-            FAP-{row.getValue("invoice_number")}
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href={`/dashboard/purchase/invoices/${first.invoice_id}`}
+              className="font-mono font-medium text-primary hover:underline whitespace-nowrap"
+            >
+              FAP-{first.invoice_number}
+            </Link>
+            {allocations.length > 1 && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Badge variant="secondary" className="cursor-pointer rounded-full px-2 tabular-nums">
+                    {allocations.length}
+                  </Badge>
+                </TooltipTrigger>
+                <TooltipContent className="flex flex-col gap-1 p-3">
+                  {allocations.map((a) => (
+                    <Link
+                      key={a.invoice_id}
+                      href={`/dashboard/purchase/invoices/${a.invoice_id}`}
+                      className="font-mono text-xs hover:underline"
+                    >
+                      FAP-{a.invoice_number}
+                    </Link>
+                  ))}
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </div>
         )
       },
     },
@@ -185,6 +224,10 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
       cell: ({ row }) => {
         const method = row.original.method
         const status = row.original.cheque_status
+        // Cash is received in hand — always encaissé (enforced server-side)
+        if (method === "cash") {
+          return <Badge variant="default">Encaissé</Badge>
+        }
         if (method !== "cheque" && method !== "LCN") return <span className="text-muted-foreground text-sm">—</span>
         const variant = status === "claimed" ? "default" as const : status === "cancelled" ? "destructive" as const : "secondary" as const
         const label = status === "claimed" ? "Encaissé" : status === "cancelled" ? "Annulé" : "Non encaissé"
@@ -207,7 +250,7 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+              className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-500/15"
               onClick={() => handleEdit(payment)}
               title="Modifier"
             >
@@ -216,7 +259,7 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/15"
               onClick={() => {
                 setDeleteId(payment.id)
                 setDeleteDialogOpen(true)
@@ -233,29 +276,34 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
 
   return (
     <>
-      <DataTable
-        columns={columns}
-        data={filteredPayments}
-        searchKey="supplier_name"
-        searchPlaceholder="Rechercher par fournisseur..."
-        filters={[
-          {
-            columnId: "supplier_name",
-            title: "Fournisseur",
-            options: Array.from(new Set(filteredPayments.map((p) => p.supplier_name))).map((name) => ({
-              label: name,
-              value: name,
-            })),
-          },
-          {
-            columnId: "payment_method_name",
-            title: "Méthode",
-            options: Array.from(new Set(filteredPayments.map((p) => p.payment_method_name))).map((method) => ({
-              label: method.charAt(0).toUpperCase() + method.slice(1),
-              value: method,
-            })),
-          }
-        ]}
+      <Tabs value={methodTab} onValueChange={setMethodTab} className="space-y-4">
+        <div className="mb-4">
+          <TabsList className="h-10 w-fit">
+            <TabsTrigger value="all">
+              Tous <TabCount value={filteredPayments.length} />
+            </TabsTrigger>
+            {methods.map((m) => (
+              <TabsTrigger key={m} value={m}>
+                {methodLabels[m] ?? m.charAt(0).toUpperCase() + m.slice(1)} <TabCount value={filteredPayments.filter((p) => p.payment_method_name === m).length} />
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+        <DataTable
+          columns={columns}
+          data={tabPayments}
+          searchKey="supplier_name"
+          searchPlaceholder="Rechercher par fournisseur..."
+          filters={[
+            {
+              columnId: "supplier_name",
+              title: "Fournisseur",
+              options: Array.from(new Set(filteredPayments.map((p) => p.supplier_name))).map((name) => ({
+                label: name,
+                value: name,
+              })),
+            },
+          ]}
         customFilters={
           <div className="flex items-center gap-2">
             <MonthYearPicker value={monthFilter} onChange={setMonthFilter} />
@@ -275,6 +323,7 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
           </Link>
         </Button>
       </DataTable>
+      </Tabs>
 
       <DeleteConfirmDialog
         open={deleteDialogOpen}
@@ -292,6 +341,17 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
             <DialogTitle>Modifier le paiement</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleUpdate} className="space-y-4 pt-4">
+            {(editingPayment?.allocations || []).length > 0 && (
+              <div className="rounded-md bg-muted/50 px-3 py-2 text-sm">
+                <p className="text-xs font-medium uppercase text-muted-foreground mb-1">Factures couvertes</p>
+                <p className="font-mono">
+                  {(editingPayment?.allocations || []).map((a) => `FAP-${a.invoice_number} ${formatCurrency(a.amount)}`).join(" · ")}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Changer le montant répartit à nouveau sur ces factures (la plus ancienne d&apos;abord).
+                </p>
+              </div>
+            )}
             <div className="space-y-2">
               <Label>Date de paiement</Label>
               <Input
@@ -305,7 +365,7 @@ export function SupplierPaymentsClient({ payments }: SupplierPaymentsClientProps
               <Label>Montant</Label>
               <Input
                 type="number"
-                step="0.01"
+                step="any"
                 value={editAmount}
                 onChange={(e) => setEditAmount(e.target.value)}
                 required

@@ -61,7 +61,7 @@ export function WarehousesClient({ warehouses }: WarehousesClientProps) {
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+              className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-500/15"
               onClick={() => {
                 setSelectedWarehouse(warehouse)
                 setDialogOpen(true)
@@ -73,7 +73,7 @@ export function WarehousesClient({ warehouses }: WarehousesClientProps) {
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/15"
               onClick={() => {
                 setSelectedWarehouse(warehouse)
                 setDeleteDialogOpen(true)

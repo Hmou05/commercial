@@ -150,7 +150,13 @@ CREATE TABLE warehouses (
 CREATE TABLE stock (
     warehouse_id INTEGER REFERENCES warehouses(id),
     product_id INTEGER REFERENCES products(id) ON DELETE CASCADE,
-    qty NUMERIC(20, 3) NOT NULL DEFAULT 0 CHECK (qty >= 0),
+    -- The qty >= 0 invariant is enforced by the deferred constraint trigger
+    -- trg_stock_qty_check (see D. STOCK LOGIC), not by a CHECK constraint:
+    -- document edits legitimately pass through transient negative quantities
+    -- inside one transaction (e.g. editing a received delivery note deletes
+    -- its items -- reversing their stock -- before re-inserting them), which
+    -- a CHECK constraint would reject immediately.
+    qty NUMERIC(20, 3) NOT NULL DEFAULT 0,
     PRIMARY KEY (warehouse_id, product_id)
 );
 CREATE TABLE stock_movements (
@@ -173,9 +179,9 @@ CREATE TABLE quotes (
     date DATE NOT NULL,
     validity_days INTEGER DEFAULT 30,
     notes TEXT,
-    total_ht NUMERIC NOT NULL,
+    total_ht NUMERIC(20, 2) NOT NULL,
     tva INTEGER REFERENCES tax(id),
-    total_ttc NUMERIC NOT NULL,
+    total_ttc NUMERIC(20, 2) NOT NULL,
     status sales_quote_status NOT NULL DEFAULT 'draft',
     created_by INTEGER REFERENCES appuser(id),
     updated_by INTEGER REFERENCES appuser(id),
@@ -199,9 +205,9 @@ CREATE TABLE sales_delivery_notes (
     warehouse_id INTEGER REFERENCES warehouses(id),
     delivery_note_number INTEGER UNIQUE,
     date DATE NOT NULL,
-    total_ht NUMERIC NOT NULL,
-    tva NUMERIC NOT NULL,
-    total_ttc NUMERIC NOT NULL,
+    total_ht NUMERIC(20, 2) NOT NULL,
+    tva NUMERIC(20, 2) NOT NULL,
+    total_ttc NUMERIC(20, 2) NOT NULL,
     notes TEXT,
     status delivery_note_status NOT NULL DEFAULT 'draft',
     invoiced BOOLEAN DEFAULT FALSE,
@@ -229,9 +235,9 @@ CREATE TABLE sales_invoices (
     date DATE NOT NULL,
     due_date DATE,
     notes TEXT,
-    total_ht NUMERIC NOT NULL,
-    total_tva NUMERIC NOT NULL,
-    total_ttc NUMERIC NOT NULL,
+    total_ht NUMERIC(20, 2) NOT NULL,
+    total_tva NUMERIC(20, 2) NOT NULL,
+    total_ttc NUMERIC(20, 2) NOT NULL,
     amount_paid NUMERIC(20, 2) DEFAULT 0,
     status invoice_status NOT NULL DEFAULT 'unpaid',
     created_by INTEGER REFERENCES appuser(id),
@@ -258,9 +264,9 @@ CREATE TABLE sales_returns (
     warehouse_id INTEGER REFERENCES warehouses(id),
     status delivery_note_status NOT NULL DEFAULT 'draft',
     reason TEXT,
-    total_ht NUMERIC NOT NULL,
-    total_tva NUMERIC NOT NULL,
-    total_ttc NUMERIC NOT NULL,
+    total_ht NUMERIC(20, 2) NOT NULL,
+    total_tva NUMERIC(20, 2) NOT NULL,
+    total_ttc NUMERIC(20, 2) NOT NULL,
     created_by INTEGER REFERENCES appuser(id),
     updated_by INTEGER REFERENCES appuser(id),
     created_at TIMESTAMP DEFAULT NOW(),
@@ -286,8 +292,8 @@ CREATE TABLE purchase_orders (
     date DATE NOT NULL,
     validity_days INTEGER DEFAULT 30,
     notes TEXT,
-    total_ht NUMERIC NOT NULL,
-    total_ttc NUMERIC NOT NULL,
+    total_ht NUMERIC(20, 2) NOT NULL,
+    total_ttc NUMERIC(20, 2) NOT NULL,
     status purchase_order_status NOT NULL DEFAULT 'draft',
     created_by INTEGER REFERENCES appuser(id),
     updated_by INTEGER REFERENCES appuser(id),
@@ -311,8 +317,8 @@ CREATE TABLE purchase_delivery_notes (
     delivery_note_id TEXT NOT NULL,
     delivery_note_number INTEGER UNIQUE,
     date DATE NOT NULL,
-    total_ht NUMERIC NOT NULL,
-    total_ttc NUMERIC NOT NULL,
+    total_ht NUMERIC(20, 2) NOT NULL,
+    total_ttc NUMERIC(20, 2) NOT NULL,
     notes TEXT,
     status purchase_delivery_status NOT NULL DEFAULT 'pending',
     invoiced BOOLEAN DEFAULT FALSE,
@@ -341,8 +347,8 @@ CREATE TABLE purchase_invoices (
     date DATE NOT NULL,
     due_date DATE,
     notes TEXT,
-    total_ht NUMERIC NOT NULL,
-    total_ttc NUMERIC NOT NULL,
+    total_ht NUMERIC(20, 2) NOT NULL,
+    total_ttc NUMERIC(20, 2) NOT NULL,
     amount_paid NUMERIC(20, 2) DEFAULT 0,
     status purchase_invoice_status NOT NULL DEFAULT 'unpaid',
     created_by INTEGER REFERENCES appuser(id),
@@ -369,9 +375,9 @@ CREATE TABLE purchase_returns (
     warehouse_id INTEGER REFERENCES warehouses(id),
     status delivery_note_status NOT NULL DEFAULT 'draft',
     reason TEXT,
-    total_ht NUMERIC NOT NULL,
-    total_tva NUMERIC NOT NULL,
-    total_ttc NUMERIC NOT NULL,
+    total_ht NUMERIC(20, 2) NOT NULL,
+    total_tva NUMERIC(20, 2) NOT NULL,
+    total_ttc NUMERIC(20, 2) NOT NULL,
     created_by INTEGER REFERENCES appuser(id),
     updated_by INTEGER REFERENCES appuser(id),
     created_at TIMESTAMP DEFAULT NOW(),
@@ -389,8 +395,7 @@ CREATE TABLE purchase_return_items (
 -- Payments
 CREATE TABLE customer_payments (
     id SERIAL PRIMARY KEY,
-    invoice_id INTEGER REFERENCES sales_invoices(id),
-    amount NUMERIC NOT NULL,
+    amount NUMERIC(20, 2) NOT NULL,
     method payment_method NOT NULL,
     notes TEXT,
     cheque_date DATE,
@@ -411,8 +416,7 @@ CREATE TABLE customer_product_prices (
 );
 CREATE TABLE supplier_payments (
     id SERIAL PRIMARY KEY,
-    invoice_id INTEGER REFERENCES purchase_invoices(id),
-    amount NUMERIC NOT NULL,
+    amount NUMERIC(20, 2) NOT NULL,
     method payment_method NOT NULL,
     notes TEXT,
     cheque_date DATE,
@@ -423,6 +427,26 @@ CREATE TABLE supplier_payments (
     updated_by INTEGER REFERENCES appuser(id),
     updated_at TIMESTAMP DEFAULT NOW()
 );
+-- Payment allocations: a payment can be spread over several invoices.
+-- The invoice status triggers below sum these rows, not the payments.
+CREATE TABLE customer_payment_allocations (
+    id SERIAL PRIMARY KEY,
+    payment_id INTEGER NOT NULL REFERENCES customer_payments(id) ON DELETE CASCADE,
+    invoice_id INTEGER NOT NULL REFERENCES sales_invoices(id),
+    amount NUMERIC(20, 2) NOT NULL CHECK (amount > 0),
+    UNIQUE (payment_id, invoice_id)
+);
+CREATE TABLE supplier_payment_allocations (
+    id SERIAL PRIMARY KEY,
+    payment_id INTEGER NOT NULL REFERENCES supplier_payments(id) ON DELETE CASCADE,
+    invoice_id INTEGER NOT NULL REFERENCES purchase_invoices(id),
+    amount NUMERIC(20, 2) NOT NULL CHECK (amount > 0),
+    UNIQUE (payment_id, invoice_id)
+);
+CREATE INDEX idx_cpa_payment ON customer_payment_allocations(payment_id);
+CREATE INDEX idx_cpa_invoice ON customer_payment_allocations(invoice_id);
+CREATE INDEX idx_spa_payment ON supplier_payment_allocations(payment_id);
+CREATE INDEX idx_spa_invoice ON supplier_payment_allocations(invoice_id);
 CREATE TABLE IF NOT EXISTS payment_methods (
     id SERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL UNIQUE,
@@ -589,8 +613,6 @@ CREATE INDEX idx_quotes_customer_status ON quotes(customer_id, status);
 CREATE INDEX idx_sales_delivery_notes_customer_status ON sales_delivery_notes(customer_id, status);
 CREATE INDEX idx_purchase_orders_supplier_status ON purchase_orders(supplier_id, status);
 CREATE INDEX idx_sales_invoices_due_date ON sales_invoices(due_date);
-CREATE INDEX idx_customer_payments_invoice ON customer_payments(invoice_id);
-CREATE INDEX idx_supplier_payments_invoice ON supplier_payments(invoice_id);
 CREATE INDEX idx_doc_rel_parent ON document_relationships(parent_document_id);
 CREATE INDEX idx_doc_rel_child ON document_relationships(child_document_id);
 -- Kit Indexes
@@ -892,6 +914,44 @@ INSERT ON purchase_invoices FOR EACH ROW EXECUTE FUNCTION fn_snapshot_partner_de
 CREATE TRIGGER trg_snapshot_purchase_ret BEFORE
 INSERT ON purchase_returns FOR EACH ROW EXECUTE FUNCTION fn_snapshot_partner_details();
 -- D. STOCK LOGIC
+-- Stock invariant (qty >= 0) as a commit-time constraint trigger.
+-- A CHECK constraint cannot be DEFERRABLE, and per-statement enforcement
+-- breaks legitimate multi-statement document edits: editing a received
+-- delivery note deletes its items (each one reversing its applied stock,
+-- e.g. -120) before re-inserting them (+100), which is rejected mid-way even
+-- though the final quantity would be fine. Every document mutation runs
+-- inside a transaction, so deferring the check to COMMIT enforces the same
+-- invariant on the final state while allowing the transient dip.
+-- The trigger re-fetches the row's CURRENT quantity instead of using NEW:
+-- one row can be written several times per transaction, and this way every
+-- queued event verifies the final committed value.
+-- The RAISE text starts with "Insufficient stock" -- server actions detect
+-- that marker to surface it to the user.
+CREATE OR REPLACE FUNCTION fn_check_stock_qty() RETURNS trigger AS $$
+DECLARE
+    v_qty NUMERIC;
+    v_product TEXT;
+    v_warehouse TEXT;
+BEGIN
+    SELECT qty INTO v_qty
+    FROM stock
+    WHERE warehouse_id = NEW.warehouse_id AND product_id = NEW.product_id;
+
+    IF v_qty IS NULL OR v_qty >= 0 THEN
+        RETURN NULL;
+    END IF;
+
+    SELECT name INTO v_product FROM products WHERE id = NEW.product_id;
+    SELECT name INTO v_warehouse FROM warehouses WHERE id = NEW.warehouse_id;
+
+    RAISE EXCEPTION 'Insufficient stock: product "%" would end at % units in warehouse "%". Its goods may already have been sold or moved out.', v_product, v_qty, v_warehouse;
+END;
+$$ LANGUAGE plpgsql;
+CREATE CONSTRAINT TRIGGER trg_stock_qty_check
+AFTER INSERT OR UPDATE ON stock
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW
+EXECUTE FUNCTION fn_check_stock_qty();
 -- Init Stock
 CREATE OR REPLACE FUNCTION manage_product_stock_lifecycle() RETURNS TRIGGER AS $$ BEGIN IF (TG_OP = 'INSERT') THEN IF NEW.product_type = 'service' THEN RETURN NEW;
 END IF;
@@ -1309,7 +1369,7 @@ SELECT i.*,
     c.name as customer_name,
     (
         SELECT COUNT(*)
-        FROM customer_payments
+        FROM customer_payment_allocations
         WHERE invoice_id = i.id
     ) as payment_count,
     EXISTS (
@@ -1343,7 +1403,9 @@ FROM stock s
 -- ============================================
 -- 9. PAYMENT STATUS TRIGGERS (BONUS)
 -- ============================================
--- Triggers to update invoice status based on payments
+-- Triggers to update invoice status based on payment allocations.
+-- The same function is reused by the payment-service FIFO logic: every
+-- allocation write recomputes the touched invoice's amount_paid/status.
 CREATE OR REPLACE FUNCTION fn_update_sales_invoice_status() RETURNS TRIGGER AS $$
 DECLARE v_total_paid NUMERIC;
 v_total_ttc NUMERIC;
@@ -1352,7 +1414,7 @@ BEGIN IF (TG_OP = 'DELETE') THEN v_invoice_id := OLD.invoice_id;
 ELSE v_invoice_id := NEW.invoice_id;
 END IF;
 SELECT COALESCE(SUM(amount), 0) INTO v_total_paid
-FROM customer_payments
+FROM customer_payment_allocations
 WHERE invoice_id = v_invoice_id;
 SELECT total_ttc INTO v_total_ttc
 FROM sales_invoices
@@ -1373,7 +1435,8 @@ AFTER
 INSERT
     OR
 UPDATE
-    OR DELETE ON customer_payments FOR EACH ROW EXECUTE FUNCTION fn_update_sales_invoice_status();
+    OF amount, invoice_id
+    OR DELETE ON customer_payment_allocations FOR EACH ROW EXECUTE FUNCTION fn_update_sales_invoice_status();
 CREATE OR REPLACE FUNCTION fn_update_purchase_invoice_status() RETURNS TRIGGER AS $$
 DECLARE v_total_paid NUMERIC;
 v_total_ttc NUMERIC;
@@ -1382,7 +1445,7 @@ BEGIN IF (TG_OP = 'DELETE') THEN v_invoice_id := OLD.invoice_id;
 ELSE v_invoice_id := NEW.invoice_id;
 END IF;
 SELECT COALESCE(SUM(amount), 0) INTO v_total_paid
-FROM supplier_payments
+FROM supplier_payment_allocations
 WHERE invoice_id = v_invoice_id;
 SELECT total_ttc INTO v_total_ttc
 FROM purchase_invoices
@@ -1403,7 +1466,8 @@ AFTER
 INSERT
     OR
 UPDATE
-    OR DELETE ON supplier_payments FOR EACH ROW EXECUTE FUNCTION fn_update_purchase_invoice_status();
+    OF amount, invoice_id
+    OR DELETE ON supplier_payment_allocations FOR EACH ROW EXECUTE FUNCTION fn_update_purchase_invoice_status();
 -- Overdue Auto-Marking Function (call via scheduled job)
 CREATE OR REPLACE FUNCTION fn_mark_overdue_invoices() RETURNS void AS $$
 BEGIN

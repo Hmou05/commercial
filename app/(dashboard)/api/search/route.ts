@@ -77,7 +77,7 @@ export async function GET(req: NextRequest) {
         id: p.id,
         type: "product",
         title: p.name,
-        subtitle: `${Number(p.price_ttc || 0).toFixed(2)} MAD`,
+        subtitle: `${Number(p.price_ttc || 0).toFixed(2)} DH`,
         href: "/dashboard/products",
       })
     })
@@ -99,7 +99,7 @@ export async function GET(req: NextRequest) {
         id: inv.id,
         type: "invoice",
         title: `Invoice #${inv.invoice_number}`,
-        subtitle: `${inv.customer_name} - ${Number(inv.total_ttc || 0).toFixed(2)} MAD`,
+        subtitle: `${inv.customer_name} - ${Number(inv.total_ttc || 0).toFixed(2)} DH`,
         href: `/dashboard/sales/invoices/${inv.id}`,
       })
     })
@@ -143,7 +143,7 @@ export async function GET(req: NextRequest) {
         id: order.id,
         type: "order",
         title: `Order #${order.order_number}`,
-        subtitle: `${order.supplier_name} - ${Number(order.total_ttc || 0).toFixed(2)} MAD`,
+        subtitle: `${order.supplier_name} - ${Number(order.total_ttc || 0).toFixed(2)} DH`,
         href: `/dashboard/purchase/orders/${order.id}`,
       })
     })

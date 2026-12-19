@@ -109,11 +109,11 @@ export function ProductSearch({ products, onSelect, value, placeholder = "Search
                                             )}
                                         </div>
                                         {product.sell_price !== undefined && (
-                                            <span className="text-[11px] text-muted-foreground">{product.sell_price.toFixed(2)} MAD</span>
+                                            <span className="text-[11px] text-muted-foreground">{product.sell_price.toFixed(2)} DH</span>
                                         )}
                                         {customerPrices?.[product.id] !== undefined && (
                                             <span className="text-[11px] font-medium">
-                                                Dernier prix client: {customerPrices[product.id].toFixed(2)} MAD
+                                                Dernier prix client: {customerPrices[product.id].toFixed(2)} DH
                                             </span>
                                         )}
                                     </div>

@@ -337,8 +337,8 @@ export async function deleteInvoice(id: number) {
 
   try {
     await withTransaction(async () => {
-      // Check for payments
-      const payments = await query("SELECT id FROM customer_payments WHERE invoice_id = $1", [id])
+      // Check for payments (allocations tie payments to this invoice)
+      const payments = await query("SELECT id FROM customer_payment_allocations WHERE invoice_id = $1", [id])
       if (payments.length > 0) {
         throw Object.assign(new Error("Cannot delete invoice with associated payments"), {
           friendly: "Impossible de supprimer une facture avec des paiements associés.",
@@ -380,7 +380,9 @@ export async function deleteInvoice(id: number) {
     if (error.friendly) {
       return { success: false, error: error.friendly }
     }
-    return { success: false, error: "Failed to delete invoice" }
+    // Surface database messages (e.g. "Insufficient stock: ..." from the
+    // deferred stock trigger) instead of swallowing them.
+    return { success: false, error: error.message || "Failed to delete invoice" }
   }
 }
 

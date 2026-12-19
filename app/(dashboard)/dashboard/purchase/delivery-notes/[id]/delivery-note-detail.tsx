@@ -214,7 +214,7 @@ export function SupplierDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
           <CardContent className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Total Amount:</span>
-              <span className="font-bold text-lg">{Number(deliveryNote.total_ttc || 0).toFixed(2)} MAD</span>
+              <span className="font-bold text-lg">{Number(deliveryNote.total_ttc || 0).toFixed(2)} DH</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Items:</span>

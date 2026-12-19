@@ -68,9 +68,9 @@ export function PaymentMethodsClient({ initialMethods }: { initialMethods: any[]
 
       <div className="grid gap-4">
         {methods.map(m => (
-          <div key={m.id} className="flex justify-between items-center p-4 bg-white border rounded-lg shadow-sm">
+          <div key={m.id} className="flex justify-between items-center p-4 bg-card border rounded-lg shadow-sm">
             <div className="flex items-center gap-4">
-              <div className={`p-2 rounded-full ${m.is_active ? 'bg-green-100 text-green-600' : 'bg-muted text-muted-foreground'}`}>
+              <div className={`p-2 rounded-full ${m.is_active ? 'bg-green-100 text-green-600 dark:bg-green-500/15 dark:text-green-400' : 'bg-muted text-muted-foreground'}`}>
                 <CheckCircle2 className="h-5 w-5" />
               </div>
               <span className={`font-semibold text-lg ${!m.is_active && 'text-muted-foreground'}`}>{m.name}</span>
@@ -84,7 +84,7 @@ export function PaymentMethodsClient({ initialMethods }: { initialMethods: any[]
                   onCheckedChange={() => handleToggle(m.id, m.is_active)} 
                 />
               </div>
-              <Button variant="ghost" size="icon" onClick={() => handleDelete(m.id)} className="text-red-500 hover:text-red-700 hover:bg-red-50">
+              <Button variant="ghost" size="icon" onClick={() => handleDelete(m.id)} className="text-red-500 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/15">
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>

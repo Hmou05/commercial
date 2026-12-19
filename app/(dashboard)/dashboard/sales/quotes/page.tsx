@@ -1,4 +1,5 @@
 import { query } from "@/lib/db"
+import { PRODUCT_COLUMNS } from "@/lib/product-columns"
 import type { Quote, Customer, Product } from "@/lib/types"
 import { QuotesClient } from "./quotes-client"
 import PageHeader from "@/components/layout/PageHeader"
@@ -25,7 +26,7 @@ async function getCustomers() {
 
 async function getProducts() {
   return await query<Product>(`
-    SELECT p.*, t.rate as tax_rate
+    SELECT ${PRODUCT_COLUMNS}, t.rate as tax_rate
     FROM products p
     LEFT JOIN tax t ON p.tax_id = t.id
     ORDER BY p.name

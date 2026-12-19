@@ -168,15 +168,15 @@ export function QuoteForm({ customers, products }: QuoteFormProps) {
               <div className="w-1/3 space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Total HT:</span>
-                  <span className="font-medium">{totalHt.toFixed(2)} MAD</span>
+                  <span className="font-medium">{totalHt.toFixed(2)} DH</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">TVA:</span>
-                  <span className="font-medium">{totalTva.toFixed(2)} MAD</span>
+                  <span className="font-medium">{totalTva.toFixed(2)} DH</span>
                 </div>
                 <div className="flex justify-between font-bold text-lg border-t pt-2">
                   <span>Total TTC:</span>
-                  <span>{totalTtc.toFixed(2)} MAD</span>
+                  <span>{totalTtc.toFixed(2)} DH</span>
                 </div>
               </div>
             </div>

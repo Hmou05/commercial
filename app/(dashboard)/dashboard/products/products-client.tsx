@@ -1,5 +1,6 @@
 "use client"
 
+import { formatCurrency } from "@/lib/utils"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import type { ColumnDef } from "@tanstack/react-table"
@@ -18,8 +19,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Card, CardContent } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { TabCount } from "@/components/ui/tab-count"
 import { MoreHorizontal, Plus, Pencil, Trash2, ArrowUpDown, Package, Wrench, BarChart3 } from "lucide-react"
 import { PriceHistory } from "./price-history"
 import { History } from "lucide-react"
@@ -123,7 +124,7 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
         const product = row.original
         if (product.product_type === "service") return "—"
         const price = Number.parseFloat(row.getValue("buy_price_ht"));
-        return price ? new Intl.NumberFormat("fr-FR", { style: "currency", currency: "MAD" }).format(price) : "—"
+        return price ? formatCurrency(price) : "—"
       },
     },
     {
@@ -134,7 +135,7 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
         // Services don't have buy price
         if (product.product_type === "service") return "—"
         const price = Number.parseFloat(row.getValue("buy_price_ttc"));
-        return price ? new Intl.NumberFormat("fr-FR", { style: "currency", currency: "MAD" }).format(price) : "—"
+        return price ? formatCurrency(price) : "—"
       },
     },
     {
@@ -142,7 +143,7 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
       header: "PV TTC",
       cell: ({ row }) => {
         const price = Number.parseFloat(row.getValue("sell_price"))
-        return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "MAD" }).format(price)
+        return formatCurrency(price)
       },
     },
     {
@@ -161,7 +162,7 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
         return (
           <div className="flex flex-col">
             <span className={margin >= 0 ? "text-green-600 font-medium" : "text-red-600 font-medium"}>
-              {new Intl.NumberFormat("fr-FR", { style: "currency", currency: "MAD" }).format(margin)}
+              {formatCurrency(margin)}
             </span>
             <span className="text-xs text-muted-foreground">
               {marginPercentage.toFixed(1)}%
@@ -209,7 +210,7 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+              className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-500/15"
               onClick={() => openEditForm(product)}
               title="Modifier"
             >
@@ -219,7 +220,7 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-amber-600 hover:text-amber-700 hover:bg-amber-50"
+                className="h-8 w-8 text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-500/15"
                 onClick={() => {
                   setSelectedProduct(product)
                   setStockDialogOpen(true)
@@ -234,7 +235,7 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
+              className="h-8 w-8 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-500/15"
               onClick={() => {
                 setSelectedProduct(product)
                 setHistoryOpen(true)
@@ -246,7 +247,7 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/15"
               onClick={() => {
                 setSelectedProduct(product)
                 setDeleteDialogOpen(true)
@@ -342,14 +343,18 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
     <>
       <Tabs defaultValue="products" className="w-full">
         <TabsList className="mb-6 h-10 w-fit">
-          <TabsTrigger value="products">Produits</TabsTrigger>
-          <TabsTrigger value="services">Services</TabsTrigger>
-          <TabsTrigger value="kits">Kits</TabsTrigger>
+          <TabsTrigger value="products">
+            Produits <TabCount value={products.filter(p => !p.product_type || p.product_type === "simple").length} />
+          </TabsTrigger>
+          <TabsTrigger value="services">
+            Services <TabCount value={products.filter(p => p.product_type === "service").length} />
+          </TabsTrigger>
+          <TabsTrigger value="kits">
+            Kits <TabCount value={products.filter(p => p.product_type === "composed").length} />
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="products">
-          <Card className="border-none shadow-sm bg-card/50 backdrop-blur-sm">
-            <CardContent className="pt-6">
               <DataTable
                 columns={columns.filter((c: any) => c.id !== "installation_cost")}
                 data={products.filter(p => !p.product_type || p.product_type === "simple")}
@@ -369,13 +374,9 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
                 </Button>
                 <ExportButton data={products.filter(p => !p.product_type || p.product_type === "simple")} filename="products_simple" dateFields={["created_at", "updated_at"]} />
               </DataTable>
-            </CardContent>
-          </Card>
         </TabsContent>
 
         <TabsContent value="services">
-          <Card className="border-none shadow-sm bg-card/50 backdrop-blur-sm">
-            <CardContent className="pt-6">
               <DataTable
                 columns={columns.filter((c: any) => c.id !== "stock" && c.id !== "category_name")}
                 data={products.filter(p => p.product_type === "service")}
@@ -388,13 +389,9 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
                 </Button>
                 <ExportButton data={products.filter(p => p.product_type === "service")} filename="services" dateFields={["created_at", "updated_at"]} />
               </DataTable>
-            </CardContent>
-          </Card>
         </TabsContent>
 
         <TabsContent value="kits">
-          <Card className="border-none shadow-sm bg-card/50 backdrop-blur-sm">
-            <CardContent className="pt-6">
               <DataTable
                 columns={columns.filter((c: any) => c.accessorKey !== "category_name")}
                 data={products.filter(p => p.product_type === "composed")}
@@ -407,8 +404,6 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
                 </Button>
                 <ExportButton data={products.filter(p => p.product_type === "composed")} filename="kits" dateFields={["created_at", "updated_at"]} />
               </DataTable>
-            </CardContent>
-          </Card>
         </TabsContent>
 
       </Tabs>

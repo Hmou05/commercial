@@ -204,7 +204,7 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                 </div>
 
                 <div className="space-y-1.5">
-                    <Label htmlFor="installation_cost" className="text-xs font-semibold uppercase tracking-widest opacity-60">Frais d&apos;Installation (MAD)</Label>
+                    <Label htmlFor="installation_cost" className="text-xs font-semibold uppercase tracking-widest opacity-60">Frais d&apos;Installation (DH)</Label>
                     <Input
                         id="installation_cost"
                         type="number"
@@ -246,7 +246,7 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                             <Package className="h-3.5 w-3.5" />
                             Composants du Kit
                         </CardTitle>
-                        <Button type="button" variant="outline" size="sm" onClick={handleAddComponent} className="h-8 rounded-lg text-xs font-semibold uppercase tracking-widest bg-white">
+                        <Button type="button" variant="outline" size="sm" onClick={handleAddComponent} className="h-8 rounded-lg text-xs font-semibold uppercase tracking-widest">
                             <Plus className="h-3 w-3 mr-1" />
                             Ajouter un article
                         </Button>
@@ -308,7 +308,7 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                                                 {product ? (
                                                     <span className={cn(
                                                         "text-xs font-mono px-1.5 py-0.5 rounded-full",
-                                                        stock > 0 ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                                                        stock > 0 ? "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-400" : "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400"
                                                     )}>
                                                         {stock}
                                                     </span>
@@ -341,20 +341,20 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                 <div className="flex flex-wrap gap-6">
                     <div className="flex flex-col">
                         <span className="text-[9px] font-semibold uppercase tracking-widest opacity-50">Total Coût HT</span>
-                        <span className="font-mono text-sm font-bold text-muted-foreground">{totals.totalCost.toFixed(2)} MAD</span>
+                        <span className="font-mono text-sm font-bold text-muted-foreground">{totals.totalCost.toFixed(2)} DH</span>
                     </div>
                     <div className="flex flex-col">
                         <span className="text-[9px] font-semibold uppercase tracking-widest opacity-50">Articles HT</span>
-                        <span className="font-mono text-sm font-bold">{totals.productsTotal.toFixed(2)} MAD</span>
+                        <span className="font-mono text-sm font-bold">{totals.productsTotal.toFixed(2)} DH</span>
                     </div>
                     <div className="flex flex-col">
                         <span className="text-[9px] font-semibold uppercase tracking-widest opacity-50">Pose HT</span>
-                        <span className="font-mono text-sm font-bold">{totals.installationCost.toFixed(2)} MAD</span>
+                        <span className="font-mono text-sm font-bold">{totals.installationCost.toFixed(2)} DH</span>
                     </div>
                     {selectedTax && (
                         <div className="flex flex-col">
                             <span className="text-[9px] font-semibold uppercase tracking-widest opacity-50">TVA ({selectedTax.rate}%)</span>
-                            <span className="font-mono text-sm font-bold text-amber-600">{(totals.ht * taxRate).toFixed(2)} MAD</span>
+                            <span className="font-mono text-sm font-bold text-amber-600">{(totals.ht * taxRate).toFixed(2)} DH</span>
                         </div>
                     )}
                     <div className="flex flex-col">
@@ -363,7 +363,7 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                             "font-mono text-sm font-bold",
                             totals.margin >= 0 ? "text-green-600" : "text-red-600"
                         )}>
-                            {totals.margin.toFixed(2)} MAD ({totals.marginRate.toFixed(1)}%)
+                            {totals.margin.toFixed(2)} DH ({totals.marginRate.toFixed(1)}%)
                         </span>
                     </div>
                 </div>
@@ -371,9 +371,9 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                 <div className="flex items-center gap-6">
                     <div className="flex flex-col items-end">
                         <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Total HT</span>
-                        <span className="text-base font-bold">{totals.ht.toFixed(2)} MAD</span>
+                        <span className="text-base font-bold">{totals.ht.toFixed(2)} DH</span>
                         <span className="text-xs font-semibold uppercase tracking-widest text-primary">Total TTC</span>
-                        <span className="text-xl font-semibold text-primary tracking-tight">{totals.ttc.toFixed(2)} <span className="text-xs">MAD</span></span>
+                        <span className="text-xl font-semibold text-primary tracking-tight">{totals.ttc.toFixed(2)} <span className="text-xs">DH</span></span>
                     </div>
 
                     <Button

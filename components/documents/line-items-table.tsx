@@ -38,7 +38,7 @@ export function LineItemsTable({
   onRemoveLine,
   onMoveLine,
   emptyMessage = "No items added",
-  currency = "MAD",
+  currency = "DH",
   disabled = false,
   isSales = false,
   customerPrices,
@@ -194,7 +194,7 @@ export function LineItemsTable({
           <div className="w-64 space-y-2">
             <div className="flex justify-between text-lg font-semibold">
               <span>Total :</span>
-              <span>{totalAmount.toLocaleString("fr-FR", { style: "currency", currency })}</span>
+              <span>{totalAmount.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency}</span>
             </div>
           </div>
         </div>

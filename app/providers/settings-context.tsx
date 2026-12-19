@@ -70,7 +70,7 @@ const defaultCompany: CompanySettings = {
 }
 
 const defaultBusiness: BusinessSettings = {
-    defaultCurrency: "MAD",
+    defaultCurrency: "DH",
     fiscalYear: "",
     invoicePrefix: "INV",
     quotePrefix: "QT",

@@ -1,4 +1,5 @@
 "use client"
+import { formatCurrency } from "@/lib/utils"
 import { format } from "date-fns"
 
 import { useState } from "react"
@@ -23,7 +24,7 @@ import { MoreHorizontal, Plus, Eye, Trash2, Pencil } from "lucide-react"
 import { toast } from "sonner"
 import type { PurchaseOrder } from "@/lib/types"
 import { deleteOrder, updateOrderStatus } from "./actions"
-import { Check, X } from "lucide-react"
+import { Check, PackageCheck } from "lucide-react"
 
 interface OrderWithSupplier extends PurchaseOrder {
   supplier_name: string
@@ -35,10 +36,8 @@ interface OrdersClientProps {
 
 const statusColors: Record<string, string> = {
   draft: "bg-muted text-foreground",
-  sent: "bg-blue-100 text-blue-800",
-  confirmed: "bg-green-100 text-green-800",
-  received: "bg-purple-100 text-purple-800",
-  cancelled: "bg-red-100 text-red-800",
+  ordered: "bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-400",
+  received: "bg-purple-100 text-purple-800 dark:bg-purple-500/15 dark:text-purple-400",
 }
 
 export function OrdersClient({ orders }: OrdersClientProps) {
@@ -62,7 +61,7 @@ export function OrdersClient({ orders }: OrdersClientProps) {
       header: "Amount",
       cell: ({ row }) => {
         const amount = Number.parseFloat(row.getValue("total_ttc"))
-        return amount.toLocaleString("en-US", { style: "currency", currency: "MAD" })
+        return formatCurrency(amount)
       },
     },
     {
@@ -77,25 +76,16 @@ export function OrdersClient({ orders }: OrdersClientProps) {
             <Badge className={statusColors[status] || ""} variant="secondary">
               {status.toUpperCase()}
             </Badge>
-            {status === 'draft' && (
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="h-7 w-7 text-green-600 border-green-200 hover:bg-green-50"
-                  onClick={() => handleStatusChange(order.id, 'confirmed')}
-                >
-                  <Check className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="h-7 w-7 text-red-600 border-red-200 hover:bg-red-50"
-                  onClick={() => handleStatusChange(order.id, 'cancelled')}
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
+            {(status === 'draft' || status === 'ordered') && (
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-7 w-7 text-green-600 border-green-200 hover:bg-green-50 dark:text-green-400 dark:border-green-500/30 dark:hover:bg-green-500/15"
+                title={status === 'draft' ? "Mark as ordered" : "Mark as received"}
+                onClick={() => handleStatusChange(order.id, status === 'draft' ? 'ordered' : 'received')}
+              >
+                {status === 'draft' ? <Check className="h-4 w-4" /> : <PackageCheck className="h-4 w-4" />}
+              </Button>
             )}
           </div>
         )
@@ -125,7 +115,7 @@ export function OrdersClient({ orders }: OrdersClientProps) {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-500/15"
                 title="Edit"
               >
                 <Pencil className="h-4 w-4" />
@@ -134,7 +124,7 @@ export function OrdersClient({ orders }: OrdersClientProps) {
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/15"
               onClick={() => {
                 setSelectedOrder(order)
                 setDeleteDialogOpen(true)
@@ -166,7 +156,7 @@ export function OrdersClient({ orders }: OrdersClientProps) {
   async function handleStatusChange(id: number, status: string) {
     const result = await updateOrderStatus(id, status)
     if (result.success) {
-      toast.success(`Order ${status === 'confirmed' ? 'confirmed' : 'cancelled'}`)
+      toast.success(status === 'ordered' ? "Order marked as ordered" : "Order marked as received")
       router.refresh()
     } else {
       toast.error(result.error || "Failed to update status")

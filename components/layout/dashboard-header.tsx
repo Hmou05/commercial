@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import Link from "next/link"
-import { LogOut, User, Settings, Search, LayoutDashboard, ChevronDown } from "lucide-react"
+import { LogOut, User, Settings, Search, LayoutDashboard } from "lucide-react"
 import { logoutAction } from "@/app/(auth)/actions"
 import type { UserSession } from "@/lib/types"
 import { NotificationBell } from "@/components/notifications/notification-bell"
@@ -51,54 +51,45 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
         >
           <LayoutDashboard className="h-4 w-4" />
         </Link>
-        {/* Module switcher */}
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            className="flex h-8 items-center gap-2 rounded-md px-2 hover:bg-accent"
-            aria-label="Changer de module"
-          >
-            {(() => {
-              const Icon = moduleIcons[currentModule] ?? LayoutDashboard
-              return <Icon className="h-4 w-4 text-primary" />
-            })()}
-            <span className="hidden text-sm font-semibold text-foreground sm:inline">
-              {moduleLabels[currentModule] ?? "Données"}
-            </span>
-            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-44">
-            <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">Modules</DropdownMenuLabel>
-            {MODULES.map((m) => (
-              <DropdownMenuItem
-                key={m}
-                className={`cursor-pointer ${m === currentModule ? "bg-accent" : ""}`}
-                onClick={() => {
-                  setModule(m)
-                  router.push(moduleLandings[m])
-                }}
-              >
-                {(() => {
-                  const Icon = moduleIcons[m] ?? LayoutDashboard
-                  return <Icon className="mr-2 h-4 w-4" />
-                })()}
-                {moduleLabels[m]}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-
         {/* Search trigger */}
         <button
           type="button"
           onClick={openCommandPalette}
-          className="mr-2 hidden h-8 w-80 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm text-muted-foreground transition-colors hover:bg-accent md:flex xl:w-96"
+          className="mr-2 hidden h-8 w-56 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm text-muted-foreground transition-colors hover:bg-accent md:flex xl:w-96"
         >
           <Search className="h-4 w-4" />
-          Rechercher produits, clients, factures…
+          Rechercher…
           <kbd className="ml-auto rounded-sm border border-border bg-muted px-1.5 text-[10px] text-muted-foreground">
             Ctrl K
           </kbd>
         </button>
+
+        {/* Module groups */}
+        <nav className="flex items-center gap-1" aria-label="Modules">
+          {MODULES.map((m) => {
+            const Icon = moduleIcons[m] ?? LayoutDashboard
+            const active = m === currentModule
+            return (
+              <button
+                key={m}
+                type="button"
+                onClick={() => {
+                  setModule(m)
+                  router.push(moduleLandings[m])
+                }}
+                aria-current={active ? "page" : undefined}
+                className={`flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-sm transition-colors sm:px-3 ${
+                  active
+                    ? "bg-accent font-semibold text-primary"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                <span className="hidden sm:inline">{moduleLabels[m]}</span>
+              </button>
+            )
+          })}
+        </nav>
 
         <div className="flex-1" />
 

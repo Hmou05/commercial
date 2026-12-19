@@ -30,8 +30,8 @@ async function getInvoice(id: number) {
       c.phone as customer_phone,
       c.address as customer_address,
       c.ice as customer_ice,
-      COALESCE((SELECT SUM(amount) FROM customer_payments WHERE invoice_id = si.id), 0) as amount_paid,
-      (SELECT COUNT(*) FROM customer_payments WHERE invoice_id = si.id) as payment_count,
+      si.amount_paid as amount_paid,
+      (SELECT COUNT(*) FROM customer_payment_allocations WHERE invoice_id = si.id) as payment_count,
       EXISTS (
         SELECT 1 FROM document_relationships 
         WHERE child_document_id = si.id 

@@ -78,7 +78,7 @@ export function ExpenseForm({ budgets }: ExpenseFormProps) {
 
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
-                            <Label htmlFor="amount">Montant (MAD)</Label>
+                            <Label htmlFor="amount">Montant (DH)</Label>
                             <Input id="amount" name="amount" type="number" step="0.01" required />
                         </div>
                         <div className="space-y-2">

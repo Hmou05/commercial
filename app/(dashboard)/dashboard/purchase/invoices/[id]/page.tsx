@@ -27,7 +27,7 @@ async function getInvoice(id: string) {
       s.name as supplier_name,
       s.email as supplier_email,
       s.phone as supplier_phone,
-      COALESCE((SELECT SUM(amount) FROM supplier_payments WHERE invoice_id = pi.id), 0) as amount_paid,
+      pi.amount_paid as amount_paid,
       json_agg(
         json_build_object(
           'id', pii.id,
@@ -55,13 +55,14 @@ async function getInvoice(id: string) {
   const inv = invoice[0]
   inv.balance = inv.total_ttc - inv.amount_paid
 
-  // Get payments
+  // Get payments touching this invoice with their per-invoice share
   const payments = (await query(
     `
-    SELECT id, amount, method as payment_method, created_at
-    FROM supplier_payments
-    WHERE invoice_id = $1
-    ORDER BY created_at DESC
+    SELECT sp.id, a.amount, sp.method as payment_method, sp.created_at
+    FROM supplier_payment_allocations a
+    JOIN supplier_payments sp ON sp.id = a.payment_id
+    WHERE a.invoice_id = $1
+    ORDER BY sp.created_at DESC
     `,
     [id],
   )) as any[]

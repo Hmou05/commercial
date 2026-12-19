@@ -160,7 +160,7 @@ export function WorkerForm({ open, onOpenChange, initialData, onSaved }: WorkerF
                 name="salary"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Monthly Salary (MAD)</FormLabel>
+                    <FormLabel>Monthly Salary (DH)</FormLabel>
                     <FormControl><Input type="number" min="0" step="500" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>

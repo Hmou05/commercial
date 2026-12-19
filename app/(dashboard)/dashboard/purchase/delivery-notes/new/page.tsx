@@ -1,4 +1,5 @@
 import { query } from "@/lib/db"
+import { PRODUCT_COLUMNS } from "@/lib/product-columns"
 import type { Supplier, Product } from "@/lib/types"
 import { SupplierDeliveryNoteForm } from "../delivery-note-form"
 import PageHeader from "@/components/layout/PageHeader"
@@ -11,7 +12,7 @@ async function getSuppliers() {
 
 async function getProducts() {
   return await query<Product & { tax_rate: number; warehouse_stocks: any[] }>(`
-    SELECT p.*, t.rate as tax_rate,
+    SELECT ${PRODUCT_COLUMNS}, t.rate as tax_rate,
            COALESCE((
                SELECT json_agg(json_build_object('warehouse_id', warehouse_id, 'qty', qty))
                FROM stock WHERE product_id = p.id

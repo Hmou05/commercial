@@ -97,7 +97,7 @@ export function WorkersClient({ initialWorkers }: WorkersClientProps) {
                       <Badge variant="outline">{worker.role || "N/A"}</Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={worker.status === 'active' ? 'default' : 'secondary'} className={worker.status === 'active' ? 'bg-green-100 text-green-800' : ''}>
+                      <Badge variant={worker.status === 'active' ? 'default' : 'secondary'} className={worker.status === 'active' ? 'bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-400' : ''}>
                         {worker.status.toUpperCase()}
                       </Badge>
                     </TableCell>

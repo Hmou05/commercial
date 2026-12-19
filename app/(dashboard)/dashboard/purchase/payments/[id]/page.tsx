@@ -1,29 +1,48 @@
 import { notFound } from "next/navigation"
-import { query } from "@/lib/db"
+import { queryOne } from "@/lib/db"
 import { PaymentDetailClient } from "./payment-detail-client"
 
+// Party fields come through the first allocation's invoice; allocations
+// carry every invoice the payment covers with its recorded share.
 async function getPayment(id: string) {
-    const result = await query<any>(
+    return await queryOne<any>(
         `
-    SELECT 
+    SELECT
       sp.*,
-      si.invoice_number,
-      si.total_ttc as invoice_total,
-      si.amount_paid as invoice_paid,
-      s.id as supplier_id,
-      s.name as supplier_name,
-      s.email as supplier_email,
-      u.username as created_by_name
+      sp.method::text as method,
+      sp.cheque_status::text as cheque_status,
+      u.username as created_by_name,
+      (SELECT s.name
+        FROM supplier_payment_allocations a
+        JOIN purchase_invoices pi ON pi.id = a.invoice_id
+        JOIN suppliers s ON s.id = pi.supplier_id
+        WHERE a.payment_id = sp.id
+        LIMIT 1) as supplier_name,
+      (SELECT s.email
+        FROM supplier_payment_allocations a
+        JOIN purchase_invoices pi ON pi.id = a.invoice_id
+        JOIN suppliers s ON s.id = pi.supplier_id
+        WHERE a.payment_id = sp.id
+        LIMIT 1) as supplier_email,
+      COALESCE(
+        (SELECT json_agg(
+            json_build_object(
+              'invoice_id', a.invoice_id,
+              'invoice_number', pi.invoice_number,
+              'invoice_total', pi.total_ttc,
+              'invoice_paid', pi.amount_paid,
+              'amount', a.amount)
+            ORDER BY pi.date, pi.invoice_number)
+         FROM supplier_payment_allocations a
+         JOIN purchase_invoices pi ON pi.id = a.invoice_id
+         WHERE a.payment_id = sp.id),
+        '[]'::json) as allocations
     FROM supplier_payments sp
-    JOIN purchase_invoices si ON sp.invoice_id = si.id
-    JOIN suppliers s ON si.supplier_id = s.id
     LEFT JOIN appuser u ON sp.created_by = u.id
     WHERE sp.id = $1
   `,
         [id],
     )
-
-    return result.length > 0 ? result[0] : null
 }
 
 export default async function PaymentDetailPage({ params }: { params: Promise<{ id: string }> }) {

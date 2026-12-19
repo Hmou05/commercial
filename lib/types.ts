@@ -223,7 +223,7 @@ export interface PurchaseOrder extends AuditableEntity {
   notes?: string | null
   total_ht: number
   total_ttc: number
-  status: 'draft' | 'sent' | 'confirmed' | 'received' | 'cancelled'
+  status: 'draft' | 'ordered' | 'received'
   // Joins
   supplier_name?: string
 }
@@ -326,10 +326,16 @@ export interface PurchaseReturnItem extends BaseDocumentItem {
 }
 
 // ===== PAYMENTS =====
+// A payment is spread over one or several invoices via allocations:
+// { invoice_id, invoice_number, amount } one entry per covered invoice.
+export interface PaymentAllocation {
+  invoice_id: number
+  invoice_number: number
+  amount: number
+}
+
 export interface CustomerPayment {
   id: number
-  customer_id: number
-  invoice_id: number
   amount: number
   method: PaymentMethod
   notes?: string | null
@@ -338,14 +344,14 @@ export interface CustomerPayment {
   cheque_status?: ChequeStatus | null
   created_at: string
   // Joins
+  customer_id?: number
   customer_name?: string
   invoice_number?: number
+  allocations?: PaymentAllocation[] | null
 }
 
 export interface SupplierPayment {
   id: number
-  supplier_id: number
-  invoice_id: number
   amount: number
   method: PaymentMethod
   notes?: string | null
@@ -354,8 +360,10 @@ export interface SupplierPayment {
   cheque_status?: ChequeStatus | null
   created_at: string
   // Joins
+  supplier_id?: number
   supplier_name?: string
   invoice_number?: number
+  allocations?: PaymentAllocation[] | null
 }
 
 // ===== AUDIT LOGS =====

@@ -1,5 +1,6 @@
 "use client"
 
+import { formatCurrency } from "@/lib/utils"
 import { useRouter } from "next/navigation"
 import { format } from "date-fns"
 import { Button } from "@/components/ui/button"
@@ -46,9 +47,9 @@ interface QuoteDetailProps {
 }
 
 const statusColors: Record<string, string> = {
-  draft: "bg-gray-100 text-gray-800",
-  accepted: "bg-green-100 text-green-800",
-  rejected: "bg-red-100 text-red-800",
+  draft: "bg-gray-100 text-gray-800 dark:bg-neutral-500/15 dark:text-neutral-300",
+  accepted: "bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-400",
+  rejected: "bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-400",
 }
 
 export function QuoteDetail({ quote, products }: QuoteDetailProps) {
@@ -206,19 +207,19 @@ export function QuoteDetail({ quote, products }: QuoteDetailProps) {
             <div className="w-72 space-y-2 border-t pt-4">
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Subtotal (HT):</span>
-                <span>{quote.total_ht.toLocaleString("en-US", { style: "currency", currency: "MAD" })}</span>
+                <span>{formatCurrency(quote.total_ht)}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">
                   Tax {quote.tax_name ? `(${quote.tax_name} - ${quote.tax_rate}%)` : ""}:
                 </span>
                 <span>
-                  {((quote.total_ttc - quote.total_ht)).toLocaleString("en-US", { style: "currency", currency: "MAD" })}
+                  {formatCurrency(((quote.total_ttc - quote.total_ht)))}
                 </span>
               </div>
               <div className="flex justify-between text-xl font-bold border-t pt-2 mt-2">
                 <span>Total:</span>
-                <span>{quote.total_ttc.toLocaleString("en-US", { style: "currency", currency: "MAD" })}</span>
+                <span>{formatCurrency(quote.total_ttc)}</span>
               </div>
             </div>
           </div>
