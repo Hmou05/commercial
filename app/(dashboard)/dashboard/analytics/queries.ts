@@ -1,3 +1,4 @@
+import { differenceInDays } from "date-fns"
 import { query } from "@/lib/db"
 
 export interface SalesMetrics {
@@ -41,6 +42,23 @@ export interface SalesData {
   month: string
   revenue: number
   invoiceCount: number
+}
+
+export interface ExpenseData {
+  month: string
+  expenses: number
+}
+
+export interface AgingBucket {
+  label: string
+  amount: number
+  count: number
+}
+
+export interface WarehouseStock {
+  warehouse_name: string
+  value: number
+  productCount: number
 }
 
 export async function getSalesMetrics(): Promise<SalesMetrics> {
@@ -239,6 +257,104 @@ export async function getSalesOverTime(months = 12): Promise<SalesData[]> {
     }))
   } catch (error) {
     console.error("Error fetching sales over time:", error)
+    return []
+  }
+}
+
+export async function getPurchasesOverTime(months = 12): Promise<ExpenseData[]> {
+  try {
+    const results = await query<{
+      month: string
+      expenses: string
+    }>(`
+      SELECT
+        DATE_TRUNC('month', pi.created_at)::date as month,
+        COALESCE(SUM(pi.total_ttc), 0) as expenses
+      FROM purchase_invoices pi
+      WHERE pi.created_at >= NOW() - INTERVAL '${months} months'
+      GROUP BY DATE_TRUNC('month', pi.created_at)
+      ORDER BY month ASC
+    `)
+
+    return results.map((row) => ({
+      month: new Date(row.month).toLocaleDateString("fr-FR", { month: "short", year: "2-digit" }),
+      expenses: Number.parseFloat(row.expenses || "0"),
+    }))
+  } catch (error) {
+    console.error("Error fetching purchases over time:", error)
+    return []
+  }
+}
+
+export async function getAgingReceivables(): Promise<AgingBucket[]> {
+  const buckets: Array<{ label: string; maxDays: number }> = [
+    { label: "0–30 jours", maxDays: 30 },
+    { label: "31–60 jours", maxDays: 60 },
+    { label: "61–90 jours", maxDays: 90 },
+    { label: "90+ jours", maxDays: Number.POSITIVE_INFINITY },
+  ]
+
+  try {
+    const agingInvoices = await query<{
+      total_ttc: string
+      amount_paid: string
+      date: string
+    }>(`
+      SELECT total_ttc, amount_paid, date
+      FROM sales_invoices
+      WHERE status IN ('unpaid', 'partial')
+    `)
+
+    const totals = buckets.map(() => ({ amount: 0, count: 0 }))
+    const today = new Date()
+
+    for (const inv of agingInvoices) {
+      const days = differenceInDays(today, new Date(inv.date))
+      const balance = Number.parseFloat(inv.total_ttc || "0") - Number.parseFloat(inv.amount_paid || "0")
+
+      const index = buckets.findIndex((b) => days <= b.maxDays)
+      if (index >= 0) {
+        totals[index].amount += balance
+        totals[index].count++
+      }
+    }
+
+    return buckets.map((bucket, i) => ({
+      label: bucket.label,
+      amount: totals[i].amount,
+      count: totals[i].count,
+    }))
+  } catch (error) {
+    console.error("Error fetching aging receivables:", error)
+    return buckets.map((bucket) => ({ label: bucket.label, amount: 0, count: 0 }))
+  }
+}
+
+export async function getStockByWarehouse(): Promise<WarehouseStock[]> {
+  try {
+    const results = await query<{
+      warehouse_name: string
+      value: string
+      product_count: string
+    }>(`
+      SELECT
+        w.name as warehouse_name,
+        COALESCE(SUM(s.qty * p.buy_price_ht), 0) as value,
+        COUNT(DISTINCT s.product_id) as product_count
+      FROM stock s
+      JOIN products p ON s.product_id = p.id
+      JOIN warehouses w ON s.warehouse_id = w.id
+      GROUP BY w.id, w.name
+      ORDER BY value DESC
+    `)
+
+    return results.map((row) => ({
+      warehouse_name: row.warehouse_name,
+      value: Number.parseFloat(row.value || "0"),
+      productCount: Number.parseInt(row.product_count || "0"),
+    }))
+  } catch (error) {
+    console.error("Error fetching stock by warehouse:", error)
     return []
   }
 }

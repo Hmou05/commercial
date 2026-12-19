@@ -90,7 +90,7 @@ export function BudgetForm({ open, onOpenChange, initialData, onSaved }: any) {
             <div className="grid grid-cols-2 gap-4">
               <FormField control={form.control} name="total_amount" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Alloué (MAD) <span className="text-red-500">*</span></FormLabel>
+                  <FormLabel>Alloué (DH) <span className="text-red-500">*</span></FormLabel>
                   <FormControl><Input type="number" step="1000" {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
@@ -98,7 +98,7 @@ export function BudgetForm({ open, onOpenChange, initialData, onSaved }: any) {
 
               <FormField control={form.control} name="spent_amount" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Déjà dépensé (MAD)</FormLabel>
+                  <FormLabel>Déjà dépensé (DH)</FormLabel>
                   <FormControl><Input type="number" step="0.01" {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>

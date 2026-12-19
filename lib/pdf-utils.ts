@@ -31,6 +31,8 @@ interface PDFDocumentData {
     taxName?: string;
     notes?: string | null;
     company?: any;
+    /** "full" shows Ref/PU HT/PU TTC/TVA columns, "simple" shows only Name/Qty/PU/Total */
+    variant?: "full" | "simple";
 }
 
 const typeMap: Record<string, string> = {
@@ -53,8 +55,10 @@ export const generateDocumentPDF = async (data: PDFDocumentData) => {
         items,
         totalHt,
         totalTtc,
-        company
+        company,
+        variant = "full"
     } = data;
+    const simple = variant === "simple";
 
     const doc = new jsPDF();
     const frenchType = typeMap[type] || type;
@@ -166,6 +170,15 @@ export const generateDocumentPDF = async (data: PDFDocumentData) => {
         const prTTC = prHT * (1 + rate / 100);
         const ptTTC = item.qty * prTTC;
 
+        if (simple) {
+            return [
+                item.product_name.toUpperCase(),
+                item.qty.toString(),
+                prTTC.toLocaleString('fr-FR', { minimumFractionDigits: 2 }),
+                ptTTC.toLocaleString('fr-FR', { minimumFractionDigits: 2 })
+            ];
+        }
+
         return [
             item.ref || "",
             item.product_name.toUpperCase(),
@@ -179,7 +192,10 @@ export const generateDocumentPDF = async (data: PDFDocumentData) => {
 
     autoTable(doc, {
         startY: 95,
-        head: [['Réf', 'Libelle', 'Qut', 'PU HT', 'PU TTC', 'Total TTC', 'TVA']],
+        head: [simple
+            ? [['Libelle', 'Qut', 'PU', 'Total']]
+            : [['Réf', 'Libelle', 'Qut', 'PU HT', 'PU TTC', 'Total TTC', 'TVA']]
+        ],
         body: tableData,
         theme: 'plain',
         styles: {
@@ -195,7 +211,12 @@ export const generateDocumentPDF = async (data: PDFDocumentData) => {
             fontStyle: 'bold',
             halign: 'center',
         },
-        columnStyles: {
+        columnStyles: simple ? {
+            0: { fontStyle: 'bold' },
+            1: { halign: 'center', fontStyle: 'bold' },
+            2: { halign: 'right' },
+            3: { halign: 'right', fontStyle: 'bold' },
+        } : {
             0: { halign: 'center' },
             1: { fontStyle: 'bold' },
             2: { halign: 'center', fontStyle: 'bold' },
@@ -214,20 +235,25 @@ export const generateDocumentPDF = async (data: PDFDocumentData) => {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
 
-    doc.text("Total HT", 15, finalY + 7);
-    doc.text(totalHt.toLocaleString('fr-FR', { minimumFractionDigits: 2 }), 45, finalY + 7);
+    if (simple) {
+        doc.text("Total", 140, finalY + 7);
+        doc.text(totalTtc.toLocaleString('fr-FR', { minimumFractionDigits: 2 }), 175, finalY + 7);
+    } else {
+        doc.text("Total HT", 15, finalY + 7);
+        doc.text(totalHt.toLocaleString('fr-FR', { minimumFractionDigits: 2 }), 45, finalY + 7);
 
-    doc.text("TVA 20%", 80, finalY + 7);
-    doc.text((totalTtc - totalHt).toLocaleString('fr-FR', { minimumFractionDigits: 2 }), 105, finalY + 7);
+        doc.text("TVA 20%", 80, finalY + 7);
+        doc.text((totalTtc - totalHt).toLocaleString('fr-FR', { minimumFractionDigits: 2 }), 105, finalY + 7);
 
-    doc.text("Net à Payer TTC", 140, finalY + 7);
-    doc.text(totalTtc.toLocaleString('fr-FR', { minimumFractionDigits: 2 }), 175, finalY + 7);
+        doc.text("Net à Payer TTC", 140, finalY + 7);
+        doc.text(totalTtc.toLocaleString('fr-FR', { minimumFractionDigits: 2 }), 175, finalY + 7);
+    }
 
     // Words Summary
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
     const words = `Arrêté le présent ${frenchType} à la somme de : `;
-    const amountWords = `${amountToWordsFr(totalTtc)} Dirhams, ${Math.round((totalTtc % 1) * 100)} Cts`;
+    const amountWords = `${amountToWordsFr(totalTtc)}`;
     doc.text(words, 15, finalY + 17);
     doc.setFont("helvetica", "bold");
     doc.text(amountWords, 15 + doc.getTextWidth(words), finalY + 17);

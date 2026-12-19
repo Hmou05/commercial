@@ -44,21 +44,20 @@ async function getSalesJournal() {
 
         UNION ALL
 
-        -- 3. Payments (Decrease balance)
-        SELECT 
+        -- 3. Payments (Decrease balance, credited per allocated invoice)
+        SELECT
             p.created_at::date as date,
             'Paiement (' || p.method || ')' as type,
-            COALESCE(si.invoice_number::text, 'Paiement') as reference,
+            si.invoice_number::text as reference,
             c.name as partner_name,
             0 as debit,
-            p.amount as credit,
+            a.amount as credit,
             p.id as doc_id,
             '/dashboard/sales/payments/' || p.id as link
-        FROM customer_payments p
-        LEFT JOIN sales_invoices si ON p.invoice_id = si.id
-        JOIN customers c ON (si.customer_id = c.id OR (si.id IS NULL AND c.id = (SELECT customer_id FROM sales_invoices WHERE id = p.invoice_id)))
-        -- Note: The join needs to be robust. If p.invoice_id is null, it's a general payment. 
-        -- If it's linked, we get the customer from the invoice.
+        FROM customer_payment_allocations a
+        JOIN customer_payments p ON p.id = a.payment_id
+        JOIN sales_invoices si ON si.id = a.invoice_id
+        JOIN customers c ON si.customer_id = c.id
 
         UNION ALL
 

@@ -208,7 +208,7 @@ export default function SupplierReturnForm({ suppliers, products }: SupplierRetu
           <div className="flex justify-end pt-4 border-t">
             <div className="text-right">
               <p className="text-sm text-muted-foreground">Total Amount</p>
-              <p className="text-2xl font-bold">{calculateTotal().toFixed(2)} MAD</p>
+              <p className="text-2xl font-bold">{calculateTotal().toFixed(2)} DH</p>
             </div>
           </div>
         </CardContent>

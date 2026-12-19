@@ -9,7 +9,7 @@ export async function getProductPriceHistory(productId: number) {
         pdn.date,
         pdni.price as buy_price,
         s.name as supplier_name,
-        pdn.supplier_delivery_note_number as doc_number
+        pdn.delivery_note_number as doc_number
       FROM purchase_delivery_note_items pdni
       JOIN purchase_delivery_notes pdn ON pdni.delivery_note_id = pdn.id
       JOIN suppliers s ON pdn.supplier_id = s.id

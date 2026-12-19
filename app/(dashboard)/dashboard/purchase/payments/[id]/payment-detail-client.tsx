@@ -178,7 +178,7 @@ export function PaymentDetailClient({ payment }: PaymentDetailClientProps) {
                             <div className="space-y-2 pb-4 border-b border-dotted border-border">
                                 <span className="text-xs font-bold uppercase text-muted-foreground">La somme de (en toutes lettres)</span>
                                 <p className="text-lg font-bold italic uppercase indent-4">
-                                    {amountToWordsFr(payment.amount)} Dirhams
+                                    {amountToWordsFr(payment.amount)}
                                 </p>
                             </div>
 
@@ -194,12 +194,22 @@ export function PaymentDetailClient({ payment }: PaymentDetailClientProps) {
                                                         'Espèces'}
                                     </span>
                                 </div>
-                                {payment.invoice_number && (
+                                {(payment.allocations || []).length > 0 && (
                                     <div className="text-right">
-                                        <span className="text-xs font-bold uppercase text-muted-foreground block mb-1">Concerne la Facture</span>
-                                        <Link href={`/dashboard/purchase/invoices/${payment.invoice_id}`} className="font-medium hover:underline text-blue-600 print:text-black print:no-underline">
-                                            FAP-{payment.invoice_number}
-                                        </Link>
+                                        <span className="text-xs font-bold uppercase text-muted-foreground block mb-1">
+                                            Concerne {(payment.allocations || []).length > 1 ? "les Factures" : "la Facture"}
+                                        </span>
+                                        {(payment.allocations || []).map((a: any) => (
+                                            <div key={a.invoice_id} className="leading-6">
+                                                <Link
+                                                    href={`/dashboard/purchase/invoices/${a.invoice_id}`}
+                                                    className="font-medium hover:underline text-blue-600 print:text-black print:no-underline"
+                                                >
+                                                    FAP-{a.invoice_number}
+                                                </Link>
+                                                <span className="font-mono text-sm"> · {formatCurrency(a.amount)}</span>
+                                            </div>
+                                        ))}
                                     </div>
                                 )}
                             </div>
@@ -236,16 +246,26 @@ export function PaymentDetailClient({ payment }: PaymentDetailClientProps) {
                             )}
 
                             {/* Invoice Status Snapshot */}
-                            <div className="bg-muted p-3 rounded border border-border mt-4">
-                                <div className="flex justify-between text-xs mb-1">
-                                    <span>Total Facture:</span>
-                                    <span className="font-medium">{formatCurrency(payment.invoice_total)}</span>
+                            {(payment.allocations || []).length > 0 && (
+                                <div className="bg-muted p-3 rounded border border-border mt-4">
+                                    {(payment.allocations || []).map((a: any) => (
+                                        <div key={a.invoice_id} className="text-xs mb-2 last:mb-0">
+                                            <div className="flex justify-between font-semibold">
+                                                <span>FAP-{a.invoice_number}</span>
+                                                <span>Montant: {formatCurrency(a.amount)}</span>
+                                            </div>
+                                            <div className="flex justify-between">
+                                                <span>Total Facture:</span>
+                                                <span className="font-medium">{formatCurrency(a.invoice_total)}</span>
+                                            </div>
+                                            <div className="flex justify-between">
+                                                <span>Total Payé (à date):</span>
+                                                <span className="font-medium">{formatCurrency(a.invoice_paid)}</span>
+                                            </div>
+                                        </div>
+                                    ))}
                                 </div>
-                                <div className="flex justify-between text-xs mb-1">
-                                    <span>Total Payé (à date):</span>
-                                    <span className="font-medium">{formatCurrency(payment.invoice_paid)}</span>
-                                </div>
-                            </div>
+                            )}
                         </div>
                     </div>
 

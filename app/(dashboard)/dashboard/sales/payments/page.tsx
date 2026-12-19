@@ -4,22 +4,33 @@ import { PaymentsClient } from "./payments-client"
 import PageHeader from "@/components/layout/PageHeader"
 
 interface PaymentWithDetails extends CustomerPayment {
-  invoice_number: number
   customer_name: string
   payment_method_name: string
 }
 
+// The party name comes through the invoice of the first allocation; the
+// allocations carry every invoice the payment touches with its share.
 async function getPayments() {
   const payments = await query<PaymentWithDetails>(`
-    SELECT 
+    SELECT
       cp.*,
-      si.invoice_number,
-      c.name as customer_name,
       cp.method::text as payment_method_name,
-      cp.cheque_status::text as cheque_status
+      cp.cheque_status::text as cheque_status,
+      (SELECT c.name
+        FROM customer_payment_allocations a
+        JOIN sales_invoices si ON si.id = a.invoice_id
+        JOIN customers c ON c.id = si.customer_id
+        WHERE a.payment_id = cp.id
+        LIMIT 1) as customer_name,
+      COALESCE(
+        (SELECT json_agg(
+            json_build_object('invoice_id', a.invoice_id, 'invoice_number', si.invoice_number, 'amount', a.amount)
+            ORDER BY si.date, si.invoice_number)
+         FROM customer_payment_allocations a
+         JOIN sales_invoices si ON si.id = a.invoice_id
+         WHERE a.payment_id = cp.id),
+        '[]'::json) as allocations
     FROM customer_payments cp
-    JOIN sales_invoices si ON cp.invoice_id = si.id
-    JOIN customers c ON si.customer_id = c.id
     ORDER BY cp.created_at DESC
     `)
   return payments

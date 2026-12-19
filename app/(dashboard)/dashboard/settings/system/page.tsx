@@ -42,7 +42,7 @@ export default function SystemSettingsPage() {
   })
 
   const [businessSettings, setBusinessSettings] = useState({
-    defaultCurrency: "MAD",
+    defaultCurrency: "DH",
     fiscalYear: "",
     invoicePrefix: "INV",
     quotePrefix: "QT",
@@ -346,7 +346,7 @@ export default function SystemSettingsPage() {
                 <Label htmlFor="default-currency">Default Currency</Label>
                 <Input
                   id="default-currency"
-                  placeholder="MAD"
+                  placeholder="DH"
                   value={businessSettings.defaultCurrency}
                   onChange={(e) => setBusinessSettings({ ...businessSettings, defaultCurrency: e.target.value })}
                 />

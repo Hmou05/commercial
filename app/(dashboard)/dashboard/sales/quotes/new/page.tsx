@@ -1,4 +1,5 @@
 import { query } from "@/lib/db"
+import { PRODUCT_COLUMNS } from "@/lib/product-columns"
 import type { Customer, Product } from "@/lib/types"
 import { QuoteForm } from "../quote-form"
 import PageHeader from "@/components/layout/PageHeader"
@@ -11,7 +12,7 @@ async function getCustomers() {
 
 async function getProducts() {
   return await query<Product & { tax_rate: number }>(`
-    SELECT p.*, t.rate as tax_rate, COALESCE(SUM(s.qty), 0) as stock
+    SELECT ${PRODUCT_COLUMNS}, t.rate as tax_rate, COALESCE(SUM(s.qty), 0) as stock
     FROM products p
     JOIN tax t ON p.tax_id = t.id
     LEFT JOIN stock s ON p.id = s.product_id

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation"
 import { query } from "@/lib/db"
+import { PRODUCT_COLUMNS } from "@/lib/product-columns"
 import { SupplierDeliveryNoteForm } from "../../delivery-note-form"
 
 async function getDeliveryNote(id: number) {
@@ -34,7 +35,7 @@ async function getSuppliers() {
 
 async function getProducts() {
     return query(`
-    SELECT p.*, t.rate as tax_rate,
+    SELECT ${PRODUCT_COLUMNS}, t.rate as tax_rate,
            COALESCE((
                SELECT json_agg(json_build_object('warehouse_id', warehouse_id, 'qty', qty))
                FROM stock WHERE product_id = p.id

@@ -32,6 +32,8 @@ interface DocumentPrintTemplateProps {
     notes?: string | null;
     status?: string;
     company?: any;
+    /** "full" shows Ref/PU HT/PU TTC/TVA columns, "simple" shows only Name/Qty/PU/Total */
+    variant?: "full" | "simple";
 }
 
 const typeMap: Record<string, string> = {
@@ -54,7 +56,10 @@ export function DocumentPrintTemplate({
     totalHt,
     totalTtc,
     company,
+    variant = "full",
 }: DocumentPrintTemplateProps) {
+    const simple = variant === "simple"
+    const colCount = simple ? 4 : 7
     const taxAmount = totalTtc - totalHt
     const frenchType = typeMap[type] || type
     const formattedDate = new Date(date).toLocaleDateString("fr-FR")
@@ -128,13 +133,25 @@ export function DocumentPrintTemplate({
                 <table className="w-full border-collapse border border-black text-[13px]">
                     <thead>
                         <tr className="bg-white">
-                            <th className="border border-black py-1 px-2 font-bold uppercase text-center w-[10%]">Réf</th>
-                            <th className="border border-black py-1 px-2 font-bold uppercase text-center w-[40%]">Libelle</th>
-                            <th className="border border-black py-1 px-2 font-bold uppercase text-center w-[10%]">Qut</th>
-                            <th className="border border-black py-1 px-2 font-bold uppercase text-center w-[10%]">PU HT</th>
-                            <th className="border border-black py-1 px-2 font-bold uppercase text-center w-[10%]">PU TTC</th>
-                            <th className="border border-black py-1 px-2 font-bold uppercase text-center w-[12%]">Prix Total TTC</th>
-                            <th className="border border-black py-1 px-2 font-bold uppercase text-center w-[8%]">TVA</th>
+                            {!simple && <th className="border border-black py-1 px-2 font-bold uppercase text-center w-[10%]">Réf</th>}
+                            <th className={simple
+                                ? "border border-black py-1 px-2 font-bold uppercase text-center w-[58%]"
+                                : "border border-black py-1 px-2 font-bold uppercase text-center w-[40%]"
+                            }>Libelle</th>
+                            <th className={simple
+                                ? "border border-black py-1 px-2 font-bold uppercase text-center w-[12%]"
+                                : "border border-black py-1 px-2 font-bold uppercase text-center w-[10%]"
+                            }>Qut</th>
+                            <th className={simple
+                                ? "border border-black py-1 px-2 font-bold uppercase text-center w-[14%]"
+                                : "border border-black py-1 px-2 font-bold uppercase text-center w-[10%]"
+                            }>{simple ? "PU" : "PU HT"}</th>
+                            {!simple && <th className="border border-black py-1 px-2 font-bold uppercase text-center w-[10%]">PU TTC</th>}
+                            <th className={simple
+                                ? "border border-black py-1 px-2 font-bold uppercase text-center w-[16%]"
+                                : "border border-black py-1 px-2 font-bold uppercase text-center w-[12%]"
+                            }>{simple ? "Total" : "Prix Total TTC"}</th>
+                            {!simple && <th className="border border-black py-1 px-2 font-bold uppercase text-center w-[8%]">TVA</th>}
                         </tr>
                     </thead>
                     <tbody>
@@ -146,7 +163,7 @@ export function DocumentPrintTemplate({
                                 if (item.source_doc && item.source_doc !== currentDoc) {
                                     rows.push(
                                         <tr key={`header-${item.source_doc}`} className="bg-gray-50 h-7">
-                                            <td colSpan={7} className="border border-black py-1 px-4 font-black text-left uppercase text-xs">
+                                            <td colSpan={colCount} className="border border-black py-1 px-4 font-black text-left uppercase text-xs">
                                                 {item.source_doc}
                                             </td>
                                         </tr>
@@ -159,17 +176,28 @@ export function DocumentPrintTemplate({
                                 const prTTC = prHT * (1 + rate / 100);
                                 const ptTTC = item.qty * prTTC;
 
-                                rows.push(
-                                    <tr key={item.id || index} className="h-7">
-                                        <td className="border-x border-black py-0.5 px-2 text-center font-medium font-mono">{item.ref || ""}</td>
-                                        <td className="border-x border-black py-0.5 px-2 font-bold uppercase">{item.product_name}</td>
-                                        <td className="border-x border-black py-0.5 px-2 text-center font-bold">{item.qty}</td>
-                                        <td className="border-x border-black py-0.5 px-2 text-right">{prHT.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}</td>
-                                        <td className="border-x border-black py-0.5 px-2 text-right">{prTTC.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}</td>
-                                        <td className="border-x border-black py-0.5 px-2 text-right font-black">{ptTTC.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}</td>
-                                        <td className="border-x border-black py-0.5 px-2 text-center">{rate}</td>
-                                    </tr>
-                                );
+                                if (simple) {
+                                    rows.push(
+                                        <tr key={item.id || index} className="h-7">
+                                            <td className="border-x border-black py-0.5 px-2 font-bold uppercase">{item.product_name}</td>
+                                            <td className="border-x border-black py-0.5 px-2 text-center font-bold">{item.qty}</td>
+                                            <td className="border-x border-black py-0.5 px-2 text-right">{prTTC.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}</td>
+                                            <td className="border-x border-black py-0.5 px-2 text-right font-black">{ptTTC.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}</td>
+                                        </tr>
+                                    );
+                                } else {
+                                    rows.push(
+                                        <tr key={item.id || index} className="h-7">
+                                            <td className="border-x border-black py-0.5 px-2 text-center font-medium font-mono">{item.ref || ""}</td>
+                                            <td className="border-x border-black py-0.5 px-2 font-bold uppercase">{item.product_name}</td>
+                                            <td className="border-x border-black py-0.5 px-2 text-center font-bold">{item.qty}</td>
+                                            <td className="border-x border-black py-0.5 px-2 text-right">{prHT.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}</td>
+                                            <td className="border-x border-black py-0.5 px-2 text-right">{prTTC.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}</td>
+                                            <td className="border-x border-black py-0.5 px-2 text-right font-black">{ptTTC.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}</td>
+                                            <td className="border-x border-black py-0.5 px-2 text-center">{rate}</td>
+                                        </tr>
+                                    );
+                                }
                             });
 
                             // Filler rows
@@ -177,13 +205,9 @@ export function DocumentPrintTemplate({
                             for (let i = 0; i < Math.max(0, 15 - totalRows); i++) {
                                 rows.push(
                                     <tr key={`filler-${i}`} className="h-7">
-                                        <td className="border-x border-black"></td>
-                                        <td className="border-x border-black"></td>
-                                        <td className="border-x border-black"></td>
-                                        <td className="border-x border-black"></td>
-                                        <td className="border-x border-black"></td>
-                                        <td className="border-x border-black"></td>
-                                        <td className="border-x border-black"></td>
+                                        {Array.from({ length: colCount }).map((_, c) => (
+                                            <td key={c} className="border-x border-black"></td>
+                                        ))}
                                     </tr>
                                 );
                             }
@@ -194,25 +218,32 @@ export function DocumentPrintTemplate({
             </div>
 
             {/* --- TOTALS BAR --- */}
-            <div className="flex justify-between items-center px-4 py-2 border-t-2 border-black font-black text-sm uppercase mb-4">
-                <div className="flex gap-4">
-                    <span>Total HT</span>
-                    <span className="font-bold">{totalHt.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}</span>
-                </div>
-                <div className="flex gap-4">
-                    <span>TVA 20%</span>
-                    <span className="font-bold">{taxAmount.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}</span>
-                </div>
-                <div className="flex gap-4">
-                    <span>Net à Payer TTC</span>
+            {simple ? (
+                <div className="flex justify-end items-center gap-6 px-4 py-2 border-t-2 border-black font-black text-sm uppercase mb-4">
+                    <span>Total</span>
                     <span className="font-bold">{totalTtc.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}</span>
                 </div>
-            </div>
+            ) : (
+                <div className="flex justify-between items-center px-4 py-2 border-t-2 border-black font-black text-sm uppercase mb-4">
+                    <div className="flex gap-4">
+                        <span>Total HT</span>
+                        <span className="font-bold">{totalHt.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}</span>
+                    </div>
+                    <div className="flex gap-4">
+                        <span>TVA 20%</span>
+                        <span className="font-bold">{taxAmount.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}</span>
+                    </div>
+                    <div className="flex gap-4">
+                        <span>Net à Payer TTC</span>
+                        <span className="font-bold">{totalTtc.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}</span>
+                    </div>
+                </div>
+            )}
 
             {/* --- WORDS SUMMARY --- */}
             <div className="mb-4">
                 <p className="text-[14px]">
-                    Arrêté le présent BL à la somme de : <span className="font-bold ">{amountToWordsFr(totalTtc)} Dirhams, {Math.round((totalTtc % 1) * 100)} Cts</span>
+                    Arrêté le présent BL à la somme de : <span className="font-bold ">{amountToWordsFr(totalTtc)}</span>
                 </p>
             </div>
 

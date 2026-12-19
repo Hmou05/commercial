@@ -229,11 +229,11 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
               <div className="flex flex-col items-end gap-2">
                 <div className="flex justify-between w-64 text-sm">
                   <span className="text-muted-foreground">Total HT:</span>
-                  <span>{totalHt.toLocaleString("en-US", { style: "currency", currency: "MAD" })}</span>
+                  <span>{formatCurrency(totalHt)}</span>
                 </div>
                 <div className="flex justify-between w-64 text-lg font-bold border-t pt-2">
                   <span>Total TTC:</span>
-                  <span>{totalAmount.toLocaleString("en-US", { style: "currency", currency: "MAD" })}</span>
+                  <span>{formatCurrency(totalAmount)}</span>
                 </div>
               </div>
             </CardContent>

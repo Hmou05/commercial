@@ -1,5 +1,6 @@
 "use client"
 
+import { formatCurrency } from "@/lib/utils"
 import { ArrowLeft, FileText, Package, Pencil, Trash2, Receipt, CheckCircle, Clock, Printer } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -34,6 +35,7 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
   const router = useRouter()
   const [companyInfo, setCompanyInfo] = useState<any>(null)
   const [statusLoading, setStatusLoading] = useState(false)
+  const [printFormat, setPrintFormat] = useState<"full" | "simple">("full")
 
   const initialItems = deliveryNote.items || deliveryNote.products || []
   const { mergedItems } = useMemo(() => mergeDocumentItems(initialItems), [initialItems])
@@ -197,12 +199,22 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
               totalHt: deliveryNote.total_ht || (deliveryNote.total_ttc / 1.2),
               totalTtc: deliveryNote.total_ttc,
               notes: deliveryNote.notes,
-              company: companyInfo
+              company: companyInfo,
+              variant: printFormat
             })}
           >
             <FileText className="h-4 w-4 mr-2" />
             Export PDF
           </Button>
+          <Select value={printFormat} onValueChange={(v) => setPrintFormat(v as "full" | "simple")}>
+            <SelectTrigger className="w-[140px]" title="Print format">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="full">Standard Print</SelectItem>
+              <SelectItem value="simple">Simple Print</SelectItem>
+            </SelectContent>
+          </Select>
           <Button variant="outline" size="sm" onClick={() => window.print()}>
             <Printer className="h-4 w-4 mr-2" />
             Print
@@ -242,7 +254,7 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
           <CardContent className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Total Amount:</span>
-              <span className="font-bold text-lg">{(deliveryNote.total_ttc || 0).toLocaleString("en-US", { style: "currency", currency: "MAD" })}</span>
+              <span className="font-bold text-lg">{formatCurrency((deliveryNote.total_ttc || 0))}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Items:</span>
@@ -299,6 +311,7 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
         notes={deliveryNote.notes}
         status={deliveryNote.status}
         company={companyInfo}
+        variant={printFormat}
       />
 
 

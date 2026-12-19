@@ -73,7 +73,7 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
       <div>
         <h1 className="text-2xl font-semibold">Quote</h1>
       </div>
-      <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+      <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:bg-red-500/10 dark:text-red-300">
         <p className="font-medium">Failed to Load Quote</p>
         <p>An error occurred while loading the quote. Please try again.</p>
       </div>

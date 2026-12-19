@@ -6,8 +6,9 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { format } from "date-fns"
 import { fr } from "date-fns/locale"
 import Link from "next/link"
-import { FileText, ExternalLink } from "lucide-react"
+import { ExternalLink } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { formatCurrency } from "@/lib/utils"
 
 interface JournalEntry {
     date: string
@@ -52,7 +53,7 @@ const columns: ColumnDef<JournalEntry>[] = [
             const amount = parseFloat(row.getValue("debit"))
             return (
                 <span className={amount > 0 ? "font-bold text-destructive" : "text-muted-foreground/30"}>
-                    {amount > 0 ? amount.toLocaleString('fr-FR', { style: 'currency', currency: 'MAD' }) : "-"}
+                    {amount > 0 ? formatCurrency(amount) : "-"}
                 </span>
             )
         },
@@ -64,7 +65,7 @@ const columns: ColumnDef<JournalEntry>[] = [
             const amount = parseFloat(row.getValue("credit"))
             return (
                 <span className={amount > 0 ? "font-bold text-green-500" : "text-muted-foreground/30"}>
-                    {amount > 0 ? amount.toLocaleString('fr-FR', { style: 'currency', currency: 'MAD' }) : "-"}
+                    {amount > 0 ? formatCurrency(amount) : "-"}
                 </span>
             )
         },

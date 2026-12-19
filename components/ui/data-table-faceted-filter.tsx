@@ -2,11 +2,11 @@
 
 import * as React from "react"
 import type { Column } from "@tanstack/react-table"
-import { Check, PlusCircle } from "lucide-react"
+import { PlusCircle } from "lucide-react"
 
-import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
     Command,
     CommandEmpty,
@@ -90,31 +90,33 @@ export function DataTableFacetedFilter<TData, TValue>({
                         <CommandGroup>
                             {options.map((option) => {
                                 const isSelected = selectedValues.has(option.value)
+                                const toggle = () => {
+                                    if (isSelected) {
+                                        selectedValues.delete(option.value)
+                                    } else {
+                                        selectedValues.add(option.value)
+                                    }
+                                    const filterValues = Array.from(selectedValues)
+                                    column?.setFilterValue(
+                                        filterValues.length ? filterValues : undefined
+                                    )
+                                }
                                 return (
                                     <CommandItem
                                         key={option.value}
-                                        onSelect={() => {
-                                            if (isSelected) {
-                                                selectedValues.delete(option.value)
-                                            } else {
-                                                selectedValues.add(option.value)
-                                            }
-                                            const filterValues = Array.from(selectedValues)
-                                            column?.setFilterValue(
-                                                filterValues.length ? filterValues : undefined
-                                            )
-                                        }}
+                                        onSelect={toggle}
                                     >
-                                        <div
-                                            className={cn(
-                                                "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
-                                                isSelected
-                                                    ? "bg-primary text-primary-foreground"
-                                                    : "opacity-50 [&_svg]:invisible"
-                                            )}
-                                        >
-                                            <Check className={cn("h-4 w-4")} />
-                                        </div>
+                                        <Checkbox
+                                            checked={isSelected}
+                                            onCheckedChange={toggle}
+                                            className="mr-2 [&_svg]:text-primary! data-[state=checked]:bg-primary/10 data-[state=checked]:border-primary"
+                                            // The row itself toggles on click/Enter/space; keep
+                                            // those out of cmdk so the checkbox never double-fires.
+                                            onClick={(e) => e.stopPropagation()}
+                                            onKeyDown={(e) => {
+                                                if (e.key === " " || e.key === "Enter") e.stopPropagation()
+                                            }}
+                                        />
                                         {option.icon && (
                                             <option.icon className="mr-2 h-4 w-4 text-muted-foreground" />
                                         )}

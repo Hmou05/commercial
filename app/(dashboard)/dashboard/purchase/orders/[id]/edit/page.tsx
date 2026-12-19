@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation"
 import { query } from "@/lib/db"
+import { PRODUCT_COLUMNS } from "@/lib/product-columns"
 import type { Supplier, Product, PurchaseOrder } from "@/lib/types"
 import { OrderForm } from "../../order-form"
 
@@ -33,7 +34,7 @@ async function getSuppliers() {
 
 async function getProducts() {
     return await query<Product & { tax_rate: number }>(`
-    SELECT p.*, t.rate as tax_rate
+    SELECT ${PRODUCT_COLUMNS}, t.rate as tax_rate
     FROM products p
     JOIN tax t ON p.tax_id = t.id
     ORDER BY p.name

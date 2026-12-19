@@ -1,11 +1,13 @@
 "use client"
 
+import { formatCurrency } from "@/lib/utils"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "sonner"
@@ -22,11 +24,34 @@ interface PaymentFormProps {
   preselectedInvoiceId?: number
 }
 
+// Spreads an amount FIFO (oldest invoice first) over the selected invoices
+// — the same rule the server applies when the payment is recorded.
+function allocateFifo(
+  invoices: InvoiceOption[],
+  selectedIds: number[],
+  amount: number,
+): Array<{ id: number; label: string; share: number }> {
+  let remaining = amount
+  const out: Array<{ id: number; label: string; share: number }> = []
+  for (const inv of invoices) {
+    if (remaining <= 0) break
+    if (!selectedIds.includes(inv.id)) continue
+    const balance = Math.max(0, Number(inv.total_ttc) - Number(inv.amount_paid))
+    const share = Math.min(balance, remaining)
+    if (share <= 0) continue
+    out.push({ id: inv.id, label: `FA-${inv.invoice_number}`, share: Number(share.toFixed(2)) })
+    remaining = Number((remaining - share).toFixed(2))
+  }
+  return out
+}
+
 export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: PaymentFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [customerId, setCustomerId] = useState<number | "">("")
-  const [invoiceId, setInvoiceId] = useState<number | "">(preselectedInvoiceId ? Number(preselectedInvoiceId) : "")
+  const [selectedIds, setSelectedIds] = useState<number[]>(
+    preselectedInvoiceId ? [Number(preselectedInvoiceId)] : [],
+  )
   const [amount, setAmount] = useState("")
   const [paymentMethodId, setPaymentMethodId] = useState("")
   const [chequeDate, setChequeDate] = useState("")
@@ -40,7 +65,7 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
     new Map(invoices.map((i) => [i.customer_id, { id: i.customer_id, name: i.customer_name }])).values(),
   ).sort((a, b) => a.name.localeCompare(b.name))
 
-  // Set initial customer if invoice is preselected
+  // Set initial customer if an invoice is preselected
   useEffect(() => {
     if (preselectedInvoiceId) {
       const inv = invoices.find((i) => i.id === Number(preselectedInvoiceId))
@@ -50,26 +75,56 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
     }
   }, [preselectedInvoiceId, invoices])
 
-  const filteredInvoices = customerId ? invoices.filter((i) => i.customer_id === customerId) : []
-  const selectedInvoice = invoices.find((i) => i.id === invoiceId)
-  const balance = selectedInvoice ? selectedInvoice.total_ttc - selectedInvoice.amount_paid : 0
+  // Open invoices of the selected customer, FIFO order (oldest first —
+  // also the order the payment amount is allocated in)
+  const openInvoices = (customerId ? invoices.filter((i) => i.customer_id === customerId) : [])
+    .filter((i) => Number(i.total_ttc) - Number(i.amount_paid) > 0)
+    .sort((a, b) => (new Date(a.date || "").getTime() || 0) - (new Date(b.date || "").getTime() || 0) || a.id - b.id)
 
+  const selectedInvoices = openInvoices.filter((i) => selectedIds.includes(i.id))
+  const totalBalance = selectedInvoices.reduce(
+    (sum, i) => sum + Math.max(0, Number(i.total_ttc) - Number(i.amount_paid)),
+    0,
+  )
+  const selectionKey = selectedIds.join(",")
+
+  // Keep the amount prefilled with the full selected balance (editable below)
   useEffect(() => {
-    if (selectedInvoice) {
-      setAmount(balance.toFixed(2))
-    }
-  }, [invoiceId, balance, selectedInvoice])
+    setAmount(totalBalance > 0 ? totalBalance.toFixed(2) : "")
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectionKey, customerId])
+
+  const preview = amount
+    ? allocateFifo(openInvoices, selectedIds, Number(Number.parseFloat(amount).toFixed(2)))
+    : []
+
+  function toggleInvoice(id: number) {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  }
 
   async function handleSubmit(formData: FormData) {
+    if (selectedIds.length === 0) {
+      toast.error("Veuillez sélectionner au moins une facture")
+      return
+    }
     if (!paymentMethodId) {
       toast.error("Veuillez sélectionner un mode de paiement")
       return
     }
 
-    const amountValue = Number.parseFloat(amount)
-    if (amountValue <= 0 || amountValue > balance) {
+    // Accept more than 2 decimals as the rounded toFixed(2) value
+    const amountValue = Number(Number.parseFloat(amount).toFixed(2))
+    if (isNaN(amountValue) || amountValue <= 0 || amountValue > totalBalance) {
       toast.error("Montant du paiement invalide")
       return
+    }
+
+    // Record and show the rounded value, not the raw input
+    const rounded = amountValue.toFixed(2)
+    formData.set("amount", rounded)
+    setAmount(rounded)
+    for (const id of selectedIds) {
+      formData.append("invoice_ids", id.toString())
     }
 
     setLoading(true)
@@ -93,13 +148,14 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
       </CardHeader>
       <CardContent>
         <form action={handleSubmit} className="space-y-4">
+          {/* 1. Client */}
           <div className="space-y-2">
             <Label>Client</Label>
             <Select
               value={customerId?.toString()}
               onValueChange={(v) => {
                 setCustomerId(v ? Number(v) : "")
-                setInvoiceId("")
+                setSelectedIds([])
                 setAmount("")
               }}
               required
@@ -117,74 +173,76 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
             </Select>
           </div>
 
+          {/* 2. Facture(s) — several can share one payment */}
           <div className="space-y-2">
-            <Label>Facture</Label>
-            <input type="hidden" name="invoice_id" value={invoiceId?.toString()} />
-            <Select
-              value={invoiceId?.toString()}
-              onValueChange={(v) => setInvoiceId(v ? Number(v) : "")}
-              required
-              disabled={!customerId}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder={customerId ? "Sélectionner une facture" : "Sélectionnez d'abord un client"} />
-              </SelectTrigger>
-              <SelectContent>
-                {filteredInvoices.map((invoice) => (
-                  <SelectItem key={invoice.id} value={invoice.id.toString()}>
-                    FA-{invoice.invoice_number} (
-                    {(invoice.total_ttc - invoice.amount_paid).toLocaleString("fr-FR", {
-                      style: "currency",
-                      currency: "MAD",
-                    })}{" "}
-                    dû)
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Label>Facture(s)</Label>
+            {!customerId ? (
+              <p className="text-sm text-muted-foreground">Sélectionnez d&apos;abord un client</p>
+            ) : openInvoices.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Aucune facture en attente de paiement</p>
+            ) : (
+              <div className="rounded-md border p-2 max-h-64 overflow-y-auto space-y-1">
+                {openInvoices.map((invoice) => {
+                  const outstanding = Math.max(0, Number(invoice.total_ttc) - Number(invoice.amount_paid))
+                  const checked = selectedIds.includes(invoice.id)
+                  return (
+                    <label
+                      key={invoice.id}
+                      className="flex items-center gap-3 rounded px-2 py-1.5 hover:bg-muted cursor-pointer"
+                    >
+                      <Checkbox checked={checked} onCheckedChange={() => toggleInvoice(invoice.id)} />
+                      <span className="font-medium">
+                        FA-{invoice.invoice_number}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {invoice.date ? new Date(invoice.date).toLocaleDateString("fr-FR") : "—"}
+                      </span>
+                      <span className="ml-auto font-mono text-sm">{formatCurrency(outstanding)} dû</span>
+                    </label>
+                  )
+                })}
+              </div>
+            )}
+            {selectedInvoices.length > 0 && (
+              <p className="text-sm">
+                <span className="text-muted-foreground">Solde sélectionné :</span>{" "}
+                <span className="font-medium text-orange-600">{formatCurrency(totalBalance)}</span>
+              </p>
+            )}
           </div>
 
-          {selectedInvoice && (
-            <div className="rounded-md bg-muted p-4 space-y-1">
-              <p className="text-sm">
-                <span className="text-muted-foreground">Total:</span>{" "}
-                <span className="font-medium">
-                  {selectedInvoice.total_ttc.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
-                </span>
-              </p>
-              <p className="text-sm">
-                <span className="text-muted-foreground">Payé:</span>{" "}
-                <span className="font-medium">
-                  {selectedInvoice.amount_paid.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
-                </span>
-              </p>
-              <p className="text-sm">
-                <span className="text-muted-foreground">Solde:</span>{" "}
-                <span className="font-medium text-destructive">
-                  {balance.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
-                </span>
-              </p>
-            </div>
-          )}
-
+          {/* 3. Montant */}
           <div className="space-y-2">
             <Label htmlFor="amount">Montant</Label>
             <Input
               id="amount"
               name="amount"
               type="number"
-              step="0.01"
+              step="any"
               min="0.01"
-              max={balance}
+              max={totalBalance}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               required
+              disabled={selectedInvoices.length === 0}
             />
-            {amount && (Number.parseFloat(amount) > balance || Number.parseFloat(amount) <= 0) && (
-              <p className="text-sm text-destructive">Le montant doit être compris entre 0,01 et {balance.toFixed(2)}</p>
+            {amount && (Number.parseFloat(amount) > totalBalance || Number.parseFloat(amount) <= 0) && (
+              <p className="text-sm text-destructive">Le montant doit être compris entre 0,01 et {totalBalance.toFixed(2)}</p>
+            )}
+            {preview.length > 0 && Number.parseFloat(amount) <= totalBalance && (
+              <div className="rounded-md bg-muted/50 px-3 py-2 text-sm space-y-1">
+                <p className="text-xs font-medium uppercase text-muted-foreground">Répartition</p>
+                {preview.map((p) => (
+                  <p key={p.id} className="flex justify-between">
+                    <span className="font-medium">{p.label}</span>
+                    <span className="font-mono">{formatCurrency(p.share)}</span>
+                  </p>
+                ))}
+              </div>
             )}
           </div>
 
+          {/* 4. Mode de paiement */}
           <div className="space-y-2">
             <Label>Mode de paiement</Label>
             <input type="hidden" name="payment_method_id" value={paymentMethodId} />
@@ -202,6 +260,7 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
             </Select>
           </div>
 
+          {/* 5. Détails du chèque / LCN */}
           {showChequeFields && (
             <>
               <div className="grid grid-cols-2 gap-4 p-4 border rounded-lg bg-muted/30">
@@ -210,7 +269,7 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
                   <Input type="date" name="cheque_date" value={chequeDate} onChange={(e) => setChequeDate(e.target.value)} />
                 </div>
                 <div className="space-y-2">
-                  <Label>Date d'encaissement</Label>
+                  <Label>Date d&apos;encaissement</Label>
                   <Input type="date" name="claiming_date" value={claimingDate} onChange={(e) => setClaimingDate(e.target.value)} />
                 </div>
                 <div className="space-y-2">
@@ -231,6 +290,7 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
             </>
           )}
 
+          {/* 6. Note */}
           <div className="space-y-2">
             <Label htmlFor="description">Description (optionnel)</Label>
             <Textarea id="description" name="description" placeholder="Notes de paiement..." rows={3} />
@@ -240,7 +300,7 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
             <Button type="button" variant="outline" onClick={() => router.back()}>
               Annuler
             </Button>
-            <Button type="submit" disabled={loading || !invoiceId || !paymentMethodId}>
+            <Button type="submit" disabled={loading || selectedIds.length === 0 || !paymentMethodId}>
               {loading ? "Enregistrement..." : "Enregistrer le paiement"}
             </Button>
           </div>

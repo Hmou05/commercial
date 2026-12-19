@@ -181,15 +181,15 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
           <div className="flex flex-col items-end gap-2">
             <div className="flex justify-between w-64 text-sm">
               <span className="text-muted-foreground">Total HT:</span>
-              <span>{totalHt.toFixed(2)} MAD</span>
+              <span>{totalHt.toFixed(2)} DH</span>
             </div>
             <div className="flex justify-between w-64 text-sm">
               <span className="text-muted-foreground">TVA:</span>
-              <span>{(totalTtc - totalHt).toFixed(2)} MAD</span>
+              <span>{(totalTtc - totalHt).toFixed(2)} DH</span>
             </div>
             <div className="flex justify-between w-64 text-lg font-bold border-t pt-2">
               <span>Total TTC:</span>
-              <span>{totalTtc.toFixed(2)} MAD</span>
+              <span>{totalTtc.toFixed(2)} DH</span>
             </div>
           </div>
         </CardContent>

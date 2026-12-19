@@ -1,5 +1,6 @@
 "use client"
 
+import { formatCurrency } from "@/lib/utils"
 import {
   AreaChart,
   Area,
@@ -11,15 +12,19 @@ import {
 } from "recharts"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { TrendingUp } from "lucide-react"
+import { useDensity } from "./density"
 
 interface SalesTrendChartProps {
   data: { month: string; revenue: number; invoiceCount: number }[]
 }
 
 export function SalesTrendChart({ data }: SalesTrendChartProps) {
+  const { density } = useDensity()
+  const compact = density === "compact"
+
   return (
     <Card className="border-none shadow-sm bg-card border border-border shadow-sm">
-      <CardHeader className="flex flex-row items-center justify-between pb-6">
+      <CardHeader className={`flex flex-row items-center justify-between ${compact ? "pb-3" : "pb-6"}`}>
         <div className="flex items-center gap-2">
           <TrendingUp className="h-4 w-4 text-primary" />
           <CardTitle className="text-sm font-bold">Évolution des Ventes</CardTitle>
@@ -32,7 +37,7 @@ export function SalesTrendChart({ data }: SalesTrendChartProps) {
         </div>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={280}>
+        <ResponsiveContainer width="100%" height={compact ? 190 : 280}>
           <AreaChart data={data} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
             <defs>
               <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
@@ -45,7 +50,7 @@ export function SalesTrendChart({ data }: SalesTrendChartProps) {
               dataKey="month"
               tickLine={false}
               axisLine={false}
-              tickMargin={12}
+              tickMargin={compact ? 8 : 12}
               tick={{ fontSize: 10, fontWeight: 600, fill: "var(--muted-foreground)" }}
             />
             <YAxis
@@ -66,7 +71,7 @@ export function SalesTrendChart({ data }: SalesTrendChartProps) {
                           <div className="h-2 w-2 rounded-full bg-primary" />
                           <span className="font-medium">CA:</span>
                           <span className="font-bold">
-                            {Number(payload[0].value).toLocaleString("fr-FR", { style: "currency", currency: "MAD" })}
+                            {formatCurrency(Number(payload[0].value))}
                           </span>
                         </div>
                         {payload[0]?.payload?.invoiceCount !== undefined && (

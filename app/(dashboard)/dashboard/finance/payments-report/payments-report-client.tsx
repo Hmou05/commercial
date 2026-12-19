@@ -15,7 +15,7 @@ import {
   Save,
 } from "lucide-react"
 
-import { cn } from "@/lib/utils"
+import { formatCurrency,  cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import {
@@ -145,9 +145,6 @@ function ReportTab({ initialData }: { initialData: PaymentsReportData }) {
     })
   }, [period, date])
 
-  const fmt = (amount: number) =>
-    new Intl.NumberFormat("fr-FR", { style: "currency", currency: "MAD" }).format(amount)
-
   const pieData = methodBreakdown.map((m) => ({
     name: m.method === "LCN" ? "LCN" : m.method.charAt(0).toUpperCase() + m.method.slice(1),
     value: m.amount,
@@ -212,7 +209,7 @@ function ReportTab({ initialData }: { initialData: PaymentsReportData }) {
             <ArrowUpCircle className="h-4 w-4 text-green-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{fmt(summary.totalInflows)}</div>
+            <div className="text-2xl font-bold text-green-600">{formatCurrency(summary.totalInflows)}</div>
             <p className="text-xs text-muted-foreground">Paiements clients reçus</p>
           </CardContent>
         </Card>
@@ -222,7 +219,7 @@ function ReportTab({ initialData }: { initialData: PaymentsReportData }) {
             <ArrowDownCircle className="h-4 w-4 text-red-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">{fmt(summary.totalOutflows)}</div>
+            <div className="text-2xl font-bold text-red-600">{formatCurrency(summary.totalOutflows)}</div>
             <p className="text-xs text-muted-foreground">Paiements fournisseurs effectués</p>
           </CardContent>
         </Card>
@@ -237,7 +234,7 @@ function ReportTab({ initialData }: { initialData: PaymentsReportData }) {
           </CardHeader>
           <CardContent>
             <div className={cn("text-2xl font-bold", summary.net >= 0 ? "text-green-600" : "text-red-600")}>
-              {fmt(summary.net)}
+              {formatCurrency(summary.net)}
             </div>
             <p className="text-xs text-muted-foreground">Entrées - Sorties</p>
           </CardContent>
@@ -322,7 +319,7 @@ function ReportTab({ initialData }: { initialData: PaymentsReportData }) {
                     />
                     <span>{methodLabels[m.method] || m.method}</span>
                   </div>
-                  <span className="font-medium">{fmt(m.amount)}</span>
+                  <span className="font-medium">{formatCurrency(m.amount)}</span>
                 </div>
               ))}
             </div>
@@ -355,10 +352,10 @@ function ReportTab({ initialData }: { initialData: PaymentsReportData }) {
                       return format(d, "dd MMM yyyy", { locale: fr })
                     })()}
                   </TableCell>
-                  <TableCell className="text-right text-green-600">{fmt(row.inflows)}</TableCell>
-                  <TableCell className="text-right text-red-600">{fmt(row.outflows)}</TableCell>
+                  <TableCell className="text-right text-green-600">{formatCurrency(row.inflows)}</TableCell>
+                  <TableCell className="text-right text-red-600">{formatCurrency(row.outflows)}</TableCell>
                   <TableCell className={cn("text-right font-bold", row.net >= 0 ? "text-green-600" : "text-red-600")}>
-                    {fmt(row.net)}
+                    {formatCurrency(row.net)}
                   </TableCell>
                 </TableRow>
               ))}
@@ -415,9 +412,6 @@ function ForecastTab({ initialForecast, initialBalance }: { initialForecast: For
     })
   }
 
-  const fmt = (amount: number) =>
-    new Intl.NumberFormat("fr-FR", { style: "currency", currency: "MAD" }).format(amount)
-
   const balanceChartConfig = {
     balance: {
       label: "Solde prévu",
@@ -472,7 +466,7 @@ function ForecastTab({ initialForecast, initialBalance }: { initialForecast: For
         <CardContent>
           <div className="flex items-end gap-4">
             <div className="space-y-1.5">
-              <label className="text-sm font-medium">Solde actuel (MAD)</label>
+              <label className="text-sm font-medium">Solde actuel (DH)</label>
               <Input
                 type="number"
                 step="0.01"
@@ -527,7 +521,7 @@ function ForecastTab({ initialForecast, initialBalance }: { initialForecast: For
                   domain={[yMin, "auto"]}
                 />
                 <ChartTooltip
-                  content={<ChartTooltipContent formatter={(value: any) => fmt(Number(value))} />}
+                  content={<ChartTooltipContent formatter={(value: any) => formatCurrency(Number(value))} />}
                   labelFormatter={(label, payload) => {
                     if (payload?.[0]?.payload) {
                       const idx = chartData.indexOf(payload[0].payload)
@@ -576,16 +570,16 @@ function ForecastTab({ initialForecast, initialBalance }: { initialForecast: For
               {monthlyData.map((m) => (
                 <TableRow key={m.label}>
                   <TableCell className="font-medium capitalize">{m.label}</TableCell>
-                  <TableCell className="text-right text-green-600">{fmt(m.inflows)}</TableCell>
-                  <TableCell className="text-right text-red-600">{fmt(m.outflows)}</TableCell>
-                  <TableCell className="text-right text-amber-600">{fmt(m.fees)}</TableCell>
+                  <TableCell className="text-right text-green-600">{formatCurrency(m.inflows)}</TableCell>
+                  <TableCell className="text-right text-red-600">{formatCurrency(m.outflows)}</TableCell>
+                  <TableCell className="text-right text-amber-600">{formatCurrency(m.fees)}</TableCell>
                   <TableCell
                     className={cn(
                       "text-right font-bold",
                       m.balance >= 0 ? "text-green-600" : "text-red-600",
                     )}
                   >
-                    {fmt(m.balance)}
+                    {formatCurrency(m.balance)}
                   </TableCell>
                 </TableRow>
               ))}
@@ -594,11 +588,11 @@ function ForecastTab({ initialForecast, initialBalance }: { initialForecast: For
           <Separator className="my-4" />
           <div className="text-sm text-muted-foreground space-y-1">
             <p>
-              <strong>Frais chèques :</strong> {BANK_FEES.cheque.deposit} MAD/dépôt &middot;{" "}
-              {BANK_FEES.cheque.immediateCredit} MAD/encaissement immédiat
+              <strong>Frais chèques :</strong> {BANK_FEES.cheque.deposit} DH/dépôt &middot;{" "}
+              {BANK_FEES.cheque.immediateCredit} DH/encaissement immédiat
             </p>
             <p>
-              <strong>Frais LCN :</strong> {BANK_FEES.lcn.unit} MAD/unité + {BANK_FEES.lcn.stampDuty} MAD timbre fiscal
+              <strong>Frais LCN :</strong> {BANK_FEES.lcn.unit} DH/unité + {BANK_FEES.lcn.stampDuty} DH timbre fiscal
             </p>
           </div>
         </CardContent>

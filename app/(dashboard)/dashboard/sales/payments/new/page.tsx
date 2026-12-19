@@ -14,10 +14,7 @@ async function getUnpaidInvoices(): Promise<LocalInvoiceOption[]> {
       c.name as customer_name
     FROM sales_invoices si
     JOIN customers c ON si.customer_id = c.id
-    LEFT JOIN customer_payments sp ON si.id = sp.invoice_id
-    WHERE si.status != 'paid'
-    GROUP BY si.id, c.name
-    HAVING si.total_ttc > COALESCE(SUM(sp.amount), 0)
+    WHERE si.status != 'paid' AND si.total_ttc > si.amount_paid
     ORDER BY si.created_at DESC
   `)
 }

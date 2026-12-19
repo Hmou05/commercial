@@ -33,14 +33,10 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
     switch (status?.toLowerCase()) {
       case "draft":
         return "secondary"
-      case "sent":
-        return "default"
-      case "confirmed":
+      case "ordered":
         return "default"
       case "received":
         return "default"
-      case "cancelled":
-        return "destructive"
       default:
         return "secondary"
     }
@@ -170,7 +166,7 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
           <CardContent className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Total Amount:</span>
-              <span className="font-bold text-lg">{Number(orderNote.total_ttc || 0).toFixed(2)} MAD</span>
+              <span className="font-bold text-lg">{Number(orderNote.total_ttc || 0).toFixed(2)} DH</span>
             </div>
             <div className="flex justify-between border-t pt-2 mt-2">
               <span className="text-muted-foreground">Validity:</span>

@@ -1,9 +1,11 @@
 "use client"
 
+import { formatCurrency } from "@/lib/utils"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
 import { FileText, Truck, FileSignature } from "lucide-react"
+import { useDensity } from "./density"
 
 const statusVariant: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   paid: "default",
@@ -27,14 +29,12 @@ const statusLabel: Record<string, string> = {
   rejected: "Rejeté",
 }
 
-function fmt(n: number) {
-  return n.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })
-}
-
 function RecentInvoices({ data }: { data: any[] }) {
+  const { density } = useDensity()
+  const compact = density === "compact"
   return (
     <Card className="border-none shadow-sm bg-card border border-border shadow-sm">
-      <CardHeader className="flex flex-row items-center justify-between pb-3">
+      <CardHeader className={`flex flex-row items-center justify-between ${compact ? "pb-2" : "pb-3"}`}>
         <div className="flex items-center gap-2">
           <FileText className="h-4 w-4 text-primary" />
           <CardTitle className="text-sm font-bold">Dernières Factures</CardTitle>
@@ -45,21 +45,21 @@ function RecentInvoices({ data }: { data: any[] }) {
       </CardHeader>
       <CardContent className="p-0">
         {data.length === 0 ? (
-          <p className="text-xs text-muted-foreground px-6 pb-4">Aucune facture</p>
+          <p className={`text-xs text-muted-foreground ${compact ? "px-4 pb-3" : "px-6 pb-4"}`}>Aucune facture</p>
         ) : (
           <div className="divide-y divide-border/40">
             {data.map((inv) => (
               <Link
                 key={inv.id}
                 href={`/dashboard/sales/invoices/${inv.id}`}
-                className="flex items-center justify-between px-6 py-3 hover:bg-muted/30 transition-colors"
+                className={`flex items-center justify-between hover:bg-muted/30 transition-colors ${compact ? "px-4 py-2" : "px-6 py-3"}`}
               >
                 <div className="flex flex-col min-w-0">
                   <span className="text-sm font-medium truncate">FA-{inv.invoice_number}</span>
                   <span className="text-xs text-muted-foreground truncate">{inv.customer_name}</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-sm font-semibold">{fmt(Number(inv.total_ttc))}</span>
+                  <span className="text-sm font-semibold">{formatCurrency(Number(inv.total_ttc))}</span>
                   <Badge variant={statusVariant[inv.status] || "outline"} className="text-xs">
                     {statusLabel[inv.status] || inv.status}
                   </Badge>
@@ -74,9 +74,11 @@ function RecentInvoices({ data }: { data: any[] }) {
 }
 
 function RecentDeliveryNotes({ data }: { data: any[] }) {
+  const { density } = useDensity()
+  const compact = density === "compact"
   return (
     <Card className="border-none shadow-sm bg-card border border-border shadow-sm">
-      <CardHeader className="flex flex-row items-center justify-between pb-3">
+      <CardHeader className={`flex flex-row items-center justify-between ${compact ? "pb-2" : "pb-3"}`}>
         <div className="flex items-center gap-2">
           <Truck className="h-4 w-4 text-primary" />
           <CardTitle className="text-sm font-bold">Bons de Livraison</CardTitle>
@@ -87,21 +89,21 @@ function RecentDeliveryNotes({ data }: { data: any[] }) {
       </CardHeader>
       <CardContent className="p-0">
         {data.length === 0 ? (
-          <p className="text-xs text-muted-foreground px-6 pb-4">Aucun bon de livraison</p>
+          <p className={`text-xs text-muted-foreground ${compact ? "px-4 pb-3" : "px-6 pb-4"}`}>Aucun bon de livraison</p>
         ) : (
           <div className="divide-y divide-border/40">
             {data.map((dn) => (
               <Link
                 key={dn.id}
                 href={`/dashboard/sales/delivery-notes/${dn.id}`}
-                className="flex items-center justify-between px-6 py-3 hover:bg-muted/30 transition-colors"
+                className={`flex items-center justify-between hover:bg-muted/30 transition-colors ${compact ? "px-4 py-2" : "px-6 py-3"}`}
               >
                 <div className="flex flex-col min-w-0">
                   <span className="text-sm font-medium truncate">BL-{dn.delivery_note_number}</span>
                   <span className="text-xs text-muted-foreground truncate">{dn.customer_name}</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-sm font-semibold">{fmt(Number(dn.total_ttc))}</span>
+                  <span className="text-sm font-semibold">{formatCurrency(Number(dn.total_ttc))}</span>
                   <div className="flex items-center gap-1.5">
                     <Badge variant={statusVariant[dn.status] || "outline"} className="text-xs">
                       {statusLabel[dn.status] || dn.status}
@@ -123,9 +125,11 @@ function RecentDeliveryNotes({ data }: { data: any[] }) {
 }
 
 function RecentQuotes({ data }: { data: any[] }) {
+  const { density } = useDensity()
+  const compact = density === "compact"
   return (
     <Card className="border-none shadow-sm bg-card border border-border shadow-sm">
-      <CardHeader className="flex flex-row items-center justify-between pb-3">
+      <CardHeader className={`flex flex-row items-center justify-between ${compact ? "pb-2" : "pb-3"}`}>
         <div className="flex items-center gap-2">
           <FileSignature className="h-4 w-4 text-primary" />
           <CardTitle className="text-sm font-bold">Devis Récents</CardTitle>
@@ -136,21 +140,21 @@ function RecentQuotes({ data }: { data: any[] }) {
       </CardHeader>
       <CardContent className="p-0">
         {data.length === 0 ? (
-          <p className="text-xs text-muted-foreground px-6 pb-4">Aucun devis</p>
+          <p className={`text-xs text-muted-foreground ${compact ? "px-4 pb-3" : "px-6 pb-4"}`}>Aucun devis</p>
         ) : (
           <div className="divide-y divide-border/40">
             {data.map((q) => (
               <Link
                 key={q.id}
                 href={`/dashboard/sales/quotes/${q.id}`}
-                className="flex items-center justify-between px-6 py-3 hover:bg-muted/30 transition-colors"
+                className={`flex items-center justify-between hover:bg-muted/30 transition-colors ${compact ? "px-4 py-2" : "px-6 py-3"}`}
               >
                 <div className="flex flex-col min-w-0">
                   <span className="text-sm font-medium truncate">DE-{q.quote_number}</span>
                   <span className="text-xs text-muted-foreground truncate">{q.customer_name}</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-sm font-semibold">{fmt(Number(q.total_ttc))}</span>
+                  <span className="text-sm font-semibold">{formatCurrency(Number(q.total_ttc))}</span>
                   <Badge variant={statusVariant[q.status] || "outline"} className="text-xs">
                     {statusLabel[q.status] || q.status}
                   </Badge>

@@ -145,16 +145,16 @@ export function SupplierInvoiceDetail({ invoice }: InvoiceDetailProps) {
           <CardContent className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Total Amount:</span>
-              <span className="font-bold">{Number(invoice.total_ttc || 0).toFixed(2)} MAD</span>
+              <span className="font-bold">{Number(invoice.total_ttc || 0).toFixed(2)} DH</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Amount Paid:</span>
-              <span className="text-green-600">{Number(invoice.amount_paid || 0).toFixed(2)} MAD</span>
+              <span className="text-green-600">{Number(invoice.amount_paid || 0).toFixed(2)} DH</span>
             </div>
             <div className="flex justify-between border-t pt-2">
               <span className="text-muted-foreground font-medium">Balance:</span>
               <span className={`font-bold text-lg ${balance > 0 ? "text-red-600" : "text-green-600"}`}>
-                {Number(balance || 0).toFixed(2)} MAD
+                {Number(balance || 0).toFixed(2)} DH
               </span>
             </div>
           </CardContent>
@@ -180,7 +180,7 @@ export function SupplierInvoiceDetail({ invoice }: InvoiceDetailProps) {
               {invoice.payments.map((payment: any) => (
                 <div key={payment.id} className="flex items-center justify-between p-3 border rounded-lg">
                   <div>
-                    <p className="text-sm font-medium">{Number(payment.amount || 0).toFixed(2)} MAD</p>
+                    <p className="text-sm font-medium">{Number(payment.amount || 0).toFixed(2)} DH</p>
                     <p className="text-xs text-muted-foreground">{payment.payment_method_name}</p>
                   </div>
                   <p className="text-xs text-muted-foreground">{formatDateTime(payment.created_at)}</p>

@@ -23,6 +23,12 @@ export interface MethodBreakdown {
   method: string
   amount: number
   count: number
+  // Split per direction (analytics uses the inflow side only); the
+  // payments-report pie keeps reading `amount`/`count` (both directions).
+  inflowAmount: number
+  outflowAmount: number
+  inflowCount: number
+  outflowCount: number
 }
 
 export interface PaymentsReportData {
@@ -88,7 +94,14 @@ export async function getPaymentsReportData(
   )
 
   const periodMap = new Map<string, { inflows: number; outflows: number }>()
-  const methodMap = new Map<string, { amount: number; count: number }>()
+  const methodMap = new Map<string, {
+    amount: number
+    count: number
+    inflowAmount: number
+    outflowAmount: number
+    inflowCount: number
+    outflowCount: number
+  }>()
 
   for (const row of rows) {
     const key = row.period instanceof Date ? row.period.toISOString() : String(row.period)
@@ -106,11 +119,26 @@ export async function getPaymentsReportData(
 
     const method = row.method || "unknown"
     if (!methodMap.has(method)) {
-      methodMap.set(method, { amount: 0, count: 0 })
+      methodMap.set(method, {
+        amount: 0,
+        count: 0,
+        inflowAmount: 0,
+        outflowAmount: 0,
+        inflowCount: 0,
+        outflowCount: 0,
+      })
     }
     const m = methodMap.get(method)!
+    const cnt = Number(row.cnt) || 0
     m.amount += amt
-    m.count += Number(row.cnt) || 0
+    m.count += cnt
+    if (row.direction === "inflow") {
+      m.inflowAmount += amt
+      m.inflowCount += cnt
+    } else {
+      m.outflowAmount += amt
+      m.outflowCount += cnt
+    }
   }
 
   let totalInflows = 0
@@ -132,6 +160,10 @@ export async function getPaymentsReportData(
     method,
     amount: vals.amount,
     count: vals.count,
+    inflowAmount: vals.inflowAmount,
+    outflowAmount: vals.outflowAmount,
+    inflowCount: vals.inflowCount,
+    outflowCount: vals.outflowCount,
   }))
 
   return {

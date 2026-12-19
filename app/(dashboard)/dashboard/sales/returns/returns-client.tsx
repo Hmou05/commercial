@@ -1,4 +1,5 @@
 "use client"
+import { formatCurrency } from "@/lib/utils"
 import { format } from "date-fns"
 
 import { useState } from "react"
@@ -90,7 +91,7 @@ export default function ReturnsClient({ returns, customers }: ReturnsClientProps
       header: "Montant",
       cell: ({ row }) => {
         const amount = Number.parseFloat(row.getValue("total_ttc") || "0")
-        return amount.toLocaleString("fr-FR", { style: "currency", currency: "MAD" })
+        return formatCurrency(amount)
       },
     },
     {
@@ -99,8 +100,8 @@ export default function ReturnsClient({ returns, customers }: ReturnsClientProps
       cell: ({ row }) => {
         const status = (row.getValue("status") as string) || "draft"
         const statusColors = {
-          draft: "bg-gray-100 text-gray-800",
-          validated: "bg-green-100 text-green-800",
+          draft: "bg-gray-100 text-gray-800 dark:bg-neutral-500/15 dark:text-neutral-300",
+          validated: "bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-400",
         }
         return (
           <Badge className={statusColors[status as keyof typeof statusColors] || ""} variant="secondary">
@@ -128,7 +129,7 @@ export default function ReturnsClient({ returns, customers }: ReturnsClientProps
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-green-700 hover:text-green-800 hover:bg-green-50"
+                className="h-8 w-8 text-green-700 hover:text-green-800 hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-500/15"
                 disabled={pendingValidation}
                 onClick={() => handleValidate(ret.id)}
                 title="Valider (met à jour le stock)"
@@ -140,7 +141,7 @@ export default function ReturnsClient({ returns, customers }: ReturnsClientProps
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-amber-600 hover:text-amber-700 hover:bg-amber-50"
+                className="h-8 w-8 text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-500/15"
                 disabled={pendingValidation}
                 onClick={() => handleCancelValidation(ret.id)}
                 title="Annuler la validation"
@@ -157,7 +158,7 @@ export default function ReturnsClient({ returns, customers }: ReturnsClientProps
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-500/15"
                 title="Modifier"
               >
                 <Pencil className="h-4 w-4" />
@@ -166,7 +167,7 @@ export default function ReturnsClient({ returns, customers }: ReturnsClientProps
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+              className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/15"
               onClick={() => {
                 setDeleteId(ret.id)
                 setDeleteDialogOpen(true)

@@ -59,19 +59,20 @@ async function getPurchaseJournal() {
 
         UNION ALL
 
-        -- 4. Payments (Decrease balance)
-        SELECT 
+        -- 4. Payments (Decrease balance, credited per allocated invoice)
+        SELECT
             p.created_at::date as date,
             'Paiement (' || p.method || ')' as type,
-            COALESCE(pi.invoice_number::text, 'Paiement') as reference,
+            pi.invoice_number::text as reference,
             s.name as partner_name,
             0 as debit,
-            p.amount as credit,
+            a.amount as credit,
             p.id as doc_id,
             '/dashboard/purchase/payments/' || p.id as link
-        FROM supplier_payments p
-        LEFT JOIN purchase_invoices pi ON p.invoice_id = pi.id
-        JOIN suppliers s ON (pi.supplier_id = s.id OR (pi.id IS NULL AND s.id = (SELECT supplier_id FROM purchase_invoices WHERE id = p.invoice_id)))
+        FROM supplier_payment_allocations a
+        JOIN supplier_payments p ON p.id = a.payment_id
+        JOIN purchase_invoices pi ON pi.id = a.invoice_id
+        JOIN suppliers s ON pi.supplier_id = s.id
 
         UNION ALL
 

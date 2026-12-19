@@ -1,5 +1,6 @@
 "use client"
 
+import { formatCurrency } from "@/lib/utils"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import {
@@ -54,7 +55,7 @@ export function FinanceOverview({ stats, agingData, forecast, accountBalance }: 
                         <Receipt className="h-4 w-4 text-primary" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-semibold">{stats.totalSales.toLocaleString()} MAD</div>
+                        <div className="text-2xl font-semibold">{stats.totalSales.toLocaleString()} DH</div>
                         <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
                             <TrendingUp className="h-3 w-3 text-green-500" />
                             All-time revenue (TTC)
@@ -68,7 +69,7 @@ export function FinanceOverview({ stats, agingData, forecast, accountBalance }: 
                         <Clock className="h-4 w-4 text-amber-500" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-semibold text-amber-600">{stats.totalOutstanding.toLocaleString()} MAD</div>
+                        <div className="text-2xl font-semibold text-amber-600">{stats.totalOutstanding.toLocaleString()} DH</div>
                         <p className="text-xs text-muted-foreground mt-1">Pending payments</p>
                     </CardContent>
                 </Card>
@@ -79,7 +80,7 @@ export function FinanceOverview({ stats, agingData, forecast, accountBalance }: 
                         <AlertCircle className="h-4 w-4 text-destructive" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-semibold text-destructive">{stats.totalOverdue.toLocaleString()} MAD</div>
+                        <div className="text-2xl font-semibold text-destructive">{stats.totalOverdue.toLocaleString()} DH</div>
                         <p className="text-xs text-muted-foreground mt-1">Due date passed</p>
                     </CardContent>
                 </Card>
@@ -113,7 +114,7 @@ export function FinanceOverview({ stats, agingData, forecast, accountBalance }: 
                                 <div key={item.period} className="space-y-2">
                                     <div className="flex items-center justify-between text-xs">
                                         <span className="font-bold">{item.period}</span>
-                                        <span className="font-semibold">{item.amount.toLocaleString()} MAD ({item.count} invoices)</span>
+                                        <span className="font-semibold">{item.amount.toLocaleString()} DH ({item.count} invoices)</span>
                                     </div>
                                     <div className="relative h-4 w-full rounded-full bg-muted overflow-hidden">
                                         <div
@@ -146,21 +147,21 @@ export function FinanceOverview({ stats, agingData, forecast, accountBalance }: 
                                     <div className="h-2 w-2 rounded-full bg-green-500" />
                                     <span>Paid</span>
                                 </div>
-                                <span className="font-semibold">{stats.totalPaid.toLocaleString()} MAD</span>
+                                <span className="font-semibold">{stats.totalPaid.toLocaleString()} DH</span>
                             </div>
                             <div className="flex items-center justify-between text-xs p-3 bg-card border border-border shadow-sm rounded-xl">
                                 <div className="flex items-center gap-2">
                                     <div className="h-2 w-2 rounded-full bg-amber-500" />
                                     <span>Current</span>
                                 </div>
-                                <span className="font-semibold">{(stats.totalOutstanding - stats.totalOverdue).toLocaleString()} MAD</span>
+                                <span className="font-semibold">{(stats.totalOutstanding - stats.totalOverdue).toLocaleString()} DH</span>
                             </div>
                             <div className="flex items-center justify-between text-xs p-3 bg-card border border-border shadow-sm rounded-xl border border-destructive/20 bg-destructive/5 text-destructive">
                                 <div className="flex items-center gap-2">
                                     <div className="h-2 w-2 rounded-full bg-destructive" />
                                     <span>Overdue</span>
                                 </div>
-                                <span className="font-semibold">{stats.totalOverdue.toLocaleString()} MAD</span>
+                                <span className="font-semibold">{stats.totalOverdue.toLocaleString()} DH</span>
                             </div>
                         </div>
                     </CardContent>
@@ -175,7 +176,7 @@ export function FinanceOverview({ stats, agingData, forecast, accountBalance }: 
                     </CardTitle>
                     <CardDescription>
                         Projection basée sur les factures impayées (échéances) et les frais bancaires
-                        {accountBalance > 0 && <> — Solde actuel : {accountBalance.toLocaleString("fr-FR")} MAD</>}
+                        {accountBalance > 0 && <> — Solde actuel : {accountBalance.toLocaleString("fr-FR")} DH</>}
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -214,10 +215,7 @@ export function FinanceOverview({ stats, agingData, forecast, accountBalance }: 
                                 content={
                                     <ChartTooltipContent
                                         formatter={(value: any) =>
-                                            new Intl.NumberFormat("fr-FR", {
-                                                style: "currency",
-                                                currency: "MAD",
-                                            }).format(Number(value))
+                                            formatCurrency(Number(value))
                                         }
                                     />
                                 }
