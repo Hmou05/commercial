@@ -7,12 +7,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatDateTime } from "@/lib/date-utils"
-import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
+import { TemplateDocumentPrint } from "@/components/documents/template-document-print"
+import { useDocumentPdf } from "@/hooks/use-document-pdf"
 import { mergeDocumentItems } from "@/lib/document-utils"
 import { DocumentLineItems } from "@/components/documents/document-line-items"
-import { useEffect, useState } from "react"
-import { generateDocumentPDF } from "@/lib/pdf-utils"
+import { useEffect, useState, useMemo, useRef } from "react"
 import { Download } from "lucide-react"
+import { buildPrintData } from "@/lib/document-print-data"
+import { defaultTemplateSpec, type DocType, type TemplateSpec } from "@/lib/document-templates"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,16 +25,27 @@ import {
   AlertDialogTitle
 } from "@/components/ui/alert-dialog"
 
+const DOC_TYPE: DocType = "purchase_invoice"
+
 interface InvoiceDetailProps {
   invoice: any
+  templateSpec: TemplateSpec | null
+  preparedBy: string | null
 }
 
-export function SupplierInvoiceDetail({ invoice }: InvoiceDetailProps) {
+export function SupplierInvoiceDetail({ invoice, templateSpec, preparedBy }: InvoiceDetailProps) {
   const [companyInfo, setCompanyInfo] = useState<any>(null)
   const isPaid = invoice.status === "paid"
   const initialItems = invoice.items || invoice.products || []
   const { mergedItems } = mergeDocumentItems(initialItems, { preventMerge: true })
   const balance = invoice.total_ttc - invoice.amount_paid
+
+  const data = useMemo(
+    () => buildPrintData({ docType: DOC_TYPE, row: invoice }, companyInfo, preparedBy),
+    [invoice, companyInfo, preparedBy],
+  )
+  const sheetRef = useRef<HTMLDivElement>(null)
+  const { downloadPdf } = useDocumentPdf(sheetRef)
 
   useEffect(() => {
     async function loadSettings() {
@@ -88,20 +101,7 @@ export function SupplierInvoiceDetail({ invoice }: InvoiceDetailProps) {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => generateDocumentPDF({
-              type: "INVOICE",
-              number: invoice.invoice_number,
-              date: invoice.created_at,
-              partnerName: invoice.supplier_name,
-              partnerAddress: invoice.supplier_address,
-              partnerPhone: invoice.supplier_phone,
-              partnerEmail: invoice.supplier_email,
-              items: mergedItems,
-              totalHt: invoice.total_ht || (invoice.total_ttc / 1.2),
-              totalTtc: invoice.total_ttc,
-              notes: invoice.notes,
-              company: companyInfo
-            })}
+            onClick={() => downloadPdf(`FACTURE_ACHAT_${data.number}.pdf`)}
           >
             <Download className="h-4 w-4 mr-2" />
             Export PDF
@@ -192,23 +192,11 @@ export function SupplierInvoiceDetail({ invoice }: InvoiceDetailProps) {
       )}
 
       {/* A4 Print Template */}
-      <DocumentPrintTemplate
-        type="INVOICE"
-        number={invoice.invoice_number}
-        date={invoice.created_at}
-        partnerName={invoice.supplier_name}
-        partnerAddress={invoice.supplier_address}
-        partnerPhone={invoice.supplier_phone}
-        partnerEmail={invoice.supplier_email}
-        items={mergedItems}
-        totalHt={invoice.total_ht || (invoice.total_ttc / 1.2)}
-        totalTtc={invoice.total_ttc}
-        notes={invoice.notes}
-        status={invoice.status}
-        company={companyInfo}
+      <TemplateDocumentPrint
+        spec={templateSpec ?? defaultTemplateSpec(DOC_TYPE)}
+        data={data}
+        sheetRef={sheetRef}
       />
-
-
     </div>
   )
 }

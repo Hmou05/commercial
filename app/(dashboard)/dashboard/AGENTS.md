@@ -14,7 +14,8 @@ The document pipeline for both mirrored trees: sales (quotes, delivery notes, in
 | [hooks/use-line-items.ts](<../../../hooks/use-line-items.ts>) | client state for editing document line items |
 | [lib/line-items-math.ts](<../../../lib/line-items-math.ts>) | the only money math for line items (totals, tax) |
 | [components/documents/line-items-table.tsx](<../../../components/documents/line-items-table.tsx>) | the shared line item editor used by every document form |
-| [components/documents/document-print-template.tsx](<../../../components/documents/document-print-template.tsx>) | shared print layout for documents |
+| [components/documents/template-document-print.tsx](<../../../components/documents/template-document-print.tsx>) | template-driven print sheet: renders a saved spec (blocks + theme) for both window.print and the PDF snapshot; payment receipts render the same engine with mode="inline" |
+| [lib/document-templates.ts](<../../../lib/document-templates.ts>) | pure template spec: block registry with per-block options, classic/minimal default specs, tolerant parsing; the DB read lives in lib/document-template-store.ts (kept off the client bundle) |
 | [api/documents/[type]/[id]/status/route.ts](<../../api/documents/[type]/[id]/status/route.ts>) | document status change endpoint |
 | [purchase/invoices/actions.ts](<./purchase/invoices/actions.ts>) | canonical server action with a transaction and trigger error handling |
 

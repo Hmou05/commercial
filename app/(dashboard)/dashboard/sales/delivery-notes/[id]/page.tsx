@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation"
 import { query } from "@/lib/db"
+import { getSession } from "@/lib/auth"
+import { type DocType, type TemplateSpec } from "@/lib/document-templates"
+import { getTemplateForType } from "@/lib/document-template-store"
 import type { SalesDeliveryNote, SalesDeliveryNoteItem } from "@/lib/types"
 import { CustomerDeliveryNoteDetail } from "./delivery-note-detail"
 
@@ -84,9 +87,18 @@ export default async function DeliveryNoteDetailPage({ params }: { params: Promi
     notFound()
   }
 
+  const [session, templateSpec] = await Promise.all([
+    getSession(),
+    getTemplateForType("sales_delivery_note" as DocType),
+  ])
+
   return (
     <div className="space-y-6">
-      <CustomerDeliveryNoteDetail deliveryNote={deliveryNote} />
+      <CustomerDeliveryNoteDetail
+        deliveryNote={deliveryNote}
+        templateSpec={templateSpec as TemplateSpec | null}
+        preparedBy={session?.name ?? null}
+      />
     </div>
   )
 }

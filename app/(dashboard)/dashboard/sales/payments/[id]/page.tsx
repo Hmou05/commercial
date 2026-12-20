@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation"
 import { queryOne } from "@/lib/db"
+import { getSession } from "@/lib/auth"
+import { type DocType, type TemplateSpec } from "@/lib/document-templates"
+import { getTemplateForType } from "@/lib/document-template-store"
 import { PaymentDetailClient } from "./payment-detail-client"
 
 // Party fields come through the first allocation's invoice; allocations
@@ -59,5 +62,10 @@ export default async function PaymentDetailPage({ params }: { params: Promise<{ 
         notFound()
     }
 
-    return <PaymentDetailClient payment={payment} />
+    const [session, templateSpec] = await Promise.all([
+        getSession(),
+        getTemplateForType("sales_payment_receipt" as DocType),
+    ])
+
+    return <PaymentDetailClient payment={payment} templateSpec={templateSpec as TemplateSpec | null} preparedBy={session?.name ?? null} />
 }

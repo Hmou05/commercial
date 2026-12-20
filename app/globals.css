@@ -203,6 +203,19 @@
   }
 }
 
+/* Print sheets: off-screen on display so the PDF snapshot (html2canvas)
+   can read their layout while staying invisible; the @media print rules
+   below lift them back into the page. */
+.print-only {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+
 @media print {
   @page {
     size: A4;

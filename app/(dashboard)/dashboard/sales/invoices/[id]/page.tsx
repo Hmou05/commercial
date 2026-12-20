@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation"
 import { query } from "@/lib/db"
+import { getSession } from "@/lib/auth"
+import { type DocType, type TemplateSpec } from "@/lib/document-templates"
+import { getTemplateForType } from "@/lib/document-template-store"
 import type { SalesInvoice, SalesInvoiceItem } from "@/lib/types"
 import { InvoiceDetail } from "./invoice-detail"
 
@@ -78,7 +81,11 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
     notFound()
   }
 
-  const invoice = await getInvoice(numericId)
+  const [invoice, session, templateSpec] = await Promise.all([
+    getInvoice(numericId),
+    getSession(),
+    getTemplateForType("sales_invoice" as DocType),
+  ])
 
   if (!invoice) {
     notFound()
@@ -86,7 +93,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
 
   return (
     <div className="space-y-6">
-      <InvoiceDetail invoice={invoice} />
+      <InvoiceDetail invoice={invoice} templateSpec={templateSpec as TemplateSpec | null} preparedBy={session?.name ?? null} />
     </div>
   )
 }

@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation"
 import { query } from "@/lib/db"
+import { getSession } from "@/lib/auth"
+import { type DocType, type TemplateSpec } from "@/lib/document-templates"
+import { getTemplateForType } from "@/lib/document-template-store"
 import type { PurchaseOrder, PurchaseOrderItem } from "@/lib/types"
 import { OrderNoteDetail } from "./order-note-detail"
 
@@ -84,9 +87,18 @@ export default async function OrderNoteDetailPage({ params }: { params: Promise<
     notFound()
   }
 
+  const [session, templateSpec] = await Promise.all([
+    getSession(),
+    getTemplateForType("purchase_order" as DocType),
+  ])
+
   return (
     <div className="space-y-6">
-      <OrderNoteDetail orderNote={orderNote} />
+      <OrderNoteDetail
+        orderNote={orderNote}
+        templateSpec={templateSpec as TemplateSpec | null}
+        preparedBy={session?.name ?? null}
+      />
     </div>
   )
 }

@@ -4,12 +4,12 @@ import { formatCurrency } from "@/lib/utils"
 import { ArrowLeft, FileText, Package, Pencil, Trash2, Receipt, CheckCircle, Clock, Printer } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
+import { TemplateDocumentPrint } from "@/components/documents/template-document-print"
+import { useDocumentPdf } from "@/hooks/use-document-pdf"
 import { mergeDocumentItems } from "@/lib/document-utils"
 import { DocumentLineItems } from "@/components/documents/document-line-items"
-import { useEffect, useState, useMemo } from "react"
+import { useEffect, useState, useMemo, useRef } from "react"
 import { Button } from "@/components/ui/button"
-import { generateDocumentPDF } from "@/lib/pdf-utils"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -26,12 +26,22 @@ import {
 import { formatDateTime } from "@/lib/date-utils"
 import { deleteDeliveryNote, updateDeliveryNoteStatus } from "../actions"
 import { toast } from "sonner"
+import { buildPrintData } from "@/lib/document-print-data"
+import {
+  defaultTemplateSpec,
+  type DocType,
+  type TemplateSpec,
+} from "@/lib/document-templates"
+
+const DOC_TYPE: DocType = "sales_delivery_note"
 
 interface DeliveryNoteDetailProps {
   deliveryNote: any
+  templateSpec: TemplateSpec | null
+  preparedBy: string | null
 }
 
-export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailProps) {
+export function CustomerDeliveryNoteDetail({ deliveryNote, templateSpec, preparedBy }: DeliveryNoteDetailProps) {
   const router = useRouter()
   const [companyInfo, setCompanyInfo] = useState<any>(null)
   const [statusLoading, setStatusLoading] = useState(false)
@@ -39,6 +49,23 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
 
   const initialItems = deliveryNote.items || deliveryNote.products || []
   const { mergedItems } = useMemo(() => mergeDocumentItems(initialItems), [initialItems])
+
+  const data = useMemo(
+    () => buildPrintData({ docType: DOC_TYPE, row: deliveryNote }, companyInfo, preparedBy),
+    [deliveryNote, companyInfo, preparedBy],
+  )
+  const sheetRef = useRef<HTMLDivElement>(null)
+  const { downloadPdf } = useDocumentPdf(sheetRef)
+  const spec = useMemo(() => {
+    const base = templateSpec ?? defaultTemplateSpec(DOC_TYPE)
+    // The print-format selector maps onto the items-table variant option.
+    return {
+      ...base,
+      blocks: base.blocks.map((b) =>
+        b.id === "items_table" ? { ...b, options: { ...b.options, variant: printFormat } } : b,
+      ),
+    }
+  }, [templateSpec, printFormat])
 
   useEffect(() => {
     async function loadSettings() {
@@ -186,22 +213,7 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
           <Button
             variant="outline"
             size="sm"
-            onClick={() => generateDocumentPDF({
-              type: "DELIVERY NOTE",
-              number: deliveryNote.delivery_note_number,
-              date: deliveryNote.created_at,
-              partnerName: deliveryNote.customer_name,
-              partnerAddress: deliveryNote.customer_address,
-              partnerPhone: deliveryNote.customer_phone,
-              partnerEmail: deliveryNote.customer_email,
-              partnerIce: deliveryNote.customer_ice,
-              items: mergedItems,
-              totalHt: deliveryNote.total_ht || (deliveryNote.total_ttc / 1.2),
-              totalTtc: deliveryNote.total_ttc,
-              notes: deliveryNote.notes,
-              company: companyInfo,
-              variant: printFormat
-            })}
+            onClick={() => downloadPdf(`BL_${data.number}.pdf`)}
           >
             <FileText className="h-4 w-4 mr-2" />
             Export PDF
@@ -296,23 +308,7 @@ export function CustomerDeliveryNoteDetail({ deliveryNote }: DeliveryNoteDetailP
         </Card>
       )}
 
-      <DocumentPrintTemplate
-        type="DELIVERY NOTE"
-        number={deliveryNote.delivery_note_number}
-        date={deliveryNote.created_at}
-        partnerName={deliveryNote.customer_name}
-        partnerAddress={deliveryNote.customer_address}
-        partnerPhone={deliveryNote.customer_phone}
-        partnerEmail={deliveryNote.customer_email}
-        partnerIce={deliveryNote.customer_ice}
-        items={mergedItems}
-        totalHt={deliveryNote.total_ht || (deliveryNote.total_ttc / 1.2)}
-        totalTtc={deliveryNote.total_ttc}
-        notes={deliveryNote.notes}
-        status={deliveryNote.status}
-        company={companyInfo}
-        variant={printFormat}
-      />
+      <TemplateDocumentPrint spec={spec} data={data} sheetRef={sheetRef} />
 
 
     </div>

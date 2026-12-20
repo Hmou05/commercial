@@ -1,5 +1,6 @@
 "use client"
 import { format } from "date-fns"
+import { useEffect, useMemo, useRef, useState } from "react"
 
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -8,27 +9,35 @@ import { Badge } from "@/components/ui/badge"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ArrowLeft, Download, Printer, MoreVertical } from "lucide-react"
 import { formatCurrency } from "@/lib/utils"
-import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
+import { buildPrintData } from "@/lib/document-print-data"
+import { defaultTemplateSpec, type DocType, type TemplateSpec } from "@/lib/document-templates"
+import { TemplateDocumentPrint } from "@/components/documents/template-document-print"
+import { useDocumentPdf } from "@/hooks/use-document-pdf"
 import { mergeDocumentItems } from "@/lib/document-utils"
 import { DocumentLineItems } from "@/components/documents/document-line-items"
-import { useEffect, useState, useMemo } from "react"
-import { generateDocumentPDF } from "@/lib/pdf-utils"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle
-} from "@/components/ui/alert-dialog"
 
-export function InvoiceDetail({ invoice }: any) {
+const DOC_TYPE: DocType = "sales_invoice"
+
+export function InvoiceDetail({
+  invoice,
+  templateSpec,
+  preparedBy,
+}: {
+  invoice: any
+  templateSpec: TemplateSpec | null
+  preparedBy: string | null
+}) {
   const [companyInfo, setCompanyInfo] = useState<any>(null)
   const balance = invoice.total_ttc - invoice.amount_paid
   const isPaid = invoice.status === 'paid'
 
   const { mergedItems } = useMemo(() => mergeDocumentItems(invoice.items), [invoice.items])
+  const data = useMemo(
+    () => buildPrintData({ docType: DOC_TYPE, row: invoice }, companyInfo, preparedBy),
+    [invoice, companyInfo, preparedBy],
+  )
+  const sheetRef = useRef<HTMLDivElement>(null)
+  const { downloadPdf } = useDocumentPdf(sheetRef)
 
   useEffect(() => {
     async function loadSettings() {
@@ -59,8 +68,6 @@ export function InvoiceDetail({ invoice }: any) {
     loadSettings()
   }, [])
 
-
-
   return (
     <>
       <div className="flex items-center justify-between no-print">
@@ -85,20 +92,7 @@ export function InvoiceDetail({ invoice }: any) {
             variant="outline"
             size="sm"
             className="hidden sm:flex"
-            onClick={() => generateDocumentPDF({
-              type: "INVOICE",
-              number: invoice.invoice_number.toString().padStart(5, '0') + '/2025',
-              date: invoice.date || invoice.created_at,
-              partnerName: invoice.customer_name,
-              partnerAddress: invoice.customer_address,
-              partnerPhone: invoice.customer_phone,
-              partnerIce: invoice.customer_ice,
-              items: mergedItems,
-              totalHt: invoice.total_ht,
-              totalTtc: invoice.total_ttc,
-              notes: invoice.notes,
-              company: companyInfo
-            })}
+            onClick={() => downloadPdf(`FACTURE_${data.number}.pdf`)}
           >
             <Download className="mr-2 h-4 w-4" />
             Export PDF
@@ -179,7 +173,7 @@ export function InvoiceDetail({ invoice }: any) {
           <CardContent className="space-y-2">
             <div className="flex justify-between">
               <span className="text-sm">Status</span>
-              <Badge variant={isPaid ? "default" : "secondary"}>{invoice.status.toUpperCase()}</Badge>
+              <Badge variant={isPaid ? "default" : "secondary"}>{invoice.status?.toUpperCase()}</Badge>
             </div>
             <div className="flex justify-between border-t pt-2">
               <span className="text-sm">Created</span>
@@ -217,22 +211,11 @@ export function InvoiceDetail({ invoice }: any) {
         </Card>
       )}
 
-      <DocumentPrintTemplate
-        type="INVOICE"
-        number={invoice.invoice_number.toString().padStart(5, '0') + '/2025'}
-        date={invoice.date || invoice.created_at}
-        partnerName={invoice.customer_name}
-        partnerAddress={invoice.customer_address}
-        partnerPhone={invoice.customer_phone}
-        partnerIce={invoice.customer_ice}
-        items={mergedItems}
-        totalHt={invoice.total_ht}
-        totalTtc={invoice.total_ttc}
-        notes={invoice.notes}
-        company={companyInfo}
+      <TemplateDocumentPrint
+        spec={templateSpec ?? defaultTemplateSpec(DOC_TYPE)}
+        data={data}
+        sheetRef={sheetRef}
       />
-
-
     </>
   )
 }

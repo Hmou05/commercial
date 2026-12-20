@@ -7,12 +7,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatDateTime } from "@/lib/date-utils"
-import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
+import { TemplateDocumentPrint } from "@/components/documents/template-document-print"
+import { useDocumentPdf } from "@/hooks/use-document-pdf"
 import { mergeDocumentItems } from "@/lib/document-utils"
 import { DocumentLineItems } from "@/components/documents/document-line-items"
-import { useEffect, useState } from "react"
-import { generateDocumentPDF } from "@/lib/pdf-utils"
+import { useEffect, useState, useMemo, useRef } from "react"
 import { Download } from "lucide-react"
+import { buildPrintData } from "@/lib/document-print-data"
+import { defaultTemplateSpec, type DocType, type TemplateSpec } from "@/lib/document-templates"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,11 +25,15 @@ import {
   AlertDialogTitle
 } from "@/components/ui/alert-dialog"
 
+const DOC_TYPE: DocType = "purchase_order"
+
 interface OrderNoteDetailProps {
   orderNote: any
+  templateSpec: TemplateSpec | null
+  preparedBy: string | null
 }
 
-export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
+export function OrderNoteDetail({ orderNote, templateSpec, preparedBy }: OrderNoteDetailProps) {
   const [companyInfo, setCompanyInfo] = useState<any>(null)
   const getStatusColor = (status: string) => {
     switch (status?.toLowerCase()) {
@@ -44,6 +50,13 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
 
   const initialItems = orderNote.items || orderNote.products || []
   const { mergedItems } = mergeDocumentItems(initialItems, { preventMerge: true })
+
+  const data = useMemo(
+    () => buildPrintData({ docType: DOC_TYPE, row: orderNote }, companyInfo, preparedBy),
+    [orderNote, companyInfo, preparedBy],
+  )
+  const sheetRef = useRef<HTMLDivElement>(null)
+  const { downloadPdf } = useDocumentPdf(sheetRef)
 
   useEffect(() => {
     async function loadSettings() {
@@ -103,20 +116,7 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => generateDocumentPDF({
-              type: "PURCHASE ORDER",
-              number: orderNote.order_number,
-              date: orderNote.created_at,
-              partnerName: orderNote.supplier_name,
-              partnerAddress: orderNote.supplier_address,
-              partnerPhone: orderNote.supplier_phone,
-              partnerEmail: orderNote.supplier_email,
-              items: mergedItems,
-              totalHt: orderNote.total_ht || (orderNote.total_ttc / 1.2),
-              totalTtc: orderNote.total_ttc,
-              notes: orderNote.notes,
-              company: companyInfo
-            })}
+            onClick={() => downloadPdf(`BC_${data.number}.pdf`)}
           >
             <Download className="h-4 w-4 mr-2" />
             Export PDF
@@ -231,24 +231,11 @@ export function OrderNoteDetail({ orderNote }: OrderNoteDetailProps) {
       )}
 
       {/* A4 Print Template */}
-      {/* A4 Print Template is disabled for Purchase Orders */}
-      <DocumentPrintTemplate
-        type="PURCHASE ORDER"
-        number={orderNote.order_number}
-        date={orderNote.created_at}
-        partnerName={orderNote.supplier_name}
-        partnerAddress={orderNote.supplier_address}
-        partnerPhone={orderNote.supplier_phone}
-        partnerEmail={orderNote.supplier_email}
-        items={mergedItems}
-        totalHt={orderNote.total_ht || (orderNote.total_ttc / 1.2)}
-        totalTtc={orderNote.total_ttc}
-        notes={orderNote.notes}
-        status={orderNote.status}
-        company={companyInfo}
+      <TemplateDocumentPrint
+        spec={templateSpec ?? defaultTemplateSpec(DOC_TYPE)}
+        data={data}
+        sheetRef={sheetRef}
       />
-
-
     </div>
   )
 }

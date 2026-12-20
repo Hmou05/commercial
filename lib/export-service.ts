@@ -1,6 +1,12 @@
-"use server"
+/**
+ * CSV export helper for app/(dashboard)/api/export/[type]/route.ts.
+ *
+ * PDF production moved to the print blocks plus hooks/use-document-pdf
+ * (snapshot of the rendered template sheet); the previous placeholder
+ * generatePDF and the hand-drawn jsPDF exports are gone.
+ */
 
-export async function exportToCSV(data: any[]): Promise<string> {
+export function exportToCSV(data: Record<string, unknown>[]): string {
   if (data.length === 0) return ""
 
   const headers = Object.keys(data[0])
@@ -18,16 +24,4 @@ export async function exportToCSV(data: any[]): Promise<string> {
   ]
 
   return csvRows.join("\n")
-}
-
-export async function exportToExcel(data: any[], filename: string) {
-  // For now, we'll use CSV format which Excel can open
-  // In a real implementation, you would use a library like xlsx
-  return exportToCSV(data)
-}
-
-export async function generatePDF(html: string): Promise<Blob> {
-  // This is a placeholder - in production, you would use a library like puppeteer or jsPDF
-  // For now, we'll return the HTML as a blob
-  return new Blob([html], { type: "text/html" })
 }

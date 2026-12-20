@@ -20,12 +20,16 @@ import {
 } from "@/components/ui/alert-dialog"
 import type { Quote, QuoteItem } from "@/lib/types"
 import { updateQuoteStatus } from "../actions"
-import { DocumentPrintTemplate } from "@/components/documents/document-print-template"
+import { TemplateDocumentPrint } from "@/components/documents/template-document-print"
+import { useDocumentPdf } from "@/hooks/use-document-pdf"
 import { mergeDocumentItems } from "@/lib/document-utils"
 import { DocumentLineItems } from "@/components/documents/document-line-items"
-import { useEffect, useState, useMemo } from "react"
-import { generateDocumentPDF } from "@/lib/pdf-utils"
+import { useEffect, useState, useMemo, useRef } from "react"
 import { Download } from "lucide-react"
+import { buildPrintData } from "@/lib/document-print-data"
+import { defaultTemplateSpec, type DocType, type TemplateSpec } from "@/lib/document-templates"
+
+const DOC_TYPE: DocType = "sales_quote"
 
 interface QuoteWithDetails extends Quote {
   customer_name: string
@@ -44,6 +48,8 @@ interface QuoteItemWithDetails extends QuoteItem {
 interface QuoteDetailProps {
   quote: QuoteWithDetails
   products: QuoteItemWithDetails[]
+  templateSpec: TemplateSpec | null
+  preparedBy: string | null
 }
 
 const statusColors: Record<string, string> = {
@@ -52,11 +58,18 @@ const statusColors: Record<string, string> = {
   rejected: "bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-400",
 }
 
-export function QuoteDetail({ quote, products }: QuoteDetailProps) {
+export function QuoteDetail({ quote, products, templateSpec, preparedBy }: QuoteDetailProps) {
   const router = useRouter()
   const [companyInfo, setCompanyInfo] = useState<any>(null)
 
   const { mergedItems } = useMemo(() => mergeDocumentItems(products), [products])
+
+  const data = useMemo(
+    () => buildPrintData({ docType: DOC_TYPE, row: { ...quote, items: products } }, companyInfo, preparedBy),
+    [quote, products, companyInfo, preparedBy],
+  )
+  const sheetRef = useRef<HTMLDivElement>(null)
+  const { downloadPdf } = useDocumentPdf(sheetRef)
 
   useEffect(() => {
     async function loadSettings() {
@@ -114,21 +127,7 @@ export function QuoteDetail({ quote, products }: QuoteDetailProps) {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => generateDocumentPDF({
-              type: "QUOTE",
-              number: String(quote.quote_number),
-              date: quote.created_at,
-              partnerName: quote.customer_name,
-              partnerAddress: quote.customer_address,
-              partnerPhone: quote.customer_phone,
-              partnerEmail: quote.customer_email,
-              partnerIce: quote.customer_ice,
-              items: mergedItems,
-              totalHt: quote.total_ht,
-              totalTtc: quote.total_ttc,
-              notes: quote.notes,
-              company: companyInfo
-            })}
+            onClick={() => downloadPdf(`DEVIS_${data.number}.pdf`)}
           >
             <Download className="mr-2 h-4 w-4" />
             Export PDF
@@ -227,26 +226,11 @@ export function QuoteDetail({ quote, products }: QuoteDetailProps) {
       </Card>
 
       {/* A4 Print Template */}
-      <DocumentPrintTemplate
-        type="QUOTE"
-        number={String(quote.quote_number)}
-        date={quote.created_at}
-        partnerName={quote.customer_name}
-        partnerAddress={quote.customer_address}
-        partnerPhone={quote.customer_phone}
-        partnerEmail={quote.customer_email}
-        partnerIce={quote.customer_ice}
-        items={mergedItems}
-        totalHt={quote.total_ht}
-        totalTtc={quote.total_ttc}
-        taxRate={quote.tax_rate}
-        taxName={quote.tax_name}
-        notes={quote.notes}
-        status={quote.status}
-        company={companyInfo}
+      <TemplateDocumentPrint
+        spec={templateSpec ?? defaultTemplateSpec(DOC_TYPE)}
+        data={data}
+        sheetRef={sheetRef}
       />
-
-
     </div>
   )
 }

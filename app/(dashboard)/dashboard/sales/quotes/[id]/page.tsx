@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation"
 import { query, queryOne } from "@/lib/db"
+import { getSession } from "@/lib/auth"
+import { type DocType, type TemplateSpec } from "@/lib/document-templates"
+import { getTemplateForType } from "@/lib/document-template-store"
 import type { Quote, QuoteItem } from "@/lib/types"
 import { QuoteDetail } from "./quote-detail"
 
@@ -65,7 +68,18 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
   }
 
   if (quote && products) {
-    return <QuoteDetail quote={quote} products={products} />
+    const [session, templateSpec] = await Promise.all([
+      getSession(),
+      getTemplateForType("sales_quote" as DocType),
+    ])
+    return (
+      <QuoteDetail
+        quote={quote}
+        products={products}
+        templateSpec={templateSpec as TemplateSpec | null}
+        preparedBy={session?.name ?? null}
+      />
+    )
   }
 
   return (
