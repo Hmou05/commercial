@@ -175,7 +175,7 @@ export default function SystemSettingsPage() {
         </CardHeader>
         <CardContent>
           <div className="space-y-6">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="company-name">Company Name</Label>
                 <Input
@@ -197,7 +197,7 @@ export default function SystemSettingsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="sub-title">Activity Subtitle</Label>
                 <Input
@@ -209,7 +209,7 @@ export default function SystemSettingsPage() {
               </div>
               <div className="space-y-4">
                 <Label htmlFor="logo-upload">Logo de l'entreprise</Label>
-                <div className="flex items-center gap-6">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
                   {companyInfo.logo_url ? (
                     <div className="relative group h-24 w-24 border-2 border-emerald-100 rounded-xl bg-white flex items-center justify-center overflow-hidden shadow-sm">
                       <img
@@ -262,7 +262,7 @@ export default function SystemSettingsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="phone">Phone</Label>
                 <Input
@@ -283,7 +283,7 @@ export default function SystemSettingsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="rc">RC (Registre Commerce)</Label>
                 <Input
@@ -306,7 +306,7 @@ export default function SystemSettingsPage() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="city">City</Label>
                 <Input
@@ -327,7 +327,7 @@ export default function SystemSettingsPage() {
               </div>
             </div>
 
-            <Button onClick={handleSaveCompanyInfo} disabled={isSaving}>
+            <Button onClick={handleSaveCompanyInfo} disabled={isSaving} className="w-full sm:w-auto">
               {isSaving ? "Saving..." : "Save Company Info"}
             </Button>
           </div>
@@ -341,7 +341,7 @@ export default function SystemSettingsPage() {
         </CardHeader>
         <CardContent>
           <div className="space-y-6">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="default-currency">Default Currency</Label>
                 <Input
@@ -362,7 +362,7 @@ export default function SystemSettingsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="invoice-prefix">Invoice Number Prefix</Label>
                 <Input
@@ -383,7 +383,7 @@ export default function SystemSettingsPage() {
               </div>
             </div>
 
-            <Button onClick={handleSaveBusinessSettings} disabled={isSaving}>
+            <Button onClick={handleSaveBusinessSettings} disabled={isSaving} className="w-full sm:w-auto">
               {isSaving ? "Saving..." : "Save Business Settings"}
             </Button>
           </div>
@@ -391,7 +391,7 @@ export default function SystemSettingsPage() {
       </Card>
 
       <div className="flex gap-3 pt-4">
-        <Button variant="outline" asChild>
+        <Button variant="outline" asChild className="w-full sm:w-auto">
           <Link href="/dashboard/settings">Back to Settings</Link>
         </Button>
       </div>
