@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react"
 import {
+  PRINT_FONT_STACKS,
   blocksForDocType,
   defaultTemplateSpec,
   docTypeLabel,
@@ -174,6 +175,7 @@ export function TemplateEditor({ template, onBack }: { template: EditorTemplate;
   /* -------------------- render -------------------- */
 
   const previewShellStyle = {
+    fontFamily: PRINT_FONT_STACKS[spec.theme.font],
     width: "210mm",
     padding: `5mm ${Math.min(60, Math.max(0, coerceNumber(spec.theme.marginMm)))}mm`,
   }
