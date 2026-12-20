@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
 import {
-  PRINT_FONT_STACKS,
   defaultTemplateSpec,
   getBlockDef,
   minimalTemplateSpec,
@@ -20,9 +19,8 @@ describe("parseTemplateSpec", () => {
     expect(spec).not.toBeNull()
     expect(spec!.blocks).toHaveLength(0 + 0 + 1) // legacy ids are dropped
     expect(spec!.blocks.map((b) => b.id)).toEqual(["items_table"])
-    // Prints default to Segoe UI through the sans stack.
     expect(spec!.theme.font).toBe("sans")
-    expect(PRINT_FONT_STACKS.sans.startsWith('"Segoe UI"')).toBe(true)
+    expect(spec!.theme.accent).toBe("#008A45")
   })
 
   it("parses the persisted object shape and keeps stored options", () => {

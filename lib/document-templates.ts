@@ -46,16 +46,6 @@ export interface TemplateTheme {
   marginMm: number
 }
 
-/**
- * Explicit font stacks for print sheets (Windows-first: Segoe UI ships
- * with Windows; the fallbacks keep Linux/mobile print servers rendering
- * close to the same shape). Serif is kept for the classic look option.
- */
-export const PRINT_FONT_STACKS: Record<TemplateTheme["font"], string> = {
-  sans: '"Segoe UI", "Segoe UI Variable Text", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif',
-  serif: 'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif',
-}
-
 export interface TemplateBlock {
   id: BlockId
   options: Record<string, unknown>
@@ -367,8 +357,9 @@ export function blocksForDocType(docType: DocType): BlockDef[] {
 /* ------------------------------------------------------------------ */
 
 export const DEFAULT_THEME: TemplateTheme = {
+  // "sans" resolves to Roboto (--font-print in app/globals.css) — the
+  // default face for printed documents.
   accent: "#008A45",
-  // Segoe UI for prints: the sans stack resolves to Segoe UI first.
   font: "sans",
   marginMm: 10,
 }

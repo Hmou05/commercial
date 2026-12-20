@@ -11,7 +11,6 @@ import {
   Trash2,
 } from "lucide-react"
 import {
-  PRINT_FONT_STACKS,
   blocksForDocType,
   defaultTemplateSpec,
   docTypeLabel,
@@ -175,7 +174,6 @@ export function TemplateEditor({ template, onBack }: { template: EditorTemplate;
   /* -------------------- render -------------------- */
 
   const previewShellStyle = {
-    fontFamily: PRINT_FONT_STACKS[spec.theme.font],
     width: "210mm",
     padding: `5mm ${Math.min(60, Math.max(0, coerceNumber(spec.theme.marginMm)))}mm`,
   }
@@ -264,7 +262,9 @@ export function TemplateEditor({ template, onBack }: { template: EditorTemplate;
         {/* Live preview */}
         <div className="flex-1 bg-muted rounded-xl border p-8 overflow-auto flex justify-center">
           <div
-            className="bg-white text-black flex flex-col shadow-xl border min-h-[297mm] h-fit"
+            className={`bg-white text-black flex flex-col shadow-xl border min-h-[297mm] h-fit ${
+              spec.theme.font === "sans" ? "font-print" : "font-serif"
+            }`}
             style={previewShellStyle}
           >
             {spec.blocks.length === 0 && (
@@ -373,7 +373,7 @@ export function TemplateEditor({ template, onBack }: { template: EditorTemplate;
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="serif">Serif</SelectItem>
-                <SelectItem value="sans">Sans</SelectItem>
+                <SelectItem value="sans">Roboto</SelectItem>
               </SelectContent>
             </Select>
           </div>

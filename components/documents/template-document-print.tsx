@@ -1,7 +1,7 @@
 "use client"
 
 import type { CSSProperties, RefObject } from "react"
-import { PRINT_FONT_STACKS, type TemplateSpec } from "@/lib/document-templates"
+import type { TemplateSpec } from "@/lib/document-templates"
 import type { PrintDocumentData } from "@/lib/document-print-data"
 import { blockRegistry } from "@/components/documents/print-blocks/registry"
 import type { BlockProps } from "@/components/documents/print-blocks/shared"
@@ -34,10 +34,9 @@ export function TemplateDocumentPrint({
   sheetRef,
   id = "document-print-root",
 }: TemplateDocumentPrintProps) {
+  // Theme "sans" is Roboto (--font-print), "serif" is Source Serif 4.
+  const fontClass = spec.theme.font === "sans" ? "font-print" : "font-serif"
   const style: CSSProperties & Record<string, string | number> = {
-    // Theme font resolves through the explicit print stacks (sans =
-    // Segoe UI first); inline so snapshot and print CSS stay identical.
-    fontFamily: PRINT_FONT_STACKS[spec.theme.font],
     width: "210mm",
     padding: `5mm ${spec.theme.marginMm}mm`,
     ["--tpl-accent"]: spec.theme.accent,
@@ -49,9 +48,9 @@ export function TemplateDocumentPrint({
     // off-screen `.print-only` placement), still caught by print CSS.
     style.minHeight = "297mm"
     style.position = "relative"
-    className = "print-only bg-white text-black flex flex-col relative shadow-2xl print:shadow-none print:m-0 print:w-full"
+    className = `print-only bg-white text-black ${fontClass} flex flex-col relative shadow-2xl print:shadow-none print:m-0 print:w-full`
   } else {
-    className = "print-only flex flex-col bg-white text-black min-h-[297mm]"
+    className = `print-only flex flex-col bg-white text-black min-h-[297mm] ${fontClass}`
   }
 
   return (
