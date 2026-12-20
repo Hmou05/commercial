@@ -46,6 +46,18 @@ export interface TemplateTheme {
   marginMm: number
 }
 
+/**
+ * Explicit font stacks for print sheets, applied as an inline fontFamily
+ * so window.print, the PDF snapshot and the builder preview all agree.
+ * "sans" = Roboto first (self-hosted via next/font, --font-roboto in
+ * app/layout.tsx), with the Windows-first fallbacks; "serif" is kept for
+ * the classic look option.
+ */
+export const PRINT_FONT_STACKS: Record<TemplateTheme["font"], string> = {
+  sans: 'var(--font-roboto), Roboto, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif',
+  serif: 'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif',
+}
+
 export interface TemplateBlock {
   id: BlockId
   options: Record<string, unknown>
@@ -357,8 +369,7 @@ export function blocksForDocType(docType: DocType): BlockDef[] {
 /* ------------------------------------------------------------------ */
 
 export const DEFAULT_THEME: TemplateTheme = {
-  // "sans" resolves to Roboto (--font-print in app/globals.css) — the
-  // default face for printed documents.
+  // Prints default to the sans stack, which resolves to Roboto first.
   accent: "#008A45",
   font: "sans",
   marginMm: 10,

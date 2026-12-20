@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  PRINT_FONT_STACKS,
   defaultTemplateSpec,
   getBlockDef,
   minimalTemplateSpec,
@@ -19,8 +20,10 @@ describe("parseTemplateSpec", () => {
     expect(spec).not.toBeNull()
     expect(spec!.blocks).toHaveLength(0 + 0 + 1) // legacy ids are dropped
     expect(spec!.blocks.map((b) => b.id)).toEqual(["items_table"])
+    // Prints default to the sans stack, which resolves to Roboto first.
     expect(spec!.theme.font).toBe("sans")
     expect(spec!.theme.accent).toBe("#008A45")
+    expect(PRINT_FONT_STACKS.sans.startsWith("var(--font-roboto)")).toBe(true)
   })
 
   it("parses the persisted object shape and keeps stored options", () => {
