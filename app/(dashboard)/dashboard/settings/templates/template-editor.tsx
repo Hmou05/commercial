@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import {
@@ -65,7 +65,22 @@ export function TemplateEditor({ template, onBack }: { template: EditorTemplate;
   const isNew = template.isNew && template.id === null
 
   const blocksAvailable = useMemo(() => blocksForDocType(documentType), [documentType])
-  const data = useMemo(() => samplePrintData(documentType), [documentType])
+  // The preview shows the signed-in user's company identity (logo, name,
+  // legal fields) fetched from the system settings, over sample documents.
+  const [companySettings, setCompanySettings] = useState<unknown>(null)
+  useEffect(() => {
+    let cancelled = false
+    fetch("/api/settings?category=company")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!cancelled && json?.data) setCompanySettings(json.data)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [])
+  const data = useMemo(() => samplePrintData(documentType, companySettings), [documentType, companySettings])
   const selectedDef = selected !== null ? blocksAvailable.find((b) => b.id === spec.blocks[selected]?.id) : undefined
 
   /* -------------------- spec mutations -------------------- */

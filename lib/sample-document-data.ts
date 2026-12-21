@@ -217,11 +217,19 @@ const ROWS: Record<DocType, Record<string, unknown>> = {
   purchase_payment_receipt: PURCHASE_PAYMENT_ROW,
 }
 
-/** Print data for the preview canvas, built exactly like the real pages. */
-export function samplePrintData(docType: DocType): PrintDocumentData {
-  return buildPrintData(
-    { docType, row: ROWS[docType] } as never,
-    SAMPLE_COMPANY,
-    "MOHAMED",
-  )
+/**
+ * Print data for the preview canvas, built exactly like the real pages.
+ * `companySettings` is the /api/settings?category=company payload of the
+ * signed-in user: merged over the sample company so the preview shows the
+ * real logo, name and legal identity — while document rows stay synthetic.
+ */
+export function samplePrintData(
+  docType: DocType,
+  companySettings?: unknown,
+): PrintDocumentData {
+  const company =
+    companySettings && typeof companySettings === "object"
+      ? { ...SAMPLE_COMPANY, ...(companySettings as Record<string, unknown>) }
+      : SAMPLE_COMPANY
+  return buildPrintData({ docType, row: ROWS[docType] } as never, company, "MOHAMED")
 }
