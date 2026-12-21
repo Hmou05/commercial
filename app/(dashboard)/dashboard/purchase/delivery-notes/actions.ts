@@ -14,12 +14,81 @@ interface LineItem {
   total_amount: number
 }
 
+// Shared guard for delivery notes whose lines were imported from purchase
+// orders: the linked orders must exist and belong to the same supplier.
+// Returns an error message, or null when the ids can be linked.
+async function validateSourceOrders(orderIds: number[], supplierId: number | undefined): Promise<string | null> {
+  const orders = await query<{ id: number; supplier_id: number }>(
+    `SELECT id, supplier_id FROM purchase_orders WHERE id = ANY($1::int[])`,
+    [orderIds],
+  )
+
+  if (orders.length !== orderIds.length) {
+    return "Une des commandes sélectionnées est introuvable."
+  }
+
+  if (supplierId && orders.some((o) => Number(o.supplier_id) !== Number(supplierId))) {
+    return "Une commande ne peut être liée qu'à un bon de réception du même fournisseur."
+  }
+
+  return null
+}
+
+async function linkSourceOrders(orderIds: number[], deliveryNoteId: number) {
+  for (const orderId of orderIds) {
+    await query(
+      `INSERT INTO document_relationships
+       (parent_document_type, parent_document_id, child_document_type, child_document_id)
+       VALUES ('purchase_orders', $1, 'purchase_delivery_notes', $2)`,
+      [orderId, deliveryNoteId],
+    )
+  }
+}
+
+export async function getPurchaseOrderLines(orderIds: number[]) {
+  const session = await getSession()
+  if (!session) {
+    return { success: false as const, error: "Unauthorized" }
+  }
+
+  const ids = (orderIds || []).map(Number).filter((id) => Number.isFinite(id))
+  if (ids.length === 0) {
+    return { success: false as const, error: "Aucune commande sélectionnée" }
+  }
+
+  try {
+    const orders = await query<{ id: number; supplier_id: number }>(
+      `SELECT id, supplier_id FROM purchase_orders WHERE id = ANY($1::int[])`,
+      [ids],
+    )
+    const lines = await query<{
+      order_id: number
+      product_id: number
+      qty: number
+      price: number
+      order_no: number
+    }>(
+      `SELECT order_id, product_id, qty, price, order_no
+       FROM purchase_order_items
+       WHERE order_id = ANY($1::int[])
+       ORDER BY order_id, order_no`,
+      [ids],
+    )
+
+    return { success: true as const, orders, lines }
+  } catch (error: any) {
+    console.error("Error fetching purchase order lines:", error)
+    return { success: false as const, error: error.message || "Failed to fetch order lines" }
+  }
+}
+
 export async function createSupplierDeliveryNote(data: {
   supplier_id: number
   delivery_note_id: number // N° BL Fournisseur
   lines: LineItem[]
   warehouse_id?: number
   date?: string
+  source_order_ids?: number[]
 }) {
   const session = await getSession()
   if (!session) {
@@ -42,6 +111,18 @@ export async function createSupplierDeliveryNote(data: {
 
     const total_ht = data.lines.reduce((sum, l) => sum + l.net_amount, 0)
     const total_ttc = data.lines.reduce((sum, l) => sum + l.total_amount, 0)
+
+    const sourceOrderIds = (data.source_order_ids || [])
+      .map(Number)
+      .filter((id) => Number.isFinite(id))
+
+    // Linked orders must exist and belong to the note's supplier.
+    if (sourceOrderIds.length > 0) {
+      const sourceError = await validateSourceOrders(sourceOrderIds, data.supplier_id)
+      if (sourceError) {
+        return { success: false, error: sourceError }
+      }
+    }
 
     await withTransaction(async () => {
       const noteResult = await query<{ id: number }>(
@@ -67,9 +148,18 @@ export async function createSupplierDeliveryNote(data: {
           ],
         )
       }
+
+      if (sourceOrderIds.length > 0) {
+        await linkSourceOrders(sourceOrderIds, noteId)
+      }
+
       createdNoteId = noteId
     })
 
+    for (const orderId of sourceOrderIds) {
+      revalidatePath(`/dashboard/purchase/orders/${orderId}`)
+    }
+    revalidatePath("/dashboard/purchase/orders")
     revalidatePath("/dashboard/purchase/delivery-notes")
     return { success: true, deliveryNoteId: createdNoteId }
   } catch (error: any) {
@@ -87,6 +177,7 @@ export async function updateSupplierDeliveryNote(id: number, data: {
   lines: LineItem[]
   warehouse_id?: number
   date?: string
+  source_order_ids?: number[]
 }) {
   const session = await getSession()
   if (!session) {
@@ -125,6 +216,18 @@ export async function updateSupplierDeliveryNote(id: number, data: {
     const total_ht = data.lines.reduce((sum, l) => sum + l.net_amount, 0)
     const total_ttc = data.lines.reduce((sum, l) => sum + l.total_amount, 0)
 
+    const sourceOrderIds = (data.source_order_ids || [])
+      .map(Number)
+      .filter((id) => Number.isFinite(id))
+
+    // Linked orders must exist and belong to the note's supplier.
+    if (sourceOrderIds.length > 0) {
+      const sourceError = await validateSourceOrders(sourceOrderIds, data.supplier_id)
+      if (sourceError) {
+        return { success: false, error: sourceError }
+      }
+    }
+
     await withTransaction(async () => {
       await query(
         `UPDATE purchase_delivery_notes
@@ -150,8 +253,25 @@ export async function updateSupplierDeliveryNote(id: number, data: {
           ],
         )
       }
+
+      // The client sends the full set of source orders (existing + newly
+      // imported), so rewriting the links wholesale is safe.
+      await query(
+        `DELETE FROM document_relationships
+         WHERE parent_document_type = 'purchase_orders'
+           AND child_document_type = 'purchase_delivery_notes'
+           AND child_document_id = $1`,
+        [id],
+      )
+      if (sourceOrderIds.length > 0) {
+        await linkSourceOrders(sourceOrderIds, id)
+      }
     })
 
+    for (const orderId of sourceOrderIds) {
+      revalidatePath(`/dashboard/purchase/orders/${orderId}`)
+    }
+    revalidatePath("/dashboard/purchase/orders")
     revalidatePath("/dashboard/purchase/delivery-notes")
     revalidatePath(`/dashboard/purchase/delivery-notes/${id}`)
     return { success: true }
@@ -194,9 +314,20 @@ export async function deleteSupplierDeliveryNote(id: number) {
          WHERE id = $1`,
         [id],
       )
+
+      // Release the source orders (imported lines) so they can be linked to a
+      // new delivery note again.
+      await query(
+        `DELETE FROM document_relationships
+         WHERE child_document_id = $1
+           AND child_document_type = 'purchase_delivery_notes'
+           AND parent_document_type = 'purchase_orders'`,
+        [id],
+      )
     })
 
     revalidatePath("/dashboard/purchase/delivery-notes")
+    revalidatePath("/dashboard/purchase/orders")
     return { success: true }
   } catch (error) {
     console.error("Delete supplier delivery note error:", error)

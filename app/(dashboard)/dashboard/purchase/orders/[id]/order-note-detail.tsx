@@ -201,21 +201,22 @@ export function OrderNoteDetail({ orderNote, templateSpec, preparedBy }: OrderNo
               {orderNote.child_documents.map((doc: any) => (
                 <div key={doc.id} className="flex items-center justify-between p-3 border rounded-lg">
                   <div className="flex items-center gap-3">
-                    {doc.type === "SupplierDeliveryNote" ? (
+                    {doc.type === "purchase_delivery_notes" ? (
                       <Truck className="h-4 w-4 text-muted-foreground" />
                     ) : (
                       <FileText className="h-4 w-4 text-muted-foreground" />
                     )}
                     <div>
                       <p className="text-sm font-medium">
-                        {doc.type === "SupplierDeliveryNote" ? "Delivery Note" : "Invoice"} #{doc.number}
+                        {/* child_document_type as type — see getOrderNote() */}
+                        {doc.type === "purchase_delivery_notes" ? "Delivery Note" : "Invoice"} #{doc.number}
                       </p>
                     </div>
                   </div>
                   <Button variant="ghost" size="sm" asChild>
                     <Link
                       href={
-                        doc.type === "SupplierDeliveryNote"
+                        doc.type === "purchase_delivery_notes"
                           ? `/dashboard/purchase/delivery-notes/${doc.id}`
                           : `/dashboard/purchase/invoices/${doc.id}`
                       }

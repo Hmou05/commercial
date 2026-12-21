@@ -1,5 +1,6 @@
 "use client"
 
+import type React from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -26,6 +27,7 @@ export interface LineItemsTableProps {
   disabled?: boolean
   isSales?: boolean
   customerPrices?: Record<number, number>
+  headerActions?: React.ReactNode
 }
 
 export function LineItemsTable({
@@ -42,6 +44,7 @@ export function LineItemsTable({
   disabled = false,
   isSales = false,
   customerPrices,
+  headerActions,
 }: LineItemsTableProps) {
   const columnCount = 9
 
@@ -49,10 +52,13 @@ export function LineItemsTable({
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle>Articles</CardTitle>
-        <Button type="button" variant="outline" size="sm" onClick={onAddLine} disabled={disabled}>
-          <Plus className="mr-2 h-4 w-4" />
-          Ajouter une ligne
-        </Button>
+        <div className="flex items-center gap-2">
+          {headerActions}
+          <Button type="button" variant="outline" size="sm" onClick={onAddLine} disabled={disabled}>
+            <Plus className="mr-2 h-4 w-4" />
+            Ajouter une ligne
+          </Button>
+        </div>
       </CardHeader>
       <CardContent>
         <Table>

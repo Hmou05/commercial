@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 import { query } from "@/lib/db"
 import { PRODUCT_COLUMNS } from "@/lib/product-columns"
+import type { ImportableOrder } from "../../delivery-note-form"
 import { SupplierDeliveryNoteForm } from "../../delivery-note-form"
 
 async function getDeliveryNote(id: number) {
@@ -50,14 +51,40 @@ async function getWarehouses() {
     return query("SELECT id, name FROM warehouses ORDER BY name")
 }
 
+async function getPurchaseOrders(): Promise<ImportableOrder[]> {
+    return query<ImportableOrder>(`
+    SELECT po.id, po.order_number, po.order_id, po.supplier_id, po.status, po.date, po.total_ttc, s.name as supplier_name
+    FROM purchase_orders po
+    JOIN suppliers s ON po.supplier_id = s.id
+    ORDER BY po.created_at DESC
+  `)
+}
+
+async function getSourceOrderIds(deliveryNoteId: number): Promise<number[]> {
+    const rows = await query<{ id: number }>(
+        `
+    SELECT dr.parent_document_id as id
+    FROM document_relationships dr
+    WHERE dr.parent_document_type = 'purchase_orders'
+      AND dr.child_document_type = 'purchase_delivery_notes'
+      AND dr.child_document_id = $1
+  `,
+        [deliveryNoteId],
+    )
+
+    return rows.map((row) => Number(row.id))
+}
+
 export default async function EditSupplierDeliveryNotePage({ params }: { params: Promise<{ id: number }> }) {
     const { id } = await params
 
-    const [deliveryNote, suppliers, products, warehouses] = await Promise.all([
+    const [deliveryNote, suppliers, products, warehouses, orders, sourceOrderIds] = await Promise.all([
         getDeliveryNote(id),
         getSuppliers() as Promise<any[]>,
         getProducts() as Promise<any[]>,
         getWarehouses() as Promise<any[]>,
+        getPurchaseOrders(),
+        getSourceOrderIds(Number(id)),
     ])
 
     if (!deliveryNote) {
@@ -72,6 +99,8 @@ export default async function EditSupplierDeliveryNotePage({ params }: { params:
                 products={products}
                 warehouses={warehouses}
                 initialData={deliveryNote}
+                orders={orders}
+                sourceOrderIds={sourceOrderIds}
             />
         </div>
     )

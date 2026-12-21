@@ -1,12 +1,22 @@
 import { query } from "@/lib/db"
 import { PRODUCT_COLUMNS } from "@/lib/product-columns"
 import type { Supplier, Product } from "@/lib/types"
+import type { ImportableOrder } from "../delivery-note-form"
 import { SupplierDeliveryNoteForm } from "../delivery-note-form"
 import PageHeader from "@/components/layout/PageHeader"
 
 async function getSuppliers() {
   return await query<Supplier>(`
     SELECT * FROM suppliers ORDER BY name
+  `)
+}
+
+async function getPurchaseOrders(): Promise<ImportableOrder[]> {
+  return await query<ImportableOrder>(`
+    SELECT po.id, po.order_number, po.order_id, po.supplier_id, po.status, po.date, po.total_ttc, s.name as supplier_name
+    FROM purchase_orders po
+    JOIN suppliers s ON po.supplier_id = s.id
+    ORDER BY po.created_at DESC
   `)
 }
 
@@ -27,12 +37,36 @@ async function getWarehouses() {
   return await query<{ id: number; name: string }>(`SELECT id, name FROM warehouses ORDER BY name`)
 }
 
-export default async function NewSupplierDeliveryNotePage() {
-  const [suppliers, products, warehouses] = await Promise.all([
+export default async function NewSupplierDeliveryNotePage({ searchParams }: { searchParams: Promise<{ from_order?: string }> }) {
+  const { from_order } = await searchParams
+
+  const [suppliers, products, warehouses, orders] = await Promise.all([
     getSuppliers(),
     getProducts(),
     getWarehouses(),
+    getPurchaseOrders(),
   ])
+
+  // A note started from an order (order detail "Create Delivery Note") comes
+  // prefilled with that order's lines and will be linked to it on save.
+  let prefill: { supplier_id: number; items: { product_id: number; qty: number; price: number; order_no: number }[] } | undefined
+  const fromOrderId = Number(from_order)
+  if (Number.isFinite(fromOrderId) && fromOrderId > 0) {
+    const [order] = await query<{ supplier_id: number }>(
+      `SELECT supplier_id FROM purchase_orders WHERE id = $1`,
+      [fromOrderId],
+    )
+    if (order) {
+      const items = await query<{ product_id: number; qty: number; price: number; order_no: number }>(
+        `SELECT product_id, qty, price, order_no
+         FROM purchase_order_items
+         WHERE order_id = $1
+         ORDER BY order_no`,
+        [fromOrderId],
+      )
+      prefill = { supplier_id: Number(order.supplier_id), items }
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -41,6 +75,9 @@ export default async function NewSupplierDeliveryNotePage() {
         suppliers={suppliers}
         products={products}
         warehouses={warehouses}
+        orders={orders}
+        prefill={prefill}
+        sourceOrderIds={prefill ? [fromOrderId] : undefined}
       />
     </div>
   )
