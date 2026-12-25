@@ -1,4 +1,4 @@
-"use server"
+﻿"use server"
 
 import { revalidatePath } from "next/cache"
 import { query } from "@/lib/db"
@@ -23,7 +23,7 @@ export async function createBudget(data: any) {
   }
 }
 
-export async function updateBudget(id: number, data: any) {
+export async function updateBudget(id: string, data: any) {
   try {
     await query(`
       UPDATE budgets SET name=$1, year=$2, total_amount=$3, spent_amount=$4
@@ -37,7 +37,7 @@ export async function updateBudget(id: number, data: any) {
   }
 }
 
-export async function deleteBudget(id: number) {
+export async function deleteBudget(id: string) {
   try {
     await query(`DELETE FROM budgets WHERE id = $1`, [id])
     revalidatePath("/dashboard/budgets")
@@ -96,7 +96,7 @@ export async function createExpense(formData: FormData) {
   }
 }
 
-export async function deleteExpense(id: number) {
+export async function deleteExpense(id: string) {
   try {
     // Get expense details first to revert budget amount if needed
     const expense = await query<any>(`SELECT * FROM expenses WHERE id = $1`, [id])

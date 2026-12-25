@@ -10,10 +10,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import Link from "next/link"
-import { LogOut, User, Settings, Search, LayoutDashboard } from "lucide-react"
+import { ChevronDown, LogOut, User, Settings, Search, LayoutDashboard } from "lucide-react"
 import { logoutAction } from "@/app/(auth)/actions"
 import type { UserSession } from "@/lib/types"
 import { NotificationBell } from "@/components/notifications/notification-bell"
+import { HeaderClock } from "@/components/layout/header-clock"
 import { CommandPalette, openCommandPalette } from "@/components/command-palette"
 import { ThemeToggleItem } from "@/components/theme-toggle"
 import { useModule } from "@/app/providers/module-provider"
@@ -33,8 +34,6 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
     router.push("/login")
     router.refresh()
   }
-
-  const tabs = tabsForModule(currentModule)
 
   return (
     <header className="sticky top-0 z-30">
@@ -64,34 +63,73 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
           </kbd>
         </button>
 
-        {/* Module groups */}
+        {/* Module groups. Every group opens its tab list as a dropdown menu
+            on first click (landing page first); the current one is lit up.
+            Switching happens through the menu items. */}
         <nav className="flex items-center gap-1" aria-label="Modules">
           {MODULES.map((m) => {
             const Icon = moduleIcons[m] ?? LayoutDashboard
             const active = m === currentModule
+            // Longest-prefix wins so a parent (Stock) never lights up next to
+            // its own child (Mouvements) inside the menu.
+            const groupTabs = tabsForModule(m)
+            const activeTab = groupTabs
+              .filter((t) => pathname === t.href || (pathname?.startsWith(t.href + "/") ?? false))
+              .reduce(
+                (best, t) => (t.href.length > (best?.href.length ?? -1) ? t : best),
+                undefined as (typeof groupTabs)[number] | undefined,
+              )
             return (
-              <button
-                key={m}
-                type="button"
-                onClick={() => {
-                  setModule(m)
-                  router.push(moduleLandings[m])
-                }}
-                aria-current={active ? "page" : undefined}
-                className={`flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-sm transition-colors sm:px-3 ${
-                  active
-                    ? "bg-accent font-semibold text-primary"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                <span className="hidden sm:inline">{moduleLabels[m]}</span>
-              </button>
+              <DropdownMenu key={m}>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-current={active ? "true" : undefined}
+                    className={`flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-sm transition-colors outline-none data-[state=open]:bg-accent/80 sm:px-3 ${
+                      active
+                        ? "bg-accent font-semibold text-primary hover:bg-accent/80"
+                        : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span className="hidden sm:inline">{moduleLabels[m]}</span>
+                    <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-64">
+                  <DropdownMenuItem asChild className="cursor-pointer" onSelect={() => setModule(m)}>
+                    <Link href={moduleLandings[m]}>
+                      <Icon className="mr-2 h-4 w-4" />
+                      Accueil {moduleLabels[m]}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  {groupTabs.map((tab) => {
+                    const TabIcon = tab.icon
+                    const active = tab === activeTab
+                    return (
+                      <DropdownMenuItem
+                        key={tab.href}
+                        asChild
+                        onSelect={() => setModule(m)}
+                        className={`cursor-pointer ${active ? "font-semibold text-primary" : ""}`}
+                      >
+                        <Link href={tab.href}>
+                          <TabIcon className="mr-2 h-4 w-4" />
+                          {tab.title}
+                        </Link>
+                      </DropdownMenuItem>
+                    )
+                  })}
+                </DropdownMenuContent>
+              </DropdownMenu>
             )
           })}
         </nav>
 
         <div className="flex-1" />
+
+        <HeaderClock />
 
         <NotificationBell />
 
@@ -134,35 +172,6 @@ export function DashboardHeader({ user }: DashboardHeaderProps) {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-
-      {/* Object tabs */}
-      <nav className="flex h-10 items-stretch overflow-x-auto border-b border-border bg-background" aria-label="Navigation du module">
-        {tabs.map((tab) => {
-          // Longest-prefix wins so a parent (Stock) never lights up next to
-          // its own child (Mouvements).
-          const matches = tabs.filter(
-            (t) => (pathname === t.href) || (pathname?.startsWith(t.href + "/") ?? false),
-          )
-          const longest = matches.reduce(
-            (best, t) => (t.href.length > (best?.href.length ?? -1) ? t : best),
-            undefined as (typeof tabs)[number] | undefined,
-          )
-          const active = longest?.href === tab.href
-          return (
-            <Link
-              key={tab.href}
-              href={tab.href}
-              className={`relative flex shrink-0 items-center whitespace-nowrap border-b-2 px-4 text-sm transition-colors ${
-                active
-                  ? "border-primary font-semibold text-primary"
-                  : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
-              }`}
-            >
-              {tab.title}
-            </Link>
-          )
-        })}
-      </nav>
 
       <CommandPalette />
     </header>

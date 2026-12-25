@@ -26,9 +26,9 @@ import {
 } from "@/components/ui/sheet"
 
 interface AuditLog {
-    id: number
+    id: string
     table_name: string
-    record_id: number
+    record_id: string
     operation: string
     old_values: any
     new_values: any

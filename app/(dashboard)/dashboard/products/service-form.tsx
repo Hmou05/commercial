@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -11,7 +11,7 @@ import { createService, updateService } from "./actions"
 interface ServiceFormProps {
     service: Product | null
     taxes: Tax[]
-    categories: Array<{ id: number; name: string }>
+    categories: Array<{ id: string; name: string }>
     onSuccess: () => void
 }
 

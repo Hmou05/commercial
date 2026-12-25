@@ -104,7 +104,7 @@ export function CustomersClient({ customers }: CustomersClientProps) {
 
     const result = await deleteCustomer(selectedCustomer.id)
     if (result.success) {
-      const { id, tableName } = result as { id: number, tableName: string }
+      const { id, tableName } = result as { id: string, tableName: string }
       toast.success("Client supprimé", {
         action: {
           label: "Annuler",

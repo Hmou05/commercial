@@ -9,7 +9,7 @@ import { formatDateTime } from "@/lib/date-utils"
 import { isKnownSound, playNotificationSound, defaultSoundFor } from "@/lib/notification-sounds"
 
 interface Notification {
-  id: number
+  id: string
   title: string
   message?: string
   notification_type?:
@@ -74,7 +74,7 @@ export function NotificationBell() {
     }
   }
 
-  const handleMarkAsRead = async (notificationId: number) => {
+  const handleMarkAsRead = async (notificationId: string) => {
     try {
       await fetch(`/api/notifications/${notificationId}`, {
         method: "PATCH",
@@ -103,7 +103,7 @@ export function NotificationBell() {
     }
   }
 
-  const handleClear = async (notificationId: number) => {
+  const handleClear = async (notificationId: string) => {
     try {
       await fetch(`/api/notifications/${notificationId}`, {
         method: "DELETE",

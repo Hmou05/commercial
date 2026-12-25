@@ -1,4 +1,4 @@
-import { query, queryOne } from "@/lib/db"
+﻿import { query, queryOne } from "@/lib/db"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Package, AlertTriangle, CheckCircle, XCircle } from "lucide-react"
 import { StockTable } from "./stock-table"
@@ -6,9 +6,9 @@ import { WarehouseFilter } from "./warehouse-filter"
 
 interface StockItem {
   id: number
-  product_id: number
+  product_id: string
   product_name: string
-  warehouse_id: number
+  warehouse_id: string
   warehouse_name: string
   qty: number
   stock_alert: number
@@ -16,7 +16,7 @@ interface StockItem {
 }
 
 export interface WarehouseOption {
-  id: number
+  id: string
   name: string
 }
 
@@ -28,11 +28,11 @@ async function getWarehouses(): Promise<WarehouseOption[]> {
   return query<WarehouseOption>(`SELECT id, name FROM warehouses ORDER BY name`)
 }
 
-async function getStockLevels(warehouseId: number | null) {
+async function getStockLevels(warehouseId: string | null) {
   const stocks = await query<StockItem>(
     `
     SELECT * FROM v_stock_details
-    WHERE ($1::int IS NULL OR warehouse_id = $1::int)
+    WHERE ($1::uuid IS NULL OR warehouse_id = $1::uuid)
     ORDER BY
       CASE
         WHEN qty = 0 THEN 1
@@ -48,7 +48,7 @@ async function getStockLevels(warehouseId: number | null) {
 
 // Per-warehouse summary: statuses are read straight from v_stock_details so
 // the cards always agree with the table below them.
-async function getStockSummary(warehouseId: number | null) {
+async function getStockSummary(warehouseId: string | null) {
   const summary = await queryOne<{ total: number; low_stock: number; out_of_stock: number }>(
     `
     SELECT
@@ -56,7 +56,7 @@ async function getStockSummary(warehouseId: number | null) {
       COUNT(*) FILTER (WHERE status = 'LOW_STOCK') as low_stock,
       COUNT(*) FILTER (WHERE status = 'OUT_OF_STOCK') as out_of_stock
     FROM v_stock_details
-    WHERE ($1::int IS NULL OR warehouse_id = $1::int)
+    WHERE ($1::uuid IS NULL OR warehouse_id = $1::uuid)
   `,
     [warehouseId],
   )
@@ -77,7 +77,7 @@ async function getStockSummary(warehouseId: number | null) {
 export default async function InventoryPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const { entrepot } = await searchParams
   const raw = Array.isArray(entrepot) ? entrepot[0] : entrepot
-  const warehouseId = raw && /^\d+$/.test(raw) ? Number(raw) : null
+  const warehouseId = raw && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw) ? raw : null
 
   const [stocks, summary, warehouses] = await Promise.all([getStockLevels(warehouseId), getStockSummary(warehouseId), getWarehouses()])
 

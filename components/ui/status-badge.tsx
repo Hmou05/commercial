@@ -27,6 +27,7 @@ export const statusTone: Record<string, StatusTone> = {
   received: "green",
   delivered: "green",
   active: "green",
+  completed: "blue",
   in_stock: "green",
   "in stock": "green",
   "IN_STOCK": "green",

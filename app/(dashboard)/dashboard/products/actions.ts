@@ -1,4 +1,4 @@
-"use server"
+﻿"use server"
 
 import { query, withTransaction } from "@/lib/db"
 import { getSession } from "@/lib/auth"
@@ -15,7 +15,7 @@ export async function createProduct(formData: FormData) {
   }
 
   const name = formData.get("name") as string
-  const tax_id = Number(formData.get("tax_id"))
+  const tax_id = (formData.get("tax_id") as string) || ""
   const category_id = formData.get("category_id") as string
   const buy_price_ht = Number.parseFloat(formData.get("buy_price_ht") as string)
   const buy_price_ttc = Number.parseFloat(formData.get("buy_price_ttc") as string)
@@ -42,7 +42,7 @@ export async function createProduct(formData: FormData) {
   }
 
   try {
-    const categoryIdNum = category_id && category_id !== "none" ? Number(category_id) : null
+    const categoryIdNum = category_id && category_id !== "none" ? category_id : null
 
     await query(
       `
@@ -59,14 +59,14 @@ export async function createProduct(formData: FormData) {
   }
 }
 
-export async function updateProduct(id: number, formData: FormData) {
+export async function updateProduct(id: string, formData: FormData) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
   }
 
   const name = formData.get("name") as string
-  const tax_id = Number(formData.get("tax_id"))
+  const tax_id = (formData.get("tax_id") as string) || ""
   const category_id = formData.get("category_id") as string
   const buy_price_ht = Number.parseFloat(formData.get("buy_price_ht") as string)
   const buy_price_ttc = Number.parseFloat(formData.get("buy_price_ttc") as string)
@@ -92,7 +92,7 @@ export async function updateProduct(id: number, formData: FormData) {
     imageBuffer = Buffer.from(arrayBuffer)
   }
   try {
-    const categoryIdNum = category_id && category_id !== "none" ? Number(category_id) : null
+    const categoryIdNum = category_id && category_id !== "none" ? category_id : null
 
     // Dynamic query building to handle optional image update
     let sql = `
@@ -119,7 +119,7 @@ export async function updateProduct(id: number, formData: FormData) {
   }
 }
 
-export async function deleteProduct(id: number) {
+export async function deleteProduct(id: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -132,7 +132,7 @@ export async function deleteProduct(id: number) {
       { table: "sales_invoice_items", name: "une Facture Client" },
       { table: "sales_delivery_note_items", name: "un Bon de Livraison Client" },
       { table: "purchase_invoice_items", name: "une Facture Fournisseur" },
-      { table: "purchase_delivery_note_items", name: "un Bon de Réception Fournisseur" },
+      { table: "purchase_delivery_note_items", name: "un Bon de RÃ©ception Fournisseur" },
       { table: "quote_items", name: "un Devis" },
       { table: "purchase_order_items", name: "un Bon de Commande" },
       { table: "sales_return_items", name: "un Retour Client" },
@@ -148,7 +148,7 @@ export async function deleteProduct(id: number) {
       if (selfResult.length > 0) {
         return {
           success: false,
-          error: `Cet article ne peut pas être supprimé car il est utilisé dans ${check.name}.`
+          error: `Cet article ne peut pas Ãªtre supprimÃ© car il est utilisÃ© dans ${check.name}.`
         }
       }
 
@@ -165,7 +165,7 @@ export async function deleteProduct(id: number) {
     if (kitResult.length > 0) {
       return {
         success: false,
-        error: `Cet article ne peut pas être supprimé car il fait partie du kit "${kitResult[0].kit_name}".`
+        error: `Cet article ne peut pas Ãªtre supprimÃ© car il fait partie du kit "${kitResult[0].kit_name}".`
       }
     }
 
@@ -178,8 +178,8 @@ export async function deleteProduct(id: number) {
     return {
       success: false,
       error: error.message?.includes("foreign key")
-        ? "Cet article ne peut pas être supprimé car il est référencé par d'autres documents."
-        : "Échec de la suppression de l'article."
+        ? "Cet article ne peut pas Ãªtre supprimÃ© car il est rÃ©fÃ©rencÃ© par d'autres documents."
+        : "Ã‰chec de la suppression de l'article."
     }
   }
 }
@@ -200,10 +200,10 @@ export async function createService(formData: FormData) {
 
   try {
     // Force 20% tax rate
-    const taxResult = await query<{ id: number }>("SELECT id FROM tax WHERE rate = 20 LIMIT 1")
+    const taxResult = await query<{ id: string }>("SELECT id FROM tax WHERE rate = 20 LIMIT 1")
     const tax_id = taxResult[0]?.id || null
 
-    const categoryIdNum = category_id && category_id !== "none" ? Number(category_id) : null
+    const categoryIdNum = category_id && category_id !== "none" ? category_id : null
 
     await query(
       `
@@ -220,7 +220,7 @@ export async function createService(formData: FormData) {
   }
 }
 
-export async function updateService(id: number, formData: FormData) {
+export async function updateService(id: string, formData: FormData) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -232,10 +232,10 @@ export async function updateService(id: number, formData: FormData) {
 
   try {
     // Force 20% tax rate
-    const taxResult = await query<{ id: number }>("SELECT id FROM tax WHERE rate = 20 LIMIT 1")
+    const taxResult = await query<{ id: string }>("SELECT id FROM tax WHERE rate = 20 LIMIT 1")
     const tax_id = taxResult[0]?.id || null
 
-    const categoryIdNum = category_id && category_id !== "none" ? Number(category_id) : null
+    const categoryIdNum = category_id && category_id !== "none" ? category_id : null
 
     await query(
       `
@@ -258,13 +258,13 @@ export async function updateService(id: number, formData: FormData) {
 // =============================================
 
 interface KitComponentInput {
-  product_id: number
+  product_id: string
   quantity: number
 }
 
 interface CreateKitData {
   name: string
-  tax_id: number
+  tax_id: string
   installation_cost: number
   components: KitComponentInput[]
 }
@@ -284,7 +284,7 @@ export async function createKit(data: CreateKitData) {
   try {
     // Calculate totals
     const componentIds = components.map(c => c.product_id)
-    const componentProducts = await query<{ id: number; buy_price_ht: number, buy_price_ttc: number, sell_price: number }>(
+    const componentProducts = await query<{ id: string; buy_price_ht: number, buy_price_ttc: number, sell_price: number }>(
       `SELECT id, buy_price_ht, buy_price_ttc, sell_price FROM products WHERE id = ANY($1)`,
       [componentIds]
     )
@@ -307,7 +307,7 @@ export async function createKit(data: CreateKitData) {
 
     // Insert the kit product
     const kitId = await withTransaction(async () => {
-      const result = await query<{ id: number }>(
+      const result = await query<{ id: string }>(
         `
         INSERT INTO products (name, product_type, category_id, tax_id, buy_price_ht, buy_price_ttc, pricing, percentage, sell_price, stock_alert, installation_cost, created_by)
         VALUES ($1, 'composed', NULL, $2, $3, $4, 'fixed', -1, $5, 0, $6, $7)
@@ -335,7 +335,7 @@ export async function createKit(data: CreateKitData) {
   }
 }
 
-export async function updateKit(id: number, data: CreateKitData) {
+export async function updateKit(id: string, data: CreateKitData) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -350,7 +350,7 @@ export async function updateKit(id: number, data: CreateKitData) {
   try {
     // Calculate totals
     const componentIds = components.map(c => c.product_id)
-    const componentProducts = await query<{ id: number; buy_price_ht: number, buy_price_ttc: number, sell_price: number }>(
+    const componentProducts = await query<{ id: string; buy_price_ht: number, buy_price_ttc: number, sell_price: number }>(
       `SELECT id, buy_price_ht, buy_price_ttc, sell_price FROM products WHERE id = ANY($1)`,
       [componentIds]
     )
@@ -400,7 +400,7 @@ export async function updateKit(id: number, data: CreateKitData) {
   }
 }
 
-export async function getKitComponents(kitId: number): Promise<ProductComponent[]> {
+export async function getKitComponents(kitId: string): Promise<ProductComponent[]> {
   try {
     const result = await query<ProductComponent>(
       `

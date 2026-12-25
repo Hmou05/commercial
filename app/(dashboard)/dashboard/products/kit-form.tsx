@@ -18,14 +18,15 @@ interface KitFormProps {
     kit: Product | null
     kitComponents?: ProductComponent[]
     taxes: Tax[]
-    categories: Array<{ id: number; name: string }>
+    categories: Array<{ id: string; name: string }>
     products: Product[]
     onSuccess: () => void
 }
 
 interface ComponentLine {
-    id: number
-    product_id: number | ""
+    /** Client row key: Math.random() for new rows, the DB id for loaded ones. */
+    id: number | string
+    product_id: string | ""
     product_name: string
     quantity: number
     price: number
@@ -38,7 +39,7 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
 
     // Form State
     const [name, setName] = useState(kit?.name || "")
-    const [selectedTaxId, setSelectedTaxId] = useState<number | undefined>(kit?.tax_id || undefined)
+    const [selectedTaxId, setSelectedTaxId] = useState<string | undefined>(kit?.tax_id || undefined)
     const [installationCost, setInstallationCost] = useState(kit?.installation_cost || 0)
 
     // Components State
@@ -49,7 +50,7 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
     const availableProducts = products.filter(p => p.product_type !== "composed" && p.product_type !== "service")
 
     // Find matching component product to get buy prices
-    function getProductById(productId: number | "") {
+    function getProductById(productId: string | "") {
         if (!productId) return null
         return availableProducts.find(p => p.id === productId)
     }
@@ -112,11 +113,11 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
         ])
     }
 
-    function handleRemoveComponent(id: number) {
+    function handleRemoveComponent(id: number | string) {
         setComponents(components.filter(c => c.id !== id))
     }
 
-    function handleSelectProduct(lineId: number, productId: number) {
+    function handleSelectProduct(lineId: number | string, productId: string) {
         const product = availableProducts.find(p => p.id === productId)
         if (!product) return
 
@@ -135,7 +136,7 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
         }))
     }
 
-    function handleUpdateQuantity(lineId: number, quantity: number) {
+    function handleUpdateQuantity(lineId: number | string, quantity: number) {
         setComponents(components.map(c => {
             if (c.id === lineId) {
                 return { ...c, quantity: Math.max(0.001, quantity) }
@@ -168,13 +169,13 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
             tax_id: selectedTaxId,
             installation_cost: Number(installationCost) || 0,
             components: validComponents.map(c => ({
-                product_id: Number(c.product_id),
+                product_id: c.product_id,
                 quantity: c.quantity,
             }))
         }
 
         const result = kit
-            ? await updateKit(Number(kit.id), data)
+            ? await updateKit(kit.id, data)
             : await createKit(data)
 
         if (result.success) {
@@ -220,8 +221,8 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                 <div className="space-y-1.5">
                     <Label htmlFor="tax_id" className="text-xs font-semibold uppercase tracking-widest opacity-60">TVA *</Label>
                     <Select
-                        value={selectedTaxId?.toString()}
-                        onValueChange={(v) => setSelectedTaxId(v ? Number(v) : undefined)}
+                        value={selectedTaxId || undefined}
+                        onValueChange={(v) => setSelectedTaxId(v || undefined)}
                         required
                     >
                         <SelectTrigger className="h-10 rounded-xl">
@@ -229,7 +230,7 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                         </SelectTrigger>
                         <SelectContent className="rounded-xl border-none shadow-2xl">
                             {taxes.map((tax) => (
-                                <SelectItem key={tax.id} value={tax.id.toString()} className="rounded-lg">
+                                <SelectItem key={tax.id} value={tax.id} className="rounded-lg">
                                     {tax.name} ({tax.rate}%)
                                 </SelectItem>
                             ))}
@@ -341,20 +342,20 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                 <div className="flex flex-wrap gap-6">
                     <div className="flex flex-col">
                         <span className="text-[9px] font-semibold uppercase tracking-widest opacity-50">Total Coût HT</span>
-                        <span className="font-mono text-sm font-bold text-muted-foreground">{totals.totalCost.toFixed(2)} DH</span>
+                        <span className="font-mono text-sm font-bold text-muted-foreground">{totals.totalCost.toFixed(2)}</span>
                     </div>
                     <div className="flex flex-col">
                         <span className="text-[9px] font-semibold uppercase tracking-widest opacity-50">Articles HT</span>
-                        <span className="font-mono text-sm font-bold">{totals.productsTotal.toFixed(2)} DH</span>
+                        <span className="font-mono text-sm font-bold">{totals.productsTotal.toFixed(2)}</span>
                     </div>
                     <div className="flex flex-col">
                         <span className="text-[9px] font-semibold uppercase tracking-widest opacity-50">Pose HT</span>
-                        <span className="font-mono text-sm font-bold">{totals.installationCost.toFixed(2)} DH</span>
+                        <span className="font-mono text-sm font-bold">{totals.installationCost.toFixed(2)}</span>
                     </div>
                     {selectedTax && (
                         <div className="flex flex-col">
                             <span className="text-[9px] font-semibold uppercase tracking-widest opacity-50">TVA ({selectedTax.rate}%)</span>
-                            <span className="font-mono text-sm font-bold text-amber-600">{(totals.ht * taxRate).toFixed(2)} DH</span>
+                            <span className="font-mono text-sm font-bold text-amber-600">{(totals.ht * taxRate).toFixed(2)}</span>
                         </div>
                     )}
                     <div className="flex flex-col">
@@ -363,7 +364,7 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                             "font-mono text-sm font-bold",
                             totals.margin >= 0 ? "text-green-600" : "text-red-600"
                         )}>
-                            {totals.margin.toFixed(2)} DH ({totals.marginRate.toFixed(1)}%)
+                            {totals.margin.toFixed(2)} ({totals.marginRate.toFixed(1)}%)
                         </span>
                     </div>
                 </div>
@@ -371,9 +372,9 @@ export function KitForm({ kit, kitComponents, taxes, categories, products, onSuc
                 <div className="flex items-center gap-6">
                     <div className="flex flex-col items-end">
                         <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Total HT</span>
-                        <span className="text-base font-bold">{totals.ht.toFixed(2)} DH</span>
+                        <span className="text-base font-bold">{totals.ht.toFixed(2)}</span>
                         <span className="text-xs font-semibold uppercase tracking-widest text-primary">Total TTC</span>
-                        <span className="text-xl font-semibold text-primary tracking-tight">{totals.ttc.toFixed(2)} <span className="text-xs">DH</span></span>
+                        <span className="text-xl font-semibold text-primary tracking-tight">{totals.ttc.toFixed(2)}</span>
                     </div>
 
                     <Button

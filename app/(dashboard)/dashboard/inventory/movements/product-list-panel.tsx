@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import { memo, useMemo, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -9,7 +9,7 @@ import type { Product } from "./types"
 
 interface ProductListPanelProps {
     products: Product[]
-    selectedId: number | null
+    selectedId: string | null
     onSelect: (product: Product) => void
 }
 
@@ -60,14 +60,14 @@ export const ProductListPanel = memo(function ProductListPanel({
                             >
                                 <p className="font-medium text-sm">{product.name}</p>
                                 <p className="text-xs text-muted-foreground mt-0.5">
-                                    {product.category_name ?? "—"}
-                                    <span className="font-mono"> · {Number(product.total_stock).toFixed(0)} en stock</span>
+                                    {product.category_name ?? "â€”"}
+                                    <span className="font-mono"> Â· {Number(product.total_stock).toFixed(0)} en stock</span>
                                 </p>
                             </div>
                         ))}
                         {filteredProducts.length === 0 && (
                             <div className="py-8 text-center text-muted-foreground text-xs">
-                                Aucun produit trouvé
+                                Aucun produit trouvÃ©
                             </div>
                         )}
                     </div>

@@ -3,10 +3,10 @@ import { ProductCategoriesClient } from "./categories-client"
 import PageHeader from "@/components/layout/PageHeader"
 
 interface ProductCategory {
-  id: number
+  id: string
   name: string
   description: string | null
-  parent_category_id: number | null
+  parent_category_id: string | null
   created_at: string
   product_count: number
 }

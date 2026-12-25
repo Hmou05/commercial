@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import { useEffect, useState } from "react"
 import { getProductPriceHistory } from "./price-actions"
@@ -17,7 +17,7 @@ import { format } from "date-fns"
 import { Loader2, TrendingDown, TrendingUp, AlertCircle } from "lucide-react"
 
 interface PriceHistoryProps {
-    productId: number
+    productId: string
     productName: string
     currentPrice: number
 }

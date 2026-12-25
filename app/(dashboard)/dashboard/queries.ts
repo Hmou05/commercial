@@ -1,7 +1,7 @@
 import { query } from "@/lib/db"
 
 export interface LatestInvoice {
-  id: number
+  id: string
   invoice_number: string
   total_ttc: number
   status: string
@@ -10,7 +10,7 @@ export interface LatestInvoice {
 }
 
 export interface LatestDeliveryNote {
-  id: number
+  id: string
   delivery_note_number: string
   total_ttc: number
   status: string
@@ -20,7 +20,7 @@ export interface LatestDeliveryNote {
 }
 
 export interface LatestQuote {
-  id: number
+  id: string
   quote_number: string
   total_ttc: number
   status: string
@@ -29,7 +29,7 @@ export interface LatestQuote {
 }
 
 export interface LowStockProduct {
-  id: number
+  id: string
   name: string
   stock_alert: number
   total_stock: number

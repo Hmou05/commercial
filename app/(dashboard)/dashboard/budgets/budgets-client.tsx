@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -33,23 +33,23 @@ export function BudgetsClient({ initialBudgets, expenses }: BudgetsClientProps) 
         setIsBudgetFormOpen(true)
     }
 
-    const handleDeleteBudget = async (id: number) => {
+    const handleDeleteBudget = async (id: string) => {
         if (!confirm("Voulez-vous vraiment supprimer ce budget ?")) return
 
         const result = await deleteBudget(id)
         if (result.success) {
-            toast.success("Budget supprimé")
+            toast.success("Budget supprimÃ©")
             setBudgets(budgets.filter((b) => b.id !== id))
         } else {
-            toast.error(result.error || "Échec de la suppression")
+            toast.error(result.error || "Ã‰chec de la suppression")
         }
     }
 
-    const handleDeleteExpense = async (id: number) => {
-        if (!confirm("Voulez-vous vraiment supprimer cette dépense ?")) return
+    const handleDeleteExpense = async (id: string) => {
+        if (!confirm("Voulez-vous vraiment supprimer cette dÃ©pense ?")) return
         const result = await deleteExpense(id)
         if (result.success) {
-            toast.success("Dépense supprimée")
+            toast.success("DÃ©pense supprimÃ©e")
             window.location.reload()
         }
     }
@@ -65,7 +65,7 @@ export function BudgetsClient({ initialBudgets, expenses }: BudgetsClientProps) 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <Card className="bg-muted border-none shadow-sm ">
                     <CardContent className="p-4 flex flex-col justify-between">
-                        <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Total Alloué ({new Date().getFullYear()})</p>
+                        <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Total AllouÃ© ({new Date().getFullYear()})</p>
                         <h3 className="text-2xl font-bold mt-2 font-mono">
                             {formatCurrency(budgets.reduce((acc, curr) => acc + Number(curr.total_amount), 0))}
                         </h3>
@@ -73,7 +73,7 @@ export function BudgetsClient({ initialBudgets, expenses }: BudgetsClientProps) 
                 </Card>
                 <Card className="bg-rose-50 border-none shadow-sm dark:bg-rose-900/10">
                     <CardContent className="p-4 flex flex-col justify-between">
-                        <p className="text-sm font-medium text-rose-600 dark:text-rose-400 uppercase tracking-wider">Dépenses Totales</p>
+                        <p className="text-sm font-medium text-rose-600 dark:text-rose-400 uppercase tracking-wider">DÃ©penses Totales</p>
                         <h3 className="text-2xl font-bold mt-2 text-rose-700 dark:text-rose-300 font-mono">
                             {formatCurrency(budgets.reduce((acc, curr) => acc + Number(curr.spent_amount), 0))}
                         </h3>
@@ -81,7 +81,7 @@ export function BudgetsClient({ initialBudgets, expenses }: BudgetsClientProps) 
                 </Card>
                 <Card className="bg-emerald-50 border-none shadow-sm dark:bg-emerald-900/10">
                     <CardContent className="p-4 flex flex-col justify-between">
-                        <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Reste à Dépenser</p>
+                        <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Reste Ã  DÃ©penser</p>
                         <h3 className="text-2xl font-bold mt-2 text-emerald-700 dark:text-emerald-300 font-mono">
                             {formatCurrency(budgets.reduce((acc, curr) => acc + (Number(curr.total_amount) - Number(curr.spent_amount)), 0))}
                         </h3>
@@ -93,7 +93,7 @@ export function BudgetsClient({ initialBudgets, expenses }: BudgetsClientProps) 
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
                     <TabsList className="bg-muted ">
                         <TabsTrigger value="budgets" className="px-6">Budgets Annuels</TabsTrigger>
-                        <TabsTrigger value="expenses" className="px-6">Journal des Dépenses</TabsTrigger>
+                        <TabsTrigger value="expenses" className="px-6">Journal des DÃ©penses</TabsTrigger>
                     </TabsList>
                     
                     <div className="flex gap-2">
@@ -117,9 +117,9 @@ export function BudgetsClient({ initialBudgets, expenses }: BudgetsClientProps) 
                                 <TableHeader className="bg-muted">
                                     <TableRow>
                                         <TableHead className="px-6">Budget / Nom</TableHead>
-                                        <TableHead>Année</TableHead>
+                                        <TableHead>AnnÃ©e</TableHead>
                                         <TableHead className="text-right">Allocation</TableHead>
-                                        <TableHead className="text-right">Dépensé</TableHead>
+                                        <TableHead className="text-right">DÃ©pensÃ©</TableHead>
                                         <TableHead className="text-center w-[250px]">Utilisation</TableHead>
                                         <TableHead className="w-[100px] text-right px-6">Actions</TableHead>
                                     </TableRow>
@@ -128,7 +128,7 @@ export function BudgetsClient({ initialBudgets, expenses }: BudgetsClientProps) 
                                     {budgets.length === 0 ? (
                                         <TableRow>
                                             <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
-                                                Aucun budget configuré pour le moment.
+                                                Aucun budget configurÃ© pour le moment.
                                             </TableCell>
                                         </TableRow>
                                     ) : (
@@ -148,7 +148,7 @@ export function BudgetsClient({ initialBudgets, expenses }: BudgetsClientProps) 
                                                         <div className="space-y-1.5">
                                                             <div className="flex justify-between text-[11px] font-medium">
                                                                 <span className={isOver ? 'text-rose-600' : 'text-muted-foreground'}>
-                                                                    {percentage.toFixed(1)}% {isOver && '(Dépassement)'}
+                                                                    {percentage.toFixed(1)}% {isOver && '(DÃ©passement)'}
                                                                 </span>
                                                                 <span className="text-muted-foreground">{formatCurrency(total - spent)} restants</span>
                                                             </div>
@@ -181,15 +181,15 @@ export function BudgetsClient({ initialBudgets, expenses }: BudgetsClientProps) 
                 <TabsContent value="expenses" className="mt-0">
                     <Card className="border-none shadow-xl overflow-hidden">
                         <CardHeader className="bg-muted py-4 px-6 border-b">
-                            <CardTitle className="text-base">Journal des Dépenses</CardTitle>
+                            <CardTitle className="text-base">Journal des DÃ©penses</CardTitle>
                         </CardHeader>
                         <CardContent className="p-0 overflow-x-auto">
                             <Table>
                                 <TableHeader className="bg-muted">
                                     <TableRow>
                                         <TableHead className="px-6">Date</TableHead>
-                                        <TableHead>Description / Référence</TableHead>
-                                        <TableHead>Budget Lié</TableHead>
+                                        <TableHead>Description / RÃ©fÃ©rence</TableHead>
+                                        <TableHead>Budget LiÃ©</TableHead>
                                         <TableHead>Paiement</TableHead>
                                         <TableHead className="text-right">Montant</TableHead>
                                         <TableHead className="w-[60px] px-6"></TableHead>
@@ -199,7 +199,7 @@ export function BudgetsClient({ initialBudgets, expenses }: BudgetsClientProps) 
                                     {expenses.length === 0 ? (
                                         <TableRow>
                                             <TableCell colSpan={5} className="text-center py-12 text-muted-foreground">
-                                                Aucune dépense enregistrée.
+                                                Aucune dÃ©pense enregistrÃ©e.
                                             </TableCell>
                                         </TableRow>
                                     ) : (

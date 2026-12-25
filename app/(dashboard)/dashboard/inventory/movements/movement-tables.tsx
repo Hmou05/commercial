@@ -58,10 +58,10 @@ export function MovementSection({
                                                 {Number(movement.qty).toFixed(0)}
                                             </TableCell>
                                             <TableCell className="text-right font-mono">
-                                                {Number(movement.price).toFixed(2)} DH
+                                                {Number(movement.price).toFixed(2)}
                                             </TableCell>
                                             <TableCell className="text-right font-mono font-medium">
-                                                {Number(movement.total).toFixed(2)} DH
+                                                {Number(movement.total).toFixed(2)}
                                             </TableCell>
                                         </TableRow>
                                     ))}
@@ -94,13 +94,13 @@ export function MovementSection({
                                             </Link>
                                         </span>
                                         <span className="font-mono font-medium text-foreground shrink-0">
-                                            {Number(movement.total).toFixed(2)} DH
+                                            {Number(movement.total).toFixed(2)}
                                         </span>
                                     </div>
                                     <div className="mt-1 flex items-center justify-between gap-2 text-xs">
                                         <span className="text-muted-foreground">{priceLabel}</span>
                                         <span className="font-mono text-muted-foreground shrink-0">
-                                            {Number(movement.price).toFixed(2)} DH
+                                            {Number(movement.price).toFixed(2)}
                                         </span>
                                     </div>
                                 </div>

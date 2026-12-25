@@ -1,4 +1,4 @@
-import { differenceInDays } from "date-fns"
+﻿import { differenceInDays } from "date-fns"
 import { query } from "@/lib/db"
 
 export interface SalesMetrics {
@@ -25,14 +25,14 @@ export interface InventoryMetrics {
 }
 
 export interface TopProduct {
-  product_id: number
+  product_id: string
   product_name: string
   total_quantity: number
   total_revenue: number
 }
 
 export interface TopCustomer {
-  customer_id: number
+  customer_id: string
   customer_name: string
   total_invoices: number
   total_amount: number
@@ -172,7 +172,7 @@ export async function getInventoryMetrics(): Promise<InventoryMetrics> {
 export async function getTopProducts(limit = 5): Promise<TopProduct[]> {
   try {
     const results = await query<{
-      product_id: number
+      product_id: string
       product_name: string
       total_quantity: string
       total_revenue: string
@@ -204,7 +204,7 @@ export async function getTopProducts(limit = 5): Promise<TopProduct[]> {
 export async function getTopCustomers(limit = 5): Promise<TopCustomer[]> {
   try {
     const results = await query<{
-      customer_id: number
+      customer_id: string
       customer_name: string
       total_invoices: string
       total_amount: string
@@ -288,9 +288,9 @@ export async function getPurchasesOverTime(months = 12): Promise<ExpenseData[]> 
 
 export async function getAgingReceivables(): Promise<AgingBucket[]> {
   const buckets: Array<{ label: string; maxDays: number }> = [
-    { label: "0–30 jours", maxDays: 30 },
-    { label: "31–60 jours", maxDays: 60 },
-    { label: "61–90 jours", maxDays: 90 },
+    { label: "0â€“30 jours", maxDays: 30 },
+    { label: "31â€“60 jours", maxDays: 60 },
+    { label: "61â€“90 jours", maxDays: 90 },
     { label: "90+ jours", maxDays: Number.POSITIVE_INFINITY },
   ]
 

@@ -1,12 +1,12 @@
-"use server"
+﻿"use server"
 
 import { query, queryOne } from "@/lib/db"
 import { getSession } from "@/lib/auth"
 import { revalidatePath } from "next/cache"
 
 interface AdjustStockParams {
-  productId: number
-  warehouseId: number
+  productId: string
+  warehouseId: string
   quantity: number
   reason: "in" | "out"
   source?: "manual" | "sale" | "purchase" | "return" | "initial"
@@ -33,9 +33,9 @@ export async function adjustStock(params: AdjustStockParams) {
 
     const change = reason === "in" ? Math.abs(quantity) : -Math.abs(quantity)
 
-    // Handle composed products (kits) — decompose into component stock changes
+    // Handle composed products (kits) â€” decompose into component stock changes
     if (product.product_type === "composed") {
-      const components = await query<{ component_product_id: number; quantity: number }>(
+      const components = await query<{ component_product_id: string; quantity: number }>(
         `SELECT component_product_id, quantity FROM product_components WHERE kit_product_id = $1`,
         [productId],
       )
@@ -45,8 +45,8 @@ export async function adjustStock(params: AdjustStockParams) {
       }
 
       for (const comp of components) {
-        // Kit stock ↑ → components ↓ (assembling consumes components)
-        // Kit stock ↓ → components ↑ (dismantling frees components)
+        // Kit stock â†‘ â†’ components â†“ (assembling consumes components)
+        // Kit stock â†“ â†’ components â†‘ (dismantling frees components)
         const compChange = -(change * Number(comp.quantity))
         const compQty = Math.abs(compChange)
         const compReason = reason === "in" ? "out" : "in"
@@ -155,8 +155,8 @@ export async function initializeStock(formData: FormData) {
     return { success: false, error: "Unauthorized" }
   }
 
-  const productId = Number(formData.get("product_id"))
-  const warehouseId = Number(formData.get("warehouse_id"))
+  const productId = String(formData.get("product_id") || "")
+  const warehouseId = String(formData.get("warehouse_id") || "")
   const quantity = Number.parseFloat(formData.get("quantity") as string)
 
   try {

@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import { formatCurrency } from "@/lib/utils"
 import { useState, useEffect } from "react"
@@ -44,7 +44,7 @@ interface ProductsClientProps {
   products: Product[]
   inactiveProducts?: Product[]
   taxes: Tax[]
-  categories: Array<{ id: number; name: string }>
+  categories: Array<{ id: string; name: string }>
   warehouses: Warehouse[]
 }
 
@@ -111,10 +111,10 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
     },
     {
       accessorKey: "category_name",
-      header: "Catégorie",
+      header: "CatÃ©gorie",
       cell: ({ row }) => {
         const category = row.getValue("category_name")
-        return category ? <Badge variant="outline" className="rounded-lg">{category as string}</Badge> : "—"
+        return category ? <Badge variant="outline" className="rounded-lg">{category as string}</Badge> : "â€”"
       },
     },
     {
@@ -122,9 +122,9 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
       header: "PA HT",
       cell: ({ row }) => {
         const product = row.original
-        if (product.product_type === "service") return "—"
+        if (product.product_type === "service") return "â€”"
         const price = Number.parseFloat(row.getValue("buy_price_ht"));
-        return price ? formatCurrency(price) : "—"
+        return price ? formatCurrency(price) : "â€”"
       },
     },
     {
@@ -133,9 +133,9 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
       cell: ({ row }) => {
         const product = row.original
         // Services don't have buy price
-        if (product.product_type === "service") return "—"
+        if (product.product_type === "service") return "â€”"
         const price = Number.parseFloat(row.getValue("buy_price_ttc"));
-        return price ? formatCurrency(price) : "—"
+        return price ? formatCurrency(price) : "â€”"
       },
     },
     {
@@ -152,7 +152,7 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
       cell: ({ row }) => {
         const product = row.original
         // Services don't have margin
-        if (product.product_type === "service") return "—"
+        if (product.product_type === "service") return "â€”"
 
         const sellPrice = Number.parseFloat(row.getValue("sell_price"))
         const buyPrice = row.original.buy_price_ttc
@@ -176,7 +176,7 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
       header: "Stock",
       cell: ({ row }) => {
         const product = row.original
-        if (product.product_type === "service") return "—"
+        if (product.product_type === "service") return "â€”"
 
         const stock = Number(row.getValue("total_stock") || 0)
         const alert = product.stock_alert || 0
@@ -268,17 +268,17 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
 
     const result = await deleteProduct(selectedProduct.id)
     if (result.success) {
-      const { id, tableName } = result as { id: number, tableName: string }
-      toast.success("Article supprimé", {
+      const { id, tableName } = result as { id: string, tableName: string }
+      toast.success("Article supprimÃ©", {
         action: {
           label: "Annuler",
           onClick: async () => {
             const undoResult = await undoDelete(tableName, id)
             if (undoResult.success) {
-              toast.success("Article restauré")
+              toast.success("Article restaurÃ©")
               router.refresh()
             } else {
-              toast.error(undoResult.error || "Échec de la restauration")
+              toast.error(undoResult.error || "Ã‰chec de la restauration")
             }
           }
         },
@@ -322,15 +322,15 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
     setStockLoading(true)
 
     const result = await adjustStock({
-      productId: Number(selectedProduct.id),
-      warehouseId: Number(selectedWarehouseId),
+      productId: selectedProduct.id,
+      warehouseId: selectedWarehouseId,
       quantity: Number(adjustmentQuantity),
       reason: adjustmentType === "add" ? "in" : "out",
       source: "manual",
     })
 
     if (result.success) {
-      toast.success("Stock ajusté avec succès")
+      toast.success("Stock ajustÃ© avec succÃ¨s")
       setStockDialogOpen(false)
       router.refresh()
     } else {
@@ -363,7 +363,7 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
                 filters={[
                   {
                     columnId: "category_name",
-                    title: "Catégorie",
+                    title: "CatÃ©gorie",
                     options: categories.map(c => ({ label: c.name, value: c.name }))
                   }
                 ]}
@@ -458,7 +458,7 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
             <AlertDialogTitle className="text-xl font-bold">Confirmation de suppression</AlertDialogTitle>
             <AlertDialogDescription className="text-secondary-foreground/70">
               Voulez-vous vraiment supprimer l'article <span className="font-bold text-foreground">"{selectedProduct?.name}"</span> ?
-              Cette action supprimera également son historique de stock mais ne peut pas être effectuée si l'article est utilisé dans des documents actifs.
+              Cette action supprimera Ã©galement son historique de stock mais ne peut pas Ãªtre effectuÃ©e si l'article est utilisÃ© dans des documents actifs.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 pt-4">
@@ -488,10 +488,10 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
 
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label className="text-xs font-semibold uppercase tracking-widest opacity-70">Entrepôt</Label>
+                <Label className="text-xs font-semibold uppercase tracking-widest opacity-70">EntrepÃ´t</Label>
                 <Select value={selectedWarehouseId} onValueChange={setSelectedWarehouseId}>
                   <SelectTrigger className="h-12 rounded-lg border-none bg-card/70 shadow-sm">
-                    <SelectValue placeholder="Choisir un entrepôt" />
+                    <SelectValue placeholder="Choisir un entrepÃ´t" />
                   </SelectTrigger>
                   <SelectContent className="rounded-lg border-none shadow-2xl">
                     {warehouses.map((w) => (
@@ -526,7 +526,7 @@ export function ProductsClient({ products, taxes, categories, warehouses }: Prod
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs font-semibold uppercase tracking-widest opacity-70">Quantité</Label>
+                <Label className="text-xs font-semibold uppercase tracking-widest opacity-70">QuantitÃ©</Label>
                 <Input
                   type="number"
                   step="0.001"

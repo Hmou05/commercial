@@ -1,4 +1,4 @@
-"use server"
+﻿"use server"
 
 import { query } from "@/lib/db"
 import { getSession } from "@/lib/auth"
@@ -9,7 +9,7 @@ export async function getProductsWithStock() {
   if (!session) return []
 
   return await query<{
-    id: number
+    id: string
     name: string
     category_name: string | null
     total_stock: number
@@ -32,15 +32,15 @@ export async function getProductsWithStock() {
 }
 
 // Get supplier movements (purchases) for a product
-export async function getSupplierMovements(productId: number) {
+export async function getSupplierMovements(productId: string) {
   const session = await getSession()
   if (!session) return []
 
   return await query<{
-    id: number
-    delivery_note_id: number
+    id: string
+    delivery_note_id: string
     delivery_note_number: number
-    supplier_id: number
+    supplier_id: string
     supplier_name: string
     qty: number
     price: number
@@ -66,15 +66,15 @@ export async function getSupplierMovements(productId: number) {
 }
 
 // Get customer movements (sales) for a product
-export async function getCustomerMovements(productId: number) {
+export async function getCustomerMovements(productId: string) {
   const session = await getSession()
   if (!session) return []
 
   return await query<{
-    id: number
-    delivery_note_id: number
+    id: string
+    delivery_note_id: string
     delivery_note_number: number
-    customer_id: number
+    customer_id: string
     customer_name: string
     qty: number
     price: number

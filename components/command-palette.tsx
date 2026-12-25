@@ -22,10 +22,11 @@ import {
   Settings,
   Plus,
   Search,
+  Wrench,
 } from "lucide-react"
 
 interface SearchResult {
-  id: number
+  id: string
   type: string
   title: string
   subtitle?: string
@@ -140,6 +141,7 @@ export function CommandPalette() {
     { icon: Users, label: "Suppliers", href: "/dashboard/suppliers" },
     { icon: CreditCard, label: "Payments", href: "/dashboard/sales/payments" },
     { icon: Settings, label: "Settings", href: "/dashboard/settings" },
+    { icon: Wrench, label: "Route Planner (Outils)", href: "/dashboard/tools" },
   ]
 
   return (

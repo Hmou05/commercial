@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import { useCallback, useMemo, useRef, useState } from "react"
 import { Card, CardContent } from "@/components/ui/card"
@@ -25,7 +25,7 @@ export function MovementsClient({ products }: MovementsClientProps) {
     const [showMobileDetail, setShowMobileDetail] = useState(false)
 
     // Guard against out-of-order responses when the user clicks several products quickly
-    const requestIdRef = useRef<number | null>(null)
+    const requestIdRef = useRef<string | null>(null)
 
     const handleProductClick = useCallback(async (product: Product) => {
         requestIdRef.current = product.id
@@ -94,7 +94,7 @@ export function MovementsClient({ products }: MovementsClientProps) {
                     <Card className="lg:h-[calc(100vh-200px)] flex items-center justify-center min-h-[300px]">
                         <div className="text-center text-muted-foreground">
                             <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                            <p>Sélectionnez un produit pour voir les mouvements</p>
+                            <p>SÃ©lectionnez un produit pour voir les mouvements</p>
                         </div>
                     </Card>
                 ) : loading ? (
@@ -105,7 +105,7 @@ export function MovementsClient({ products }: MovementsClientProps) {
                     </Card>
                 ) : (
                     <>
-                        {/* Back to list — mobile only */}
+                        {/* Back to list â€” mobile only */}
                         <div className="lg:hidden flex items-center gap-2">
                             <Button
                                 variant="outline"

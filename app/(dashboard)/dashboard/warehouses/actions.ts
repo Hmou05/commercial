@@ -1,4 +1,4 @@
-"use server"
+﻿"use server"
 
 import { revalidatePath } from "next/cache"
 import { query, queryOne, withTransaction } from "@/lib/db"
@@ -29,7 +29,7 @@ export async function createWarehouse(formData: FormData) {
   }
 }
 
-export async function updateWarehouse(id: number, formData: FormData) {
+export async function updateWarehouse(id: string, formData: FormData) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -57,15 +57,15 @@ export async function updateWarehouse(id: number, formData: FormData) {
 
 // A warehouse may be deleted only when nothing is stored in it: any real
 // quantity blocks the delete, and the zero-quantity stock rows (created by
-// the product-init trigger for every product × warehouse) are purged first
+// the product-init trigger for every product Ã— warehouse) are purged first
 // since they would otherwise keep the foreign key alive.
-export async function deleteWarehouse(id: number) {
+export async function deleteWarehouse(id: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
   }
 
-  if (!Number.isInteger(id) || id <= 0) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     return { success: false, error: "Entrepôt invalide." }
   }
 
@@ -79,7 +79,7 @@ export async function deleteWarehouse(id: number) {
       if (occupied && occupied.n > 0) {
         return {
           success: false as const,
-          error: "Impossible de supprimer : des produits sont encore en stock dans cet entrepôt. Transférez-les d'abord.",
+          error: "Impossible de supprimer : des produits sont encore en stock dans cet entrepÃ´t. TransfÃ©rez-les d'abord.",
         }
       }
 
@@ -94,13 +94,13 @@ export async function deleteWarehouse(id: number) {
   } catch (error: any) {
     console.error("Delete warehouse error:", error)
     if (error?.code === "23503" || String(error?.message).includes("violates foreign key")) {
-      // Real history (stock movements, delivery notes, invoices…) references
-      // this warehouse — that is business history, not deletable residue.
+      // Real history (stock movements, delivery notes, invoicesâ€¦) references
+      // this warehouse â€” that is business history, not deletable residue.
       return {
         success: false,
-        error: "Impossible de supprimer : cet entrepôt est référencé par des mouvements de stock ou des documents. Vous pouvez le désactiver ou le renommer, mais pas le supprimer.",
+        error: "Impossible de supprimer : cet entrepÃ´t est rÃ©fÃ©rencÃ© par des mouvements de stock ou des documents. Vous pouvez le dÃ©sactiver ou le renommer, mais pas le supprimer.",
       }
     }
-    return { success: false, error: "Échec de la suppression de l'entrepôt." }
+    return { success: false, error: "Ã‰chec de la suppression de l'entrepÃ´t." }
   }
 }

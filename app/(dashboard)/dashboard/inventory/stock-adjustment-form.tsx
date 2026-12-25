@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -10,9 +10,9 @@ import { adjustStock } from "./actions"
 
 interface StockItem {
   id: number
-  product_id: number
+  product_id: string
   product_name: string
-  warehouse_id: number
+  warehouse_id: string
   warehouse_name: string
   qty: number
   stock_alert: number
@@ -33,8 +33,8 @@ export function StockAdjustmentForm({ stock, onSuccess }: StockAdjustmentFormPro
     const quantity = Number.parseFloat(formData.get("quantity") as string)
 
     const result = await adjustStock({
-      productId: Number(stock.product_id),
-      warehouseId: Number(stock.warehouse_id),
+      productId: stock.product_id,
+      warehouseId: stock.warehouse_id,
       quantity: quantity,
       reason: adjustmentType === "add" ? "in" : "out",
       source: (formData.get("source") as any) || "manual",

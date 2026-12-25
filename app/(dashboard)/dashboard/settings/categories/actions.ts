@@ -37,7 +37,7 @@ export async function createCategory(formData: FormData) {
   }
 }
 
-export async function updateCategory(id: number, formData: FormData) {
+export async function updateCategory(id: string, formData: FormData) {
   const session = await requireSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -66,7 +66,7 @@ export async function updateCategory(id: number, formData: FormData) {
   }
 }
 
-export async function deleteCategory(id: number) {
+export async function deleteCategory(id: string) {
   const session = await requireSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }

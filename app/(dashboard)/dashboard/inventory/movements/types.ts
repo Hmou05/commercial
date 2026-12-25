@@ -1,5 +1,5 @@
-export interface Product {
-    id: number
+﻿export interface Product {
+    id: string
     name: string
     category_name: string | null
     total_stock: number
@@ -9,10 +9,10 @@ export interface Product {
 }
 
 export interface SupplierMovement {
-    id: number
-    delivery_note_id: number
+    id: string
+    delivery_note_id: string
     delivery_note_number: number
-    supplier_id: number
+    supplier_id: string
     supplier_name: string
     qty: number
     price: number
@@ -21,10 +21,10 @@ export interface SupplierMovement {
 }
 
 export interface CustomerMovement {
-    id: number
-    delivery_note_id: number
+    id: string
+    delivery_note_id: string
     delivery_note_number: number
-    customer_id: number
+    customer_id: string
     customer_name: string
     qty: number
     price: number
@@ -34,10 +34,10 @@ export interface CustomerMovement {
 
 // Unified shape shared by supplier and customer movement rows
 export interface MovementRow {
-    id: number
+    id: string
     date: string
     name: string
-    deliveryNoteId: number
+    deliveryNoteId: string
     deliveryNoteNumber: number
     qty: number
     price: number

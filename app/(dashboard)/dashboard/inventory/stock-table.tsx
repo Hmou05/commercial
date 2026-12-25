@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
@@ -12,9 +12,9 @@ import { StockAdjustmentForm } from "./stock-adjustment-form"
 
 interface StockItem {
   id: number
-  product_id: number
+  product_id: string
   product_name: string
-  warehouse_id: number
+  warehouse_id: string
   warehouse_name: string
   qty: number
   stock_alert: number
@@ -43,13 +43,13 @@ export function StockTable({ stocks }: StockTableProps) {
     },
     {
       accessorKey: "warehouse_name",
-      header: "Entrepôt",
+      header: "EntrepÃ´t",
     },
     {
       accessorKey: "qty",
       header: ({ column }) => (
         <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="-ml-4">
-          Quantité
+          QuantitÃ©
           <ArrowUpDown className="ml-2 h-4 w-4" />
         </Button>
       ),

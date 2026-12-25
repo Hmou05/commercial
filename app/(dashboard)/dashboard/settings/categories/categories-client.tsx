@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { CategoryDialog } from "./category-dialog"
 
 interface ProductCategory {
-  id: number
+  id: string
   name: string
   product_count: number
 }

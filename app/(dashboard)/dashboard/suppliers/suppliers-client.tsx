@@ -103,7 +103,7 @@ export function SuppliersClient({ suppliers }: SuppliersClientProps) {
 
     const result = await deleteSupplier(selectedSupplier.id)
     if (result.success) {
-      const { id, tableName } = result as { id: number, tableName: string }
+      const { id, tableName } = result as { id: string, tableName: string }
       toast.success("Fournisseur supprimé", {
         action: {
           label: "Annuler",

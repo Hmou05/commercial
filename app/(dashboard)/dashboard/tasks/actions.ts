@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache"
 import { query } from "@/lib/db"
 import { getSession } from "@/lib/auth"
 
-export async function moveTask(taskId: number, newStatus: string, newPositionIndex: number) {
+export async function moveTask(taskId: string, newStatus: string, newPositionIndex: number) {
   try {
     await query(`UPDATE tasks SET status = $1, position_index = $2 WHERE id = $3`, [newStatus, newPositionIndex, taskId])
     revalidatePath("/dashboard/tasks")
@@ -31,7 +31,7 @@ export async function createTask(data: any) {
   }
 }
 
-export async function updateTask(id: number, data: any) {
+export async function updateTask(id: string, data: any) {
   try {
     await query(`
       UPDATE tasks SET title=$1, description=$2, status=$3, priority=$4, worker_id=$5, due_date=$6, updated_at=NOW()
@@ -45,7 +45,7 @@ export async function updateTask(id: number, data: any) {
   }
 }
 
-export async function deleteTask(id: number) {
+export async function deleteTask(id: string) {
   try {
     await query(`DELETE FROM tasks WHERE id = $1`, [id])
     revalidatePath("/dashboard/tasks")

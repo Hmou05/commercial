@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import { formatCurrency } from "@/lib/utils"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -6,14 +6,14 @@ import { Receipt } from "lucide-react"
 import { SalesTrendChart } from "./analytics-charts"
 
 interface TopProduct {
-    product_id: number
+    product_id: string
     product_name: string
     total_quantity: number
     total_revenue: number
 }
 
 interface TopCustomer {
-    customer_id: number
+    customer_id: string
     customer_name: string
     total_invoices: number
     total_amount: number
@@ -39,7 +39,7 @@ export function AnalyticsSales({
         <div className="space-y-4">
             <Card>
                 <CardHeader>
-                    <CardTitle>Évolution du chiffre d&apos;affaires</CardTitle>
+                    <CardTitle>Ã‰volution du chiffre d&apos;affaires</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <SalesTrendChart data={salesOverTime} />
@@ -73,7 +73,7 @@ export function AnalyticsSales({
                                     <div>
                                         <p className="font-semibold text-sm">{product.product_name}</p>
                                         <p className="text-xs text-muted-foreground">
-                                            {product.total_quantity} {product.total_quantity === 1 ? "unité vendue" : "unités vendues"}
+                                            {product.total_quantity} {product.total_quantity === 1 ? "unitÃ© vendue" : "unitÃ©s vendues"}
                                         </p>
                                     </div>
                                     <span className="text-sm font-semibold">
@@ -82,7 +82,7 @@ export function AnalyticsSales({
                                 </div>
                             ))}
                             {topProducts.length === 0 && (
-                                <p className="text-sm text-muted-foreground">Aucune vente enregistrée.</p>
+                                <p className="text-sm text-muted-foreground">Aucune vente enregistrÃ©e.</p>
                             )}
                         </div>
                     </CardContent>
@@ -108,7 +108,7 @@ export function AnalyticsSales({
                                 </div>
                             ))}
                             {topCustomers.length === 0 && (
-                                <p className="text-sm text-muted-foreground">Aucun client enregistré.</p>
+                                <p className="text-sm text-muted-foreground">Aucun client enregistrÃ©.</p>
                             )}
                         </div>
                     </CardContent>

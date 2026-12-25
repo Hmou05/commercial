@@ -1,8 +1,8 @@
-"use server"
+﻿"use server"
 
 import { query } from "@/lib/db"
 
-export async function getProductPriceHistory(productId: number) {
+export async function getProductPriceHistory(productId: string) {
     try {
         const history = await query<any>(`
       SELECT 

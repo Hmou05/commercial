@@ -16,7 +16,7 @@ export function TaxClient({ initialTaxes }: { initialTaxes: any[] }) {
   const [loading, setLoading] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [formData, setFormData] = useState({ name: "", rate: "" })
-  const [deleteId, setDeleteId] = useState<number | null>(null)
+  const [deleteId, setDeleteId] = useState<string | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -25,7 +25,7 @@ export function TaxClient({ initialTaxes }: { initialTaxes: any[] }) {
 
     try {
       if (editingId) {
-        await updateTax(Number(editingId), {
+        await updateTax(editingId, {
           name: formData.name,
           rate: Number.parseFloat(formData.rate),
         })

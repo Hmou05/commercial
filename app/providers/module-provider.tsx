@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 
-export type ModuleType = 'data' | 'sales' | 'purchase' | 'settings'
+export type ModuleType = 'data' | 'projects' | 'sales' | 'purchase' | 'settings' | 'tools'
 
 interface ModuleContextType {
     currentModule: ModuleType
@@ -35,6 +35,8 @@ const SETTINGS_MODULE_PREFIXES = [
 ]
 
 function moduleForPath(pathname: string): ModuleType | null {
+    if (pathname.startsWith('/dashboard/projects')) return 'projects'
+    if (pathname.startsWith('/dashboard/tools')) return 'tools'
     if (pathname.startsWith('/dashboard/sales')) return 'sales'
     if (pathname.startsWith('/dashboard/purchase')) return 'purchase'
     if (SETTINGS_MODULE_PREFIXES.some((p) => pathname.startsWith(p))) return 'settings'
@@ -48,7 +50,7 @@ export function ModuleProvider({ children }: { children: React.ReactNode }) {
 
     useEffect(() => {
         const saved = localStorage.getItem('activeModule') as ModuleType
-        if (saved && ['data', 'sales', 'purchase', 'settings'].includes(saved)) {
+        if (saved && ['data', 'projects', 'sales', 'purchase', 'settings', 'tools'].includes(saved)) {
             setCurrentModule(saved)
         }
     }, [])

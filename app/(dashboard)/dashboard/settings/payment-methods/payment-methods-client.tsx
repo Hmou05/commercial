@@ -14,7 +14,7 @@ export function PaymentMethodsClient({ initialMethods }: { initialMethods: any[]
   const [newName, setNewName] = useState("")
   const [loading, setLoading] = useState(false)
 
-  const handleToggle = async (id: number, current: boolean) => {
+  const handleToggle = async (id: string, current: boolean) => {
     const updated = !current
     setMethods(methods.map(m => m.id === id ? { ...m, is_active: updated } : m))
     
@@ -38,7 +38,7 @@ export function PaymentMethodsClient({ initialMethods }: { initialMethods: any[]
     setLoading(false)
   }
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to permanently delete this payment method? Usually it is better to just disable it.")) return
     
     const res = await deletePaymentMethod(id)

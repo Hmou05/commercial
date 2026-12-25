@@ -4,6 +4,7 @@ import {
     Package,
     Warehouse,
     FileText,
+    FolderKanban,
     ShoppingCart,
     Receipt,
     CreditCard,
@@ -20,7 +21,16 @@ import {
     Upload,
     LayoutTemplate,
     Keyboard,
+    Route as RouteIcon,
 } from "lucide-react"
+
+export const toolsNavItems = [
+    { title: "Planificateur de tournées", href: "/dashboard/tools", icon: RouteIcon },
+]
+
+export const projectsNavItems = [
+    { title: "Tous les projets", href: "/dashboard/projects", icon: FolderKanban },
+]
 
 export const dataNavItems = [
     { title: "Clients", href: "/dashboard/customers", icon: Users },

@@ -1,4 +1,4 @@
-"use server"
+﻿"use server"
 
 import { query } from "@/lib/db"
 import { getSession } from "@/lib/auth"
@@ -33,7 +33,7 @@ export async function createCustomer(formData: FormData) {
   }
 }
 
-export async function updateCustomer(id: number, formData: FormData) {
+export async function updateCustomer(id: string, formData: FormData) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -64,7 +64,7 @@ export async function updateCustomer(id: number, formData: FormData) {
   }
 }
 
-export async function deleteCustomer(id: number) {
+export async function deleteCustomer(id: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }

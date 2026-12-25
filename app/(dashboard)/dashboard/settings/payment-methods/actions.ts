@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache"
 import { query } from "@/lib/db"
 import { getSession } from "@/lib/auth"
 
-export async function togglePaymentMethod(id: number, isActive: boolean) {
+export async function togglePaymentMethod(id: string, isActive: boolean) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -35,7 +35,7 @@ export async function addPaymentMethod(name: string) {
   }
 }
 
-export async function deletePaymentMethod(id: number) {
+export async function deletePaymentMethod(id: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }

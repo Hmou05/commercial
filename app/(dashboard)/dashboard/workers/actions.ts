@@ -23,7 +23,7 @@ export async function createWorker(data: any) {
   }
 }
 
-export async function updateWorker(id: number, data: any) {
+export async function updateWorker(id: string, data: any) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -42,7 +42,7 @@ export async function updateWorker(id: number, data: any) {
   }
 }
 
-export async function deleteWorker(id: number) {
+export async function deleteWorker(id: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
