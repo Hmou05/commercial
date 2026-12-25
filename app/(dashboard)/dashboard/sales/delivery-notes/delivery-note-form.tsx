@@ -28,22 +28,25 @@ import {
 interface DeliveryNoteFormProps {
   customers: Customer[]
   products: (Product & { tax_rate: number })[]
-  warehouses: Array<{ id: number; name: string }>
+  warehouses: Array<{ id: string; name: string }>
   initialData?: any
+  // Focus mode / project context: preselected party and fixed project.
+  defaultCustomerId?: string | null
+  project?: { id: string; title: string; customer_id: string } | null
 }
 
-export function DeliveryNoteForm({ customers, products, warehouses, initialData }: DeliveryNoteFormProps) {
+export function DeliveryNoteForm({ customers, products, warehouses, initialData, defaultCustomerId, project }: DeliveryNoteFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
-  const [customerId, setCustomerId] = useState<number | "">(initialData?.customer_id || "")
-  const [warehouseId, setWarehouseId] = useState<number | "">(initialData?.warehouse_id || "")
+  const [customerId, setCustomerId] = useState<string | "">(project?.customer_id || initialData?.customer_id || defaultCustomerId || "")
+  const [warehouseId, setWarehouseId] = useState<string | "">(initialData?.warehouse_id || "")
   const [date, setDate] = useState<Date | undefined>(initialData?.date ? new Date(initialData.date) : new Date())
-  const [customerPrices, setCustomerPrices] = useState<Record<number, number>>({})
+  const [customerPrices, setCustomerPrices] = useState<Record<string, number>>({})
 
   // Fetch customer product prices when customer changes
   const fetchPrices = async () => {
     if (customerId) {
-      await getCustomerProductPrices(Number(customerId)).then(setCustomerPrices)
+      await getCustomerProductPrices(customerId).then(setCustomerPrices)
     } else {
       setCustomerPrices({})
     }
@@ -100,25 +103,26 @@ export function DeliveryNoteForm({ customers, products, warehouses, initialData 
     setLoading(true)
 
     const result = (initialData && initialData.id)
-      ? await updateDeliveryNote(Number(initialData.id), {
-        customer_id: Number(customerId),
-        warehouse_id: Number(warehouseId),
+      ? await updateDeliveryNote(initialData.id, {
+        customer_id: customerId,
+        warehouse_id: warehouseId,
         date: date?.toISOString(),
         lines: getSubmitData().map(line => ({
           ...line,
-          product_id: Number(line.product_id)
+          product_id: line.product_id
         })),
       })
       : await createDeliveryNote({
-        customer_id: Number(customerId),
-        warehouse_id: Number(warehouseId),
+        customer_id: customerId,
+        warehouse_id: warehouseId,
+        project_id: project?.id ?? null,
         date: date?.toISOString(),
         lines: getSubmitData().map(line => ({
           ...line,
-          product_id: Number(line.product_id)
+          product_id: line.product_id
         })),
         // Pass source quotes if this is an import
-        sourceQuoteIds: initialData?.sourceQuoteIds?.map((id: any) => Number(id))
+        sourceQuoteIds: initialData?.sourceQuoteIds?.map((id: any) => String(id))
       })
 
     if (result.success) {
@@ -126,8 +130,8 @@ export function DeliveryNoteForm({ customers, products, warehouses, initialData 
         setLoading(false)
         if (customerId && !initialData) {
           await updateCustomerProductPrices(
-            Number(customerId),
-            getSubmitData().map((l) => ({ product_id: Number(l.product_id), price: Number(l.price) })),
+            customerId,
+            getSubmitData().map((l) => ({ product_id: l.product_id, price: Number(l.price) })),
           )
         }
       } finally {
@@ -154,8 +158,17 @@ export function DeliveryNoteForm({ customers, products, warehouses, initialData 
                 value={customerId}
                 onSelect={setCustomerId}
                 placeholder="Sélectionner un client"
+                disabled={!!project}
               />
             </div>
+            {project && (
+              <div className="space-y-2">
+                <Label>Projet</Label>
+                <div className="flex h-10 items-center gap-2 rounded-md border bg-muted/40 px-3 text-sm">
+                  <span className="truncate font-medium">{project.title}</span>
+                </div>
+              </div>
+            )}
             <div className="space-y-2">
               <Label>Date de Livraison</Label>
               <DatePicker
@@ -165,13 +178,13 @@ export function DeliveryNoteForm({ customers, products, warehouses, initialData 
             </div>
             <div className="space-y-2">
               <Label>Entrepôt</Label>
-              <Select value={warehouseId?.toString()} onValueChange={(v) => setWarehouseId(v ? Number(v) : "")} required>
+              <Select value={warehouseId || undefined} onValueChange={(v) => setWarehouseId(v || "")} required>
                 <SelectTrigger>
                   <SelectValue placeholder="Sélectionner un entrepôt" />
                 </SelectTrigger>
                 <SelectContent>
                   {warehouses.map((warehouse) => (
-                    <SelectItem key={warehouse.id} value={warehouse.id.toString()}>
+                    <SelectItem key={warehouse.id} value={warehouse.id}>
                       {warehouse.name}
                     </SelectItem>
                   ))}

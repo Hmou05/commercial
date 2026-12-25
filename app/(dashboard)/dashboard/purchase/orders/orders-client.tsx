@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 import { formatCurrency } from "@/lib/utils"
 import { format } from "date-fns"
 
@@ -153,7 +153,7 @@ export function OrdersClient({ orders }: OrdersClientProps) {
     setSelectedOrder(null)
   }
 
-  async function handleStatusChange(id: number, status: string) {
+  async function handleStatusChange(id: string, status: string) {
     const result = await updateOrderStatus(id, status)
     if (result.success) {
       toast.success(status === 'ordered' ? "Order marked as ordered" : "Order marked as received")

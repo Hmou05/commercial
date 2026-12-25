@@ -1,3 +1,4 @@
+import { getFocus } from "@/lib/focus-server"
 import { query } from "@/lib/db"
 import { PRODUCT_COLUMNS } from "@/lib/product-columns"
 import type { Supplier, Product } from "@/lib/types"
@@ -25,9 +26,9 @@ async function getProducts() {
 
 // Define types locally since they might not be exported from lib/types
 interface DeliveryNote {
-  id: number
+  id: string
   delivery_note_number: number
-  supplier_id: number
+  supplier_id: string
   date: string
   total_ttc: number
   products: any[]
@@ -66,6 +67,8 @@ async function getWarehouses() {
 }
 
 export default async function NewSupplierInvoicePage() {
+  // Focus mode: the focused supplier is preselected.
+  const focus = await getFocus()
   const [suppliers, products, deliveryNotes, warehouses] = await Promise.all([
     getSuppliers(),
     getProducts(),
@@ -81,6 +84,7 @@ export default async function NewSupplierInvoicePage() {
         products={products}
         deliveryNotes={deliveryNotes}
         warehouses={warehouses}
+        defaultSupplierId={focus?.kind === "supplier" ? focus.id : null}
       />
     </div>
   )

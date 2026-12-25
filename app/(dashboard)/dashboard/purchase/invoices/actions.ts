@@ -1,17 +1,17 @@
-"use server"
+﻿"use server"
 
 import { query, withTransaction } from "@/lib/db"
 import { getSession } from "@/lib/auth"
 import { revalidatePath } from "next/cache"
 
 interface CreateSupplierInvoiceParams {
-  supplier_id: number
-  invoice_id: number // N° Facture Fournisseur
-  warehouse_id?: number
+  supplier_id: string
+  invoice_id: string // NÂ° Facture Fournisseur
+  warehouse_id?: string
   date?: string
   lines: Array<{
     order_no: number
-    product_id: number
+    product_id: string
     qte: number
     price: number
     net_amount: number
@@ -28,7 +28,7 @@ export async function createSupplierInvoice(params: CreateSupplierInvoiceParams)
   }
 
   const { supplier_id, invoice_id, warehouse_id, date, lines } = params
-  let createdInvoiceId: number | undefined
+  let createdInvoiceId: string | undefined
 
   try {
     if (!lines || lines.length === 0) {
@@ -42,11 +42,11 @@ export async function createSupplierInvoice(params: CreateSupplierInvoiceParams)
         !(Number(line.price) >= 0) ||
         !Number.isFinite(Number(line.price))
       ) {
-        return { success: false, error: "Quantités et prix des articles invalides." }
+        return { success: false, error: "QuantitÃ©s et prix des articles invalides." }
       }
     }
 
-    // All money is recomputed server-side from qty × price. The per-line tax
+    // All money is recomputed server-side from qty Ã— price. The per-line tax
     // is derived from the rate the form used (tax_amount / net) so the stored
     // totals match what the user saw, without trusting the client's sums.
     const recomputed = lines.map((line) => {
@@ -63,7 +63,7 @@ export async function createSupplierInvoice(params: CreateSupplierInvoiceParams)
     const total_ttc = recomputed.reduce((sum, line) => sum + line.computed_total, 0)
 
     await withTransaction(async () => {
-      const invoiceResult = await query<{ id: number }>(
+      const invoiceResult = await query<{ id: string }>(
         `INSERT INTO purchase_invoices (supplier_id, invoice_id, warehouse_id, date, total_ht, total_ttc, status, created_by, created_at, updated_at)
          VALUES ($1, $2, $3, $4, $5, $6, 'unpaid', $7, NOW(), NOW())
          RETURNING id`,
@@ -102,7 +102,7 @@ export async function createSupplierInvoice(params: CreateSupplierInvoiceParams)
   }
 }
 
-export async function deleteSupplierInvoice(id: number) {
+export async function deleteSupplierInvoice(id: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -161,7 +161,7 @@ export async function deleteSupplierInvoice(id: number) {
   }
 }
 
-export async function createSupplierInvoiceFromDN(deliveryNoteIds: number | number[], invoice_id: number, warehouse_id?: number, date?: string) {
+export async function createSupplierInvoiceFromDN(deliveryNoteIds: string | string[], invoice_id: string, warehouse_id?: string, date?: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -169,7 +169,7 @@ export async function createSupplierInvoiceFromDN(deliveryNoteIds: number | numb
 
   const ids = Array.isArray(deliveryNoteIds) ? deliveryNoteIds : [deliveryNoteIds]
   if (ids.length === 0) return { success: false, error: "No delivery notes selected" }
-  let createdInvoiceId: number | undefined
+  let createdInvoiceId: string | undefined
 
   try {
     const deliveryNotes = await query<any>(
@@ -216,7 +216,7 @@ export async function createSupplierInvoiceFromDN(deliveryNoteIds: number | numb
     const total_ttc = productsToAdd.reduce((sum, p) => sum + Number(p.total_ttc), 0)
 
     await withTransaction(async () => {
-      const invoiceResult = await query<{ id: number }>(
+      const invoiceResult = await query<{ id: string }>(
         `INSERT INTO purchase_invoices (
           supplier_id, invoice_id, warehouse_id, date, total_ht, total_ttc, status, created_by, created_at, updated_at
         ) VALUES ($1, $2, $3, $4, $5, $6, 'unpaid', $7, NOW(), NOW())

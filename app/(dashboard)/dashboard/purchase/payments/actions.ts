@@ -11,7 +11,7 @@ export async function createSupplierPayment(formData: FormData) {
   return createPaymentFor(purchasePayments, session.id, formData)
 }
 
-export async function deleteSupplierPayment(id: number) {
+export async function deleteSupplierPayment(id: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -19,7 +19,7 @@ export async function deleteSupplierPayment(id: number) {
   return deletePaymentFor(purchasePayments, id)
 }
 
-export async function updateSupplierPayment(id: number, formData: FormData) {
+export async function updateSupplierPayment(id: string, formData: FormData) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }

@@ -4,7 +4,7 @@ import { PRODUCT_COLUMNS } from "@/lib/product-columns"
 import { InvoiceForm } from "../../invoice-form"
 import type { Customer, Product } from "@/lib/types"
 
-async function getInvoice(id: number) {
+async function getInvoice(id: string) {
   const invoice = await query<any>(`
     SELECT 
       si.*,
@@ -69,7 +69,7 @@ async function getWarehouses() {
   return await query<any>(`SELECT * FROM warehouses ORDER BY name`)
 }
 
-export default async function EditInvoicePage({ params }: { params: Promise<{ id: number }> }) {
+export default async function EditInvoicePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
 
   const [invoice, customers, products, validatedDeliveryNotes, warehouses] = await Promise.all([

@@ -12,8 +12,8 @@ interface InvoiceWithDetails extends SalesInvoice {
   customer_address: string
   customer_ice: string
   items: Array<{
-    id: number
-    product_id: number
+    id: string
+    product_id: string
     product_name: string
     qty: number
     price: number
@@ -21,9 +21,11 @@ interface InvoiceWithDetails extends SalesInvoice {
     tax_rate: number
     source_doc?: string
   }>
+  /** Payments allocated to the invoice; feeds the print règlement box. */
+  payments?: Array<{ amount: number; method: string; notes: string; cheque_date: string; created_at: string }>
 }
 
-async function getInvoice(id: number) {
+async function getInvoice(id: string) {
   const invoice = await query<InvoiceWithDetails>(
     `
     SELECT 
@@ -73,16 +75,28 @@ async function getInvoice(id: number) {
   return invoice.length > 0 ? invoice[0] : null
 }
 
+/** Payments touching the invoice through allocations (print règlement box). */
+async function getInvoicePayments(id: string) {
+  return query<NonNullable<InvoiceWithDetails["payments"]>[number]>(
+    `
+    SELECT a.amount, cp.method::text as method, cp.notes, cp.cheque_date::text as cheque_date, cp.created_at
+    FROM customer_payment_allocations a
+    JOIN customer_payments cp ON cp.id = a.payment_id
+    WHERE a.invoice_id = $1
+    ORDER BY cp.created_at DESC
+  `,
+    [id],
+  )
+}
+
 export default async function InvoiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const numericId = Number(id)
-
-  if (id === "new" || isNaN(numericId)) {
+  if (id !== "new" && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     notFound()
   }
 
   const [invoice, session, templateSpec] = await Promise.all([
-    getInvoice(numericId),
+    getInvoice(id),
     getSession(),
     getTemplateForType("sales_invoice" as DocType),
   ])
@@ -90,6 +104,10 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   if (!invoice) {
     notFound()
   }
+
+  // The print sheet shows each payment allocated to the invoice in the
+  // règlement box; load them alongside the rest.
+  invoice.payments = await getInvoicePayments(id)
 
   return (
     <div className="space-y-6">

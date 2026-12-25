@@ -41,6 +41,7 @@ export function TemplateDocumentPrint({
     width: "210mm",
     padding: `5mm ${spec.theme.marginMm}mm`,
     ["--tpl-accent"]: spec.theme.accent,
+    ["--tpl-header"]: spec.theme.header || "#21374A",
   }
 
   let className: string

@@ -11,8 +11,8 @@ interface DeliveryNoteWithDetails extends SalesDeliveryNote {
   customer_email?: string
   customer_phone?: string
   products: SalesDeliveryNoteItem[]
-  parent_document?: { type: string; id: number; number: number }
-  child_documents?: Array<{ type: string; id: number; number: number }>
+  parent_document?: { type: string; id: string; number: number }
+  child_documents?: Array<{ type: string; id: string; number: number }>
 }
 
 async function getDeliveryNote(id: string) {
@@ -53,7 +53,7 @@ async function getDeliveryNote(id: string) {
 
   // Get child documents (invoices) if document_relationships table exists
   try {
-    const childDocs = await query<{ type: string; id: number; number: number }>(
+    const childDocs = await query<{ type: string; id: string; number: number }>(
       `
       SELECT 
         child_document_type as type,
@@ -75,13 +75,11 @@ async function getDeliveryNote(id: string) {
 
 export default async function DeliveryNoteDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const numericId = Number(id)
-
-  if (id === "new" || isNaN(numericId)) {
+    if (id !== "new" && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     notFound()
   }
 
-  const deliveryNote = await getDeliveryNote(numericId.toString())
+  const deliveryNote = await getDeliveryNote(id)
 
   if (!deliveryNote) {
     notFound()

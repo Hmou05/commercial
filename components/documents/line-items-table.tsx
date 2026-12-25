@@ -17,17 +17,20 @@ export interface LineItemsTableProps {
   lines: LineItem[]
   totalAmount: number
   onAddLine: () => void
-  onUpdateLine: (id: number | number, updates: Partial<LineItem>) => void
-  onSelectProduct: (lineId: number | number, productId: any) => void
-  onRemoveLine: (id: number | number) => void
+  onUpdateLine: (id: number, updates: Partial<LineItem>) => void
+  onSelectProduct: (lineId: number, productId: any) => void
+  onRemoveLine: (id: number) => void
   onMoveLine: (index: number, direction: "up" | "down") => void
   taxRate?: number
   emptyMessage?: string
   currency?: string
   disabled?: boolean
   isSales?: boolean
-  customerPrices?: Record<number, number>
+  customerPrices?: Record<string, number>
   headerActions?: React.ReactNode
+  // Forms showing their own HT/TVA/TTC breakdown card below the table set
+  // this to false so the total is not printed twice.
+  showTotalFooter?: boolean
 }
 
 export function LineItemsTable({
@@ -40,11 +43,12 @@ export function LineItemsTable({
   onRemoveLine,
   onMoveLine,
   emptyMessage = "No items added",
-  currency = "DH",
+  currency = "",
   disabled = false,
   isSales = false,
   customerPrices,
   headerActions,
+  showTotalFooter = true,
 }: LineItemsTableProps) {
   const columnCount = 9
 
@@ -87,7 +91,7 @@ export function LineItemsTable({
                 <TableRow key={line.id}>
                   <TableCell className="font-medium text-muted-foreground">{index + 1}</TableCell>
                   <TableCell className="font-mono text-xs text-muted-foreground">
-                    {formatProductCode(line.product_id ? Number(line.product_id) : null)}
+                    {formatProductCode(line.product_id || null)}
                   </TableCell>
                   <TableCell>
                     <div className="max-w-[300px]">
@@ -196,14 +200,19 @@ export function LineItemsTable({
           </TableBody>
         </Table>
 
-        <div className="mt-4 flex justify-end">
-          <div className="w-64 space-y-2">
-            <div className="flex justify-between text-lg font-semibold">
-              <span>Total :</span>
-              <span>{totalAmount.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {currency}</span>
+        {showTotalFooter && (
+          <div className="mt-4 flex justify-end">
+            <div className="w-64 space-y-2">
+              <div className="flex justify-between text-lg font-semibold">
+                <span>Total :</span>
+                <span>
+                  {totalAmount.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {currency ? ` ${currency}` : ""}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </CardContent>
     </Card>
   )

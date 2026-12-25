@@ -22,7 +22,8 @@ describe("parseTemplateSpec", () => {
     expect(spec!.blocks.map((b) => b.id)).toEqual(["items_table"])
     // Prints default to the sans stack, which resolves to Roboto first.
     expect(spec!.theme.font).toBe("sans")
-    expect(spec!.theme.accent).toBe("#008A45")
+    expect(spec!.theme.accent).toBe("#20603A")
+    expect(spec!.theme.header).toBe("#21374A")
     expect(PRINT_FONT_STACKS.sans.startsWith("var(--font-roboto)")).toBe(true)
   })
 
@@ -32,7 +33,7 @@ describe("parseTemplateSpec", () => {
         { id: "items_table", options: { variant: "simple", junkKey: true } },
         { id: "signatures", options: { label1: "Remarque" } },
       ],
-      theme: { accent: "#FF0000", font: "sans", marginMm: 5 },
+      theme: { accent: "#FF0000", header: "#123456", font: "sans", marginMm: 5 },
     }
     const spec = parseTemplateSpec(raw)
     expect(spec).not.toBeNull()
@@ -54,7 +55,7 @@ describe("parseTemplateSpec", () => {
       theme: { font: "sans" },
     })
     expect(spec!.theme.font).toBe("sans")
-    expect(spec!.theme.accent).toBe("#008A45")
+    expect(spec!.theme.accent).toBe("#20603A")
   })
 
   it("drops unknown block ids and returns null when nothing usable remains", () => {
@@ -103,13 +104,24 @@ describe("validateTemplateSpec", () => {
 })
 
 describe("default specs", () => {
-  it("sales invoice classic keeps the padded-number year suffix", () => {
+  it("sales invoice classic closes with the TVA/règlement row, not signatures", () => {
     const spec = defaultTemplateSpec("sales_invoice")
     const info = spec.blocks.find((b) => b.id === "info_boxes")
     expect(info?.options.showYearSuffix).toBe(true)
-    expect(info?.options.showPreparedBy).toBe(true)
-    const signatures = spec.blocks.find((b) => b.id === "signatures")
-    expect(signatures?.options.label1).toBe("Remarque")
+    expect(info?.options.showPreparedBy).toBe(false)
+    expect(info?.options.showPage).toBe(true)
+    expect(spec.blocks.find((b) => b.id === "signatures")).toBeUndefined()
+    expect(spec.blocks.find((b) => b.id === "document_summary")).toBeDefined()
+    // Facture wording takes the feminine agreement.
+    expect(spec.blocks.find((b) => b.id === "amount_words")?.options.labelPattern).toContain(
+      "Arrêtée la présente {type}",
+    )
+  })
+
+  it("purchase invoice mirrors the invoice composition, quotes keep signatures", () => {
+    expect(defaultTemplateSpec("purchase_invoice").blocks.find((b) => b.id === "document_summary")).toBeDefined()
+    expect(defaultTemplateSpec("sales_quote").blocks.find((b) => b.id === "signatures")).toBeDefined()
+    expect(defaultTemplateSpec("sales_quote").blocks.find((b) => b.id === "document_summary")).toBeUndefined()
   })
 
   it("receipts get receipt blocks and supplier wording on purchase", () => {

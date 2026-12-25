@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 import { formatCurrency } from "@/lib/utils"
 import { format } from "date-fns"
 
@@ -17,12 +17,12 @@ import { DeleteConfirmDialog } from "@/components/ui/delete-confirm-dialog"
 
 interface ReturnsClientProps {
   returns: SalesReturn[]
-  customers: { id: number; name: string }[]
+  customers: { id: string; name: string }[]
 }
 
 export default function ReturnsClient({ returns, customers }: ReturnsClientProps) {
   const router = useRouter()
-  const [deleteId, setDeleteId] = useState<number | null>(null)
+  const [deleteId, setDeleteId] = useState<string | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
 
   const [pendingValidation, setPendingValidation] = useState(false)
@@ -32,7 +32,7 @@ export default function ReturnsClient({ returns, customers }: ReturnsClientProps
     try {
       const result = await deleteReturn(deleteId)
       if (result.success) {
-        toast.success("Retour supprimé")
+        toast.success("Retour supprimÃ©")
         router.refresh()
       } else {
         toast.error("Erreur lors de la suppression")
@@ -43,12 +43,12 @@ export default function ReturnsClient({ returns, customers }: ReturnsClientProps
     setDeleteId(null)
   }
 
-  const handleValidate = async (id: number) => {
+  const handleValidate = async (id: string) => {
     setPendingValidation(true)
     try {
       const result = await validateReturn(id)
       if (result.success) {
-        toast.success("Retour validé — stock mis à jour")
+        toast.success("Retour validÃ© â€” stock mis Ã  jour")
         router.refresh()
       } else {
         toast.error(result.error || "Erreur lors de la validation")
@@ -59,12 +59,12 @@ export default function ReturnsClient({ returns, customers }: ReturnsClientProps
     setPendingValidation(false)
   }
 
-  const handleCancelValidation = async (id: number) => {
+  const handleCancelValidation = async (id: string) => {
     setPendingValidation(true)
     try {
       const result = await cancelReturnValidation(id)
       if (result.success) {
-        toast.success("Validation annulée — stock rétabli")
+        toast.success("Validation annulÃ©e â€” stock rÃ©tabli")
         router.refresh()
       } else {
         toast.error(result.error || "Erreur lors de l'annulation")
@@ -78,7 +78,7 @@ export default function ReturnsClient({ returns, customers }: ReturnsClientProps
   const columns: ColumnDef<SalesReturn>[] = [
     {
       accessorKey: "return_number",
-      header: "N° Retour",
+      header: "NÂ° Retour",
       cell: ({ row }) => <span className="font-mono font-medium">RET-{row.getValue("return_number")}</span>,
     },
     {
@@ -132,7 +132,7 @@ export default function ReturnsClient({ returns, customers }: ReturnsClientProps
                 className="h-8 w-8 text-green-700 hover:text-green-800 hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-500/15"
                 disabled={pendingValidation}
                 onClick={() => handleValidate(ret.id)}
-                title="Valider (met à jour le stock)"
+                title="Valider (met Ã  jour le stock)"
               >
                 <CheckCircle2 className="h-4 w-4" />
               </Button>
@@ -202,7 +202,7 @@ export default function ReturnsClient({ returns, customers }: ReturnsClientProps
         onOpenChange={setDeleteDialogOpen}
         onConfirm={handleDelete}
         title="Supprimer le retour"
-        description="Êtes-vous sûr de vouloir supprimer ce retour ? Cette action est irréversible."
+        description="ÃŠtes-vous sÃ»r de vouloir supprimer ce retour ? Cette action est irrÃ©versible."
       />
     </div>
   )

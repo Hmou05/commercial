@@ -21,18 +21,22 @@ interface InvoiceOption extends PurchaseInvoice {
 interface SupplierPaymentFormProps {
   invoices: InvoiceOption[]
   paymentMethods: PaymentMethod[]
-  preselectedInvoiceId?: number
+  preselectedInvoiceId?: string
+  // Focus mode: preselected supplier (may have no open invoices yet, so the
+  // name is carried too to keep the Select displayable).
+  defaultSupplierId?: string | null
+  defaultSupplierName?: string | null
 }
 
 // Spreads an amount FIFO (oldest invoice first) over the selected invoices
 // — the same rule the server applies when the payment is recorded.
 function allocateFifo(
   invoices: InvoiceOption[],
-  selectedIds: number[],
+  selectedIds: string[],
   amount: number,
-): Array<{ id: number; label: string; share: number }> {
+): Array<{ id: string; label: string; share: number }> {
   let remaining = amount
-  const out: Array<{ id: number; label: string; share: number }> = []
+  const out: Array<{ id: string; label: string; share: number }> = []
   for (const inv of invoices) {
     if (remaining <= 0) break
     if (!selectedIds.includes(inv.id)) continue
@@ -45,12 +49,12 @@ function allocateFifo(
   return out
 }
 
-export function SupplierPaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: SupplierPaymentFormProps) {
+export function SupplierPaymentForm({ invoices, paymentMethods, preselectedInvoiceId, defaultSupplierId, defaultSupplierName }: SupplierPaymentFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
-  const [supplierId, setSupplierId] = useState<number | "">("")
-  const [selectedIds, setSelectedIds] = useState<number[]>(
-    preselectedInvoiceId ? [Number(preselectedInvoiceId)] : [],
+  const [supplierId, setSupplierId] = useState<string | "">(defaultSupplierId || "")
+  const [selectedIds, setSelectedIds] = useState<string[]>(
+    preselectedInvoiceId ? [preselectedInvoiceId] : [],
   )
   const [amount, setAmount] = useState("")
   const [paymentMethodId, setPaymentMethodId] = useState("")
@@ -60,15 +64,20 @@ export function SupplierPaymentForm({ invoices, paymentMethods, preselectedInvoi
 
   const showChequeFields = paymentMethodId === "cheque" || paymentMethodId === "LCN"
 
-  // Get unique suppliers from invoices
+  // Get unique suppliers from invoices; keep a focused supplier without any
+  // open invoice visible in the Select (its list will just be empty).
   const uniqueSuppliers = Array.from(
     new Map(invoices.map((i) => [i.supplier_id, { id: i.supplier_id, name: i.supplier_name }])).values(),
-  ).sort((a, b) => a.name.localeCompare(b.name))
+  )
+  if (defaultSupplierId && defaultSupplierName && !uniqueSuppliers.some((s) => s.id === defaultSupplierId)) {
+    uniqueSuppliers.push({ id: defaultSupplierId, name: defaultSupplierName })
+  }
+  uniqueSuppliers.sort((a, b) => a.name.localeCompare(b.name))
 
   // Set initial supplier if an invoice is preselected
   useEffect(() => {
     if (preselectedInvoiceId) {
-      const inv = invoices.find((i) => i.id === Number(preselectedInvoiceId))
+      const inv = invoices.find((i) => i.id === preselectedInvoiceId)
       if (inv) {
         setSupplierId(inv.supplier_id)
       }
@@ -79,7 +88,7 @@ export function SupplierPaymentForm({ invoices, paymentMethods, preselectedInvoi
   // also the order the payment amount is allocated in)
   const openInvoices = (supplierId ? invoices.filter((i) => i.supplier_id === supplierId) : [])
     .filter((i) => Number(i.total_ttc) - Number(i.amount_paid) > 0)
-    .sort((a, b) => (new Date(a.date || "").getTime() || 0) - (new Date(b.date || "").getTime() || 0) || a.id - b.id)
+    .sort((a, b) => (new Date(a.date || "").getTime() || 0) - (new Date(b.date || "").getTime() || 0) || a.id.localeCompare(b.id))
 
   const selectedInvoices = openInvoices.filter((i) => selectedIds.includes(i.id))
   const totalBalance = selectedInvoices.reduce(
@@ -98,7 +107,7 @@ export function SupplierPaymentForm({ invoices, paymentMethods, preselectedInvoi
     ? allocateFifo(openInvoices, selectedIds, Number(Number.parseFloat(amount).toFixed(2)))
     : []
 
-  function toggleInvoice(id: number) {
+  function toggleInvoice(id: string) {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
   }
 
@@ -152,9 +161,9 @@ export function SupplierPaymentForm({ invoices, paymentMethods, preselectedInvoi
           <div className="space-y-2">
             <Label>Fournisseur</Label>
             <Select
-              value={supplierId?.toString()}
+              value={supplierId || undefined}
               onValueChange={(v) => {
-                setSupplierId(v ? Number(v) : "")
+                setSupplierId(v || "")
                 setSelectedIds([])
                 setAmount("")
               }}
@@ -165,7 +174,7 @@ export function SupplierPaymentForm({ invoices, paymentMethods, preselectedInvoi
               </SelectTrigger>
               <SelectContent>
                 {uniqueSuppliers.map((supplier) => (
-                  <SelectItem key={supplier.id} value={supplier.id.toString()}>
+                  <SelectItem key={supplier.id} value={supplier.id}>
                     {supplier.name}
                   </SelectItem>
                 ))}

@@ -1,6 +1,7 @@
 import type { DocType } from "@/lib/document-templates"
 import { docTypeLabel, isReceipt, partyLabel } from "@/lib/document-templates"
 import { mergeDocumentItems } from "@/lib/document-utils"
+import { formatProductCode } from "@/components/documents/document-line-items"
 
 /**
  * Normalizes any printable document row into the single shape the print
@@ -25,8 +26,8 @@ export interface CompanyPrintInfo {
 }
 
 export interface PrintItem {
-  id: number
-  product_id: number | null
+  id: string
+  product_id: string | null
   product_name: string
   ref?: string
   qty: number
@@ -46,7 +47,7 @@ export interface PrintParty {
 }
 
 export interface PaymentAllocation {
-  invoice_id: number
+  invoice_id: string
   invoice_number: number | string
   invoice_total: number
   invoice_paid: number
@@ -66,6 +67,27 @@ export interface PrintPaymentInfo {
   invoicePrefix: string
 }
 
+/**
+ * One payment allocated to an invoice, as shown in the "Règlement" box of
+ * the invoice print. `reference` carries the cheque/LCN number when the
+ * payment notes hold it.
+ */
+export interface InvoicePaymentSummary {
+  amount: number
+  method: string
+  methodLabel: string
+  /** Display date: the cheque date when present, else the payment date. */
+  date: string
+  reference: string | null
+}
+
+export interface TaxSummaryRow {
+  rate: number
+  label: string
+  base: number
+  tax: number
+}
+
 export interface PrintDocumentData {
   docType: DocType
   typeLabel: string
@@ -81,6 +103,8 @@ export interface PrintDocumentData {
   notes: string | null
   company: CompanyPrintInfo
   payment?: PrintPaymentInfo
+  /** Payments allocated to the document (invoices only, when loaded). */
+  payments?: InvoicePaymentSummary[]
 }
 
 export function formatMoney(value: number): string {
@@ -114,6 +138,52 @@ export function paymentMethodLabel(method: string | undefined | null): string {
 
 function num(value: unknown): number {
   return Number(value ?? 0) || 0
+}
+
+const two = (value: number): number => Number(value.toFixed(2))
+
+/**
+ * Groups the document items by tax rate for the "Répartition TVA" table.
+ * Pure display shaping of rows the server persisted — the grand totals
+ * still come from the document row, never recomputed here.
+ */
+export function taxSummaryRows(items: PrintItem[]): TaxSummaryRow[] {
+  const map = new Map<number, TaxSummaryRow>()
+  for (const item of items) {
+    const rate = item.tax_rate == null ? 20 : Number(item.tax_rate) || 0
+    const base = num(item.qty) * num(item.price)
+    const row = map.get(rate) ?? { rate, base: 0, tax: 0, label: "" }
+    row.base += base
+    row.tax += (base * rate) / 100
+    map.set(rate, row)
+  }
+  return Array.from(map.values())
+    .map((row) => ({
+      ...row,
+      base: two(row.base),
+      tax: two(row.tax),
+      label: row.rate === 0 ? "Exo (0 %)" : `${Number.isInteger(row.rate) ? row.rate : two(row.rate)} %`,
+    }))
+    .sort((a, b) => a.rate - b.rate)
+}
+
+/** Normalizes the payments a detail page loaded on an invoice row. */
+function invoicePaymentsOf(row: any): InvoicePaymentSummary[] {
+  const rows: any[] = Array.isArray(row?.payments) ? row.payments : []
+  return rows
+    .map((p) => {
+      const method = String(p.method ?? p.payment_method ?? "")
+      const chequeDate = p.cheque_date ? String(p.cheque_date) : null
+      const isCheque = method === "cheque" || method === "LCN"
+      return {
+        amount: num(p.amount),
+        method,
+        methodLabel: paymentMethodLabel(method),
+        date: isCheque && chequeDate ? chequeDate : String(p.created_at ?? ""),
+        reference: p.notes ? String(p.notes) : null,
+      }
+    })
+    .filter((p) => p.amount > 0 || p.reference)
 }
 
 function padNumber(value: unknown, width: number): string {
@@ -176,7 +246,12 @@ export function buildPrintData(
   const company = mapCompany(companyRaw)
   const label = docTypeLabel(docType)
   const itemKey = docType.startsWith("purchase") ? "products" : "items"
-  const rawItems: any[] = row?.[itemKey] ?? row?.items ?? []
+  const rawItems: any[] = (row?.[itemKey] ?? row?.items ?? []).map((item: any) => ({
+    ...item,
+    // Réf column: the product's short code from its uuid id (sample rows may
+    // carry a nicer ref already).
+    ref: item.ref ?? (item.product_id ? formatProductCode(String(item.product_id)) : ""),
+  }))
 
   if (isReceipt(docType)) {
     const sales = docType === "sales_payment_receipt"
@@ -185,7 +260,9 @@ export function buildPrintData(
       docType,
       typeLabel: label,
       partyTitle: sales ? "CLIENT" : "FOURNISSEUR",
-      number: padNumber(row?.id, 6),
+      // Receipt number: the payment's own sequence number (backfilled for
+      // legacy rows), NOT the uuid id.
+      number: padNumber(row?.payment_number, 6),
       date: row?.created_at ?? "",
       dueDate: null,
       preparedBy: preparedBy ?? "",
@@ -264,5 +341,6 @@ export function buildPrintData(
     totalTtc,
     notes: row?.notes ?? null,
     company,
+    payments: invoicePaymentsOf(row),
   }
 }

@@ -1,14 +1,16 @@
-"use server"
+﻿"use server"
 
 import { query, withTransaction } from "@/lib/db"
 import { getSession } from "@/lib/auth"
 import { revalidatePath } from "next/cache"
 
 interface CreateQuoteParams {
-  customer_id: number
+  customer_id: string
+  project_id?: string | null
+  title?: string | null
   lines: Array<{
     order_no: number
-    product_id: number
+    product_id: string
     qte: number
     price: number
     net_amount: number
@@ -24,20 +26,26 @@ export async function createQuote(params: CreateQuoteParams) {
     return { success: false, error: "Unauthorized" }
   }
 
-  const { customer_id, date, lines } = params
+  const { customer_id, project_id, title, date, lines } = params
 
   try {
+    // A quote inside a project is a budget entry and must carry a title.
+    const quoteTitle = (title ?? "").trim() || null
+    if (project_id && !quoteTitle) {
+      return { success: false, error: "Un devis de projet doit porter un titre (le budget du projet)." }
+    }
+
     // Calculate totals from line items
     const total_ht = lines.reduce((sum, line) => sum + line.net_amount, 0)
     const total_tva = lines.reduce((sum, line) => sum + line.tax_amount, 0)
     const total_ttc = total_ht + total_tva
 
     const quoteId = await withTransaction(async () => {
-      const quoteResult = await query<{ id: number }>(
-        `INSERT INTO quotes (customer_id, date, total_ht, tva, total_ttc, status, created_by, created_at, updated_at)
-        VALUES ($1, $2, $3, NULL, $4, 'draft', $5, NOW(), NOW())
+      const quoteResult = await query<{ id: string }>(
+        `INSERT INTO quotes (customer_id, project_id, title, date, total_ht, tva, total_ttc, status, created_by, created_at, updated_at)
+        VALUES ($1, $2, $3, $4, $5, NULL, $6, 'draft', $7, NOW(), NOW())
         RETURNING id`,
-        [customer_id, date || new Date().toISOString(), total_ht, total_ttc, session.id],
+        [customer_id, project_id || null, quoteTitle, date || new Date().toISOString(), total_ht, total_ttc, session.id],
       )
 
       const newQuoteId = quoteResult[0].id
@@ -69,7 +77,7 @@ export async function createQuote(params: CreateQuoteParams) {
   }
 }
 
-export async function deleteQuote(id: number) {
+export async function deleteQuote(id: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -104,7 +112,7 @@ export async function deleteQuote(id: number) {
   }
 }
 
-export async function updateQuoteStatus(id: number, status: string) {
+export async function updateQuoteStatus(id: string, status: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }

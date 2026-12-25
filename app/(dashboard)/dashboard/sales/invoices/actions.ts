@@ -7,20 +7,21 @@ import type { InvoiceLineItem, InvoiceStatus } from "@/lib/types"
 import { processNotification } from "@/lib/notification-service-server"
 
 export async function createInvoice(data: {
-  customer_id: number
+  customer_id: string
+  project_id?: string | null
   lines: InvoiceLineItem[]
   status?: InvoiceStatus
   due_date?: string
   date?: string
   notes?: string
-  warehouse_id?: number
+  warehouse_id?: string
 }) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
   }
 
-  let invoiceId: number | undefined
+  let invoiceId: string | undefined
   try {
     if (!data.lines || data.lines.length === 0) {
       return { success: false, error: "L'article ne peut pas être vide. Veuillez ajouter au moins un article." }
@@ -42,8 +43,8 @@ export async function createInvoice(data: {
     // Validate stock before creating the invoice
     if (data.warehouse_id) {
       const productIds = [...new Set(data.lines.map((l) => l.product_id))]
-      const products = await query<{ id: number; product_type: string }>(
-        `SELECT id, product_type FROM products WHERE id = ANY($1::int[])`,
+      const products = await query<{ id: string; product_type: string }>(
+        `SELECT id, product_type FROM products WHERE id = ANY($1::uuid[])`,
         [productIds],
       )
       const productTypeMap = new Map(products.map((p) => [p.id, p.product_type]))
@@ -53,7 +54,7 @@ export async function createInvoice(data: {
         if (ptype === "service") continue
 
         if (ptype === "composed") {
-          const components = await query<{ component_product_id: number; quantity: number }>(
+          const components = await query<{ component_product_id: string; quantity: number }>(
             `SELECT component_product_id, quantity FROM product_components WHERE kit_product_id = $1`,
             [line.product_id],
           )
@@ -108,9 +109,10 @@ export async function createInvoice(data: {
     // Header + items + notification are written atomically: any failure rolls
     // the whole document back, so orphan headers are no longer possible.
     await withTransaction(async () => {
-      const result = await query<{ id: number; invoice_number: number }>(
+      const result = await query<{ id: string; invoice_number: number }>(
         `INSERT INTO sales_invoices (
           customer_id,
+          project_id,
           date,
           due_date,
           status,
@@ -130,10 +132,12 @@ export async function createInvoice(data: {
           $7,
           $8,
           $9,
-          $10
+          $10,
+          $11
         ) RETURNING id, invoice_number`,
         [
           data.customer_id,
+          data.project_id || null,
           data.date || new Date().toISOString().split('T')[0],
           data.due_date || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
           data.status || "unpaid",
@@ -187,29 +191,32 @@ export async function createInvoice(data: {
 }
 
 export async function createInvoiceFromDeliveryNote(
-  deliveryNoteIds: number | number[],
-  selectedLineItems?: number[],
-  warehouse_id?: number,
-  date?: string
+  deliveryNoteIds: string | string[],
+  selectedLineItems?: string[],
+  warehouse_id?: string,
+  date?: string,
+  project_id?: string,
 ) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
   }
   const userId = session.id
-  let invoiceId: number | undefined
+  let invoiceId: string | undefined
 
   try {
     const ids = Array.isArray(deliveryNoteIds) ? deliveryNoteIds : [deliveryNoteIds]
 
     await withTransaction(async () => {
-      // 1. Create Invoice
-      const invoiceRes = await query<{ id: number; invoice_number: number }>(
+      // 1. Create Invoice. A project context (from the project workspace)
+      // wins over the delivery notes' own (possibly null) project link.
+      const invoiceRes = await query<{ id: string; invoice_number: number }>(
         `INSERT INTO sales_invoices (
-            customer_id, date, due_date, status, total_ht, total_tva, total_ttc, notes, created_by, warehouse_id
+            customer_id, project_id, date, due_date, status, total_ht, total_tva, total_ttc, notes, created_by, warehouse_id
           )
           SELECT
             customer_id,
+            $5,
             $4,
             $4::date + 30,
             'unpaid',
@@ -222,7 +229,7 @@ export async function createInvoiceFromDeliveryNote(
           FROM sales_delivery_notes
           WHERE id = $1[1]
           RETURNING id, invoice_number`,
-        [ids, userId, warehouse_id, date || new Date().toISOString().split('T')[0]],
+        [ids, userId, warehouse_id, date || new Date().toISOString().split('T')[0], project_id || null],
       )
 
       invoiceId = invoiceRes[0].id
@@ -289,12 +296,12 @@ export async function createInvoiceFromDeliveryNote(
       )
 
       // 5. Record customer product prices
-      const customerRows = await query<{ customer_id: number }>(
+      const customerRows = await query<{ customer_id: string }>(
         `SELECT customer_id FROM sales_delivery_notes WHERE id = $1 LIMIT 1`,
         [ids[0]],
       )
       if (customerRows.length > 0) {
-        const items = await query<{ product_id: number; price: number }>(
+        const items = await query<{ product_id: string; price: number }>(
           `SELECT product_id, price FROM sales_invoice_items WHERE invoice_id = $1`,
           [invoiceId],
         )
@@ -331,7 +338,7 @@ export async function createInvoiceFromDeliveryNote(
   }
 }
 
-export async function deleteInvoice(id: number) {
+export async function deleteInvoice(id: string) {
   const session = await getSession()
   if (!session) return { success: false, error: "Unauthorized" }
 
@@ -386,16 +393,16 @@ export async function deleteInvoice(id: number) {
   }
 }
 
-export async function getCustomerProductPrices(customerId: number): Promise<Record<number, number>> {
+export async function getCustomerProductPrices(customerId: string): Promise<Record<string, number>> {
   const session = await getSession()
   if (!session) return {}
 
   try {
-    const rows = await query<{ product_id: number; price: number }>(
+    const rows = await query<{ product_id: string; price: number }>(
       `SELECT product_id, price FROM customer_product_prices WHERE customer_id = $1`,
       [customerId],
     )
-    const map: Record<number, number> = {}
+    const map: Record<string, number> = {}
     for (const row of rows) {
       map[row.product_id] = Number(row.price)
     }
@@ -407,8 +414,8 @@ export async function getCustomerProductPrices(customerId: number): Promise<Reco
 }
 
 export async function updateCustomerProductPrices(
-  customerId: number,
-  lines: { product_id: number; price: number }[],
+  customerId: string,
+  lines: { product_id: string; price: number }[],
 ) {
   const session = await getSession()
   if (!session) return
@@ -432,14 +439,14 @@ export async function updateCustomerProductPrices(
 
 // Items of validated, un-invoiced delivery notes, for the "create invoice from
 // delivery note" flow on /dashboard/sales/invoices/new.
-export async function getDeliveryNoteItems(deliveryNoteIds: number | number[]) {
+export async function getDeliveryNoteItems(deliveryNoteIds: string | string[]) {
   const session = await getSession()
   if (!session) return []
 
   try {
     const ids = (Array.isArray(deliveryNoteIds) ? deliveryNoteIds : [deliveryNoteIds])
-      .map(Number)
-      .filter((id) => Number.isInteger(id) && id > 0)
+      .map((id) => String(id).trim())
+      .filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
     if (ids.length === 0) return []
 
     return await query(
@@ -449,7 +456,7 @@ export async function getDeliveryNoteItems(deliveryNoteIds: number | number[]) {
         sdn.warehouse_id, sdn.customer_id
       FROM sales_delivery_note_items sdni
       JOIN sales_delivery_notes sdn ON sdn.id = sdni.delivery_note_id
-      WHERE sdni.delivery_note_id = ANY($1::int[])
+      WHERE sdni.delivery_note_id = ANY($1::uuid[])
       ORDER BY sdn.id, sdni.order_no
     `,
       [ids],

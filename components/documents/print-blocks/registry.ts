@@ -7,6 +7,7 @@ import { InfoBoxesBlock } from "./info-boxes"
 import { ItemsTableBlock } from "./items-table"
 import { TotalsBlock } from "./totals"
 import { AmountWordsBlock } from "./amount-words"
+import { DocumentSummaryBlock } from "./document-summary"
 import { PaymentDetailsBlock } from "./payment-details"
 import { PaymentBankBlock } from "./payment-bank"
 import { SignaturesBlock } from "./signatures"
@@ -21,6 +22,7 @@ export const blockRegistry: Record<BlockId, ComponentType<BlockProps>> = {
   items_table: ItemsTableBlock,
   totals: TotalsBlock,
   amount_words: AmountWordsBlock,
+  document_summary: DocumentSummaryBlock,
   payment_details: PaymentDetailsBlock,
   payment_bank: PaymentBankBlock,
   signatures: SignaturesBlock,

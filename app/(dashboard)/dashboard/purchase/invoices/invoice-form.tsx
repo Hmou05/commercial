@@ -11,9 +11,10 @@ import type { Supplier, Product } from "@/lib/types"
 import { createSupplierInvoice, createSupplierInvoiceFromDN } from "./actions"
 import { useLineItems } from "@/hooks/use-line-items"
 import { LineItemsTable } from "@/components/documents/line-items-table"
+import { DnSelectorTable } from "@/components/documents/dn-selector-table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Checkbox } from "@/components/ui/checkbox"
-import { formatCurrency, cn } from "@/lib/utils"
+import { formatCurrency } from "@/lib/utils"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,9 +29,9 @@ import { DatePicker } from "@/components/ui/date-picker"
 import { format } from "date-fns"
 
 interface DeliveryNote {
-  id: number
+  id: string
   delivery_note_number: number
-  supplier_id: number
+  supplier_id: string
   date: string
   total_ttc: number
   products: any[]
@@ -41,16 +42,18 @@ interface SupplierInvoiceFormProps {
   products: (Product & { tax_rate: number })[]
   deliveryNotes?: DeliveryNote[]
   warehouses: any[]
+  // Focus mode: preselected supplier.
+  defaultSupplierId?: string | null
 }
 
-export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], warehouses }: SupplierInvoiceFormProps) {
+export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], warehouses, defaultSupplierId }: SupplierInvoiceFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
-  const [supplierId, setSupplierId] = useState<number | "">("")
+  const [supplierId, setSupplierId] = useState<string | "">(defaultSupplierId || "")
   const [invoiceId, setInvoiceId] = useState("")
   const [mode, setMode] = useState<"manual" | "from_dn">("manual")
-  const [selectedDNs, setSelectedDNs] = useState<number[]>([])
-  const [warehouseId, setWarehouseId] = useState<number | "">("")
+  const [selectedDNs, setSelectedDNs] = useState<string[]>([])
+  const [warehouseId, setWarehouseId] = useState<string | "">("")
   const [date, setDate] = useState<Date | undefined>(new Date())
 
   // Calculate products with stock for the selected warehouse
@@ -114,11 +117,11 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
 
       const submitData = getSubmitData()
       result = await createSupplierInvoice({
-        supplier_id: Number(supplierId),
-        invoice_id: Number(invoiceId),
-        warehouse_id: warehouseId ? Number(warehouseId) : undefined,
+        supplier_id: supplierId,
+        invoice_id: invoiceId,
+        warehouse_id: warehouseId ? warehouseId : undefined,
         lines: submitData.map((line: any) => ({
-          product_id: Number(line.product_id),
+          product_id: line.product_id,
           qte: Number(line.qte),
           price: Number(line.price),
           net_amount: Number(line.net_amount),
@@ -134,7 +137,7 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
         return
       }
 
-      result = await createSupplierInvoiceFromDN(selectedDNs.map(id => Number(id)), Number(invoiceId), warehouseId ? Number(warehouseId) : undefined)
+      result = await createSupplierInvoiceFromDN(selectedDNs, invoiceId, warehouseId ? warehouseId : undefined)
     }
 
     if (result.success) {
@@ -188,7 +191,7 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
             </div>
             <div className="space-y-2">
               <Label>Entrepôt (Requis pour mise à jour stock direct)</Label>
-              <Select value={warehouseId?.toString()} onValueChange={(v) => setWarehouseId(v ? Number(v) : "")} required={mode === "manual"}>
+              <Select value={warehouseId || undefined} onValueChange={(v) => setWarehouseId(v || "")} required={mode === "manual"}>
                 <SelectTrigger>
                   <SelectValue placeholder="Sélectionner un entrepôt" />
                 </SelectTrigger>
@@ -222,6 +225,7 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
             onRemoveLine={removeLine}
             onMoveLine={moveLine}
             emptyMessage="Aucun article ajouté"
+            showTotalFooter={false}
           />
 
           <Card>
@@ -229,15 +233,15 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
               <div className="flex flex-col items-end gap-2">
                 <div className="flex justify-between w-64 text-sm">
                   <span className="text-muted-foreground">Total HT:</span>
-                  <span>{totalHt.toFixed(2)} DH</span>
+                  <span>{formatCurrency(totalHt)}</span>
                 </div>
                 <div className="flex justify-between w-64 text-sm">
                   <span className="text-muted-foreground">TVA:</span>
-                  <span>{(totalTtc - totalHt).toFixed(2)} DH</span>
+                  <span>{formatCurrency(totalTtc - totalHt)}</span>
                 </div>
                 <div className="flex justify-between w-64 text-lg font-bold border-t pt-2">
                   <span>Total TTC:</span>
-                  <span>{totalTtc.toFixed(2)} DH</span>
+                  <span>{formatCurrency(totalTtc)}</span>
                 </div>
               </div>
             </CardContent>
@@ -259,77 +263,65 @@ export function SupplierInvoiceForm({ suppliers, products, deliveryNotes = [], w
                   Aucun bon de livraison en attente pour ce fournisseur
                 </div>
               ) : (
-                <div className="space-y-2">
-                  <div className="border rounded-md divide-y max-h-60 overflow-y-auto">
-                    {availableDNs.map((dn) => {
-                      const isSelected = selectedDNs.includes(dn.id);
-                      return (
-                        <div
-                          key={dn.id}
-                          className={cn(
-                            "flex items-center p-4 cursor-pointer transition-colors",
-                            isSelected ? "bg-primary/10 hover:bg-primary/15 border-l-4 border-l-primary" : "hover:bg-muted/50"
-                          )}
-                          onClick={() => {
-                            if (isSelected) {
-                              setSelectedDNs(selectedDNs.filter(id => id !== dn.id))
-                            } else {
-                              setSelectedDNs([...selectedDNs, dn.id])
-                            }
-                          }}
-                        >
-                          <div className="flex-1 grid grid-cols-3 gap-4">
-                            <div>
-                              <p className="font-medium">DN #{dn.delivery_note_number}</p>
-                              <p className="text-sm text-muted-foreground">{new Date(dn.date).toLocaleDateString()}</p>
-                            </div>
-                            <div className="text-right col-span-2">
-                              <p className="font-medium">{formatCurrency(dn.total_ttc)}</p>
-                            </div>
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
+                <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+                  <div className="lg:col-span-2 space-y-2">
+                    <DnSelectorTable
+                      dns={availableDNs}
+                      selectedIds={selectedDNs}
+                      onToggle={(dn) => {
+                        if (selectedDNs.includes(dn.id)) {
+                          setSelectedDNs(selectedDNs.filter(id => id !== dn.id))
+                        } else {
+                          setSelectedDNs([...selectedDNs, dn.id])
+                        }
+                      }}
+                    />
 
-                  <div className="flex justify-end pt-2">
-                    <div className="flex justify-between w-64 text-lg font-bold border-t pt-2">
-                      <span>Total Sélection:</span>
-                      <span>{formatCurrency(selectedDNsTotal)}</span>
-                    </div>
-                  </div>
-
-                  {selectedDNs.length > 0 && (
-                    <div className="mt-8 border rounded-lg overflow-hidden">
-                      <div className="bg-muted px-4 py-2 border-b font-medium text-sm">
-                        Articles à facturer (Lecture seule)
+                    <div className="flex justify-end pt-2">
+                      <div className="flex justify-between w-64 text-lg font-bold border-t pt-2">
+                        <span>Total Sélection:</span>
+                        <span>{formatCurrency(selectedDNsTotal)}</span>
                       </div>
-                      <table className="w-full text-sm">
-                        <thead className="bg-muted/50">
-                          <tr>
-                            <th className="text-left py-2 px-4 font-medium">DN #</th>
-                            <th className="text-left py-2 px-4 font-medium">Date</th>
-                            <th className="text-left py-2 px-4 font-medium">Product</th>
-                            <th className="text-right py-2 px-4 font-medium">Qty</th>
-                            <th className="text-right py-2 px-4 font-medium">Price</th>
-                            <th className="text-right py-2 px-4 font-medium">Total</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y">
-                          {selectedDNsProducts.map((prod, idx) => (
-                            <tr key={`${prod.id}-${idx}`}>
-                              <td className="py-2 px-4">{prod.dn_number}</td>
-                              <td className="py-2 px-4">{new Date(prod.dn_date).toLocaleDateString()}</td>
-                              <td className="py-2 px-4">{prod.product_name}</td>
-                              <td className="text-right py-2 px-4">{prod.qty}</td>
-                              <td className="text-right py-2 px-4">{formatCurrency(prod.price)}</td>
-                              <td className="text-right py-2 px-4 font-medium">{formatCurrency(prod.total)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
                     </div>
-                  )}
+                  </div>
+
+                  <div className="lg:col-span-3">
+                    {selectedDNs.length === 0 ? (
+                      <div className="h-full min-h-48 border border-dashed rounded-lg flex items-center justify-center p-4 text-sm text-muted-foreground text-center">
+                        Sélectionnez un ou plusieurs bons de livraison pour voir les articles à facturer
+                      </div>
+                    ) : (
+                      <div className="border rounded-lg overflow-hidden">
+                        <div className="bg-muted px-4 py-2 border-b font-medium text-sm">
+                          Articles à facturer (Lecture seule)
+                        </div>
+                        <div className="max-h-72 overflow-y-auto">
+                          <table className="w-full text-sm">
+                            <thead className="bg-muted/50">
+                              <tr>
+                                <th className="text-left py-2 px-4 font-medium">DN #</th>
+                                <th className="text-left py-2 px-4 font-medium">Product</th>
+                                <th className="text-right py-2 px-4 font-medium">Qty</th>
+                                <th className="text-right py-2 px-4 font-medium">Price</th>
+                                <th className="text-right py-2 px-4 font-medium">Total</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y">
+                              {selectedDNsProducts.map((prod, idx) => (
+                                <tr key={`${prod.id}-${idx}`}>
+                                  <td className="py-2 px-4">{prod.dn_number}</td>
+                                  <td className="py-2 px-4">{prod.product_name}</td>
+                                  <td className="text-right py-2 px-4">{prod.qty}</td>
+                                  <td className="text-right py-2 px-4">{formatCurrency(prod.price)}</td>
+                                  <td className="text-right py-2 px-4 font-medium">{formatCurrency(prod.total)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </CardContent>

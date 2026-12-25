@@ -34,6 +34,7 @@ export type BlockId =
   | "items_table"
   | "totals"
   | "amount_words"
+  | "document_summary"
   | "payment_details"
   | "payment_bank"
   | "signatures"
@@ -42,6 +43,8 @@ export type BlockId =
 
 export interface TemplateTheme {
   accent: string
+  /** Structural dark tone (table header, dividers, footer bar). */
+  header: string
   font: "sans" | "serif"
   marginMm: number
 }
@@ -189,6 +192,7 @@ const BLOCKS: BlockDef[] = [
       { key: "showDocumentBox", label: "Encadré document", type: "boolean" },
       { key: "showPartnerBox", label: "Encadré client", type: "boolean" },
       { key: "showTime", label: "Heure (encadré document)", type: "boolean" },
+      { key: "showPage", label: "Ligne Page (1/1)", type: "boolean" },
       { key: "showDueDate", label: "Date d'échéance", type: "boolean" },
       { key: "showPreparedBy", label: "Établi par", type: "boolean" },
       { key: "showYearSuffix", label: "Suffixe année (/2025)", type: "boolean" },
@@ -201,7 +205,8 @@ const BLOCKS: BlockDef[] = [
     defaultOptions: {
       showDocumentBox: true,
       showPartnerBox: true,
-      showTime: true,
+      showTime: false,
+      showPage: true,
       showDueDate: false,
       showPreparedBy: false,
       showYearSuffix: false,
@@ -274,6 +279,25 @@ const BLOCKS: BlockDef[] = [
       },
     ],
     defaultOptions: { labelPattern: "Arrêté le présent {type} à la somme de :" },
+  },
+  {
+    id: "document_summary",
+    title: "Synthèse TVA & règlement",
+    desc: "Répartition TVA par taux, encadré règlement et remarque.",
+    docTypes: DOCUMENT_TYPES,
+    fields: [
+      { key: "showTaxTable", label: "Répartition TVA", type: "boolean" },
+      { key: "showPaymentSummary", label: "Encadré règlement", type: "boolean" },
+      { key: "showRemark", label: "Encadré remarque", type: "boolean" },
+      { key: "remarkText", label: "Texte remarque", type: "text", placeholder: "Laisser vide pour masquer le texte" },
+    ],
+    defaultOptions: {
+      showTaxTable: true,
+      showPaymentSummary: true,
+      showRemark: true,
+      remarkText:
+        "Valable en votre aimable règlement.\nTout retard de paiement engendre des pénalités au taux légal en vigueur, tel que prévu par la loi 69-21 relative aux délais de paiement.",
+    },
   },
   {
     id: "payment_details",
@@ -370,46 +394,71 @@ export function blocksForDocType(docType: DocType): BlockDef[] {
 
 export const DEFAULT_THEME: TemplateTheme = {
   // Prints default to the sans stack, which resolves to Roboto first.
-  accent: "#008A45",
+  // Green accent + navy structural tone sampled from the reference invoice.
+  accent: "#20603A",
+  header: "#21374A",
   font: "sans",
   marginMm: 10,
 }
 
+export const DEFAULT_HEADER_COLOR = "#21374A"
+
 export function defaultTemplateSpec(docType: DocType): TemplateSpec {
   const words = isReceipt(docType)
     ? { labelPattern: "Arrêté le présent reçu de paiement à la somme de :" }
-    : { labelPattern: "Arrêté le présent {type} à la somme de :" }
+    : docType.endsWith("invoice")
+      ? // Facture: "la présente …" takes the feminine agreement.
+        { labelPattern: "Arrêtée la présente {type} à la somme de :" }
+      : { labelPattern: "Arrêté le présent {type} à la somme de :" }
 
   const signatures = isReceipt(docType)
     ? // Box labels per side: supplier receipts stamp "Le Fournisseur".
       { label1: docType === "purchase_payment_receipt" ? "Le Fournisseur" : "Le Client", label2: "Cachet & Signature", label3: "" }
     : {}
 
-  const blocks: TemplateBlock[] = isReceipt(docType)
-    ? [
+  if (isReceipt(docType)) {
+    return {
+      blocks: [
         { id: "company_header", options: { ...getBlockDef("company_header")!.defaultOptions } },
         { id: "info_boxes", options: { ...getBlockDef("info_boxes")!.defaultOptions } },
         { id: "payment_details", options: { ...getBlockDef("payment_details")!.defaultOptions } },
         { id: "amount_words", options: words },
         { id: "signatures", options: { ...getBlockDef("signatures")!.defaultOptions, ...signatures } },
         { id: "legal_footer", options: { ...getBlockDef("legal_footer")!.defaultOptions } },
-      ]
-    : [
-        { id: "company_header", options: { ...getBlockDef("company_header")!.defaultOptions } },
-        {
-          id: "info_boxes",
-          options: {
-            ...getBlockDef("info_boxes")!.defaultOptions,
-            // The current classic invoices print the number as NNNNN/YYYY.
-            ...(docType === "sales_invoice" ? { showPreparedBy: true, showYearSuffix: true } : {}),
+      ],
+      theme: { ...DEFAULT_THEME },
+    }
+  }
+
+  const invoice = docType.endsWith("invoice")
+  const blocks: TemplateBlock[] = [
+    {
+      id: "company_header",
+      options: { ...getBlockDef("company_header")!.defaultOptions, ...(invoice ? { alignment: "left" } : {}) },
+    },
+    {
+      id: "info_boxes",
+      options: {
+        ...getBlockDef("info_boxes")!.defaultOptions,
+        // The current classic invoices print the number as NNNNN/YYYY.
+        ...(invoice ? { showYearSuffix: true, showPreparedBy: false } : {}),
+      },
+    },
+    { id: "items_table", options: { ...getBlockDef("items_table")!.defaultOptions } },
+    { id: "totals", options: { ...getBlockDef("totals")!.defaultOptions } },
+    { id: "amount_words", options: words },
+    // Invoices close with the TVA/règlement row instead of signature boxes;
+    // the other documents keep them.
+    ...(invoice
+      ? [{ id: "document_summary" as BlockId, options: { ...getBlockDef("document_summary")!.defaultOptions } }]
+      : [
+          {
+            id: "signatures" as BlockId,
+            options: { ...getBlockDef("signatures")!.defaultOptions, ...signatures },
           },
-        },
-        { id: "items_table", options: { ...getBlockDef("items_table")!.defaultOptions } },
-        { id: "totals", options: { ...getBlockDef("totals")!.defaultOptions } },
-        { id: "amount_words", options: words },
-        { id: "signatures", options: { ...getBlockDef("signatures")!.defaultOptions, ...signatures } },
-        { id: "legal_footer", options: { ...getBlockDef("legal_footer")!.defaultOptions } },
-      ]
+        ]),
+    { id: "legal_footer", options: { ...getBlockDef("legal_footer")!.defaultOptions } },
+  ]
 
   return { blocks, theme: { ...DEFAULT_THEME } }
 }
@@ -451,6 +500,9 @@ const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Couleur hex invalide")
 
 const themeSchema = z.object({
   accent: hexColor,
+  // Optional: specs saved before the header color stay valid; parsing and
+  // the renderers backfill DEFAULT_HEADER_COLOR.
+  header: hexColor.optional(),
   font: z.enum(["sans", "serif"]),
   marginMm: z.number().min(0).max(60),
 })
@@ -511,6 +563,9 @@ export function parseTemplateSpec(raw: unknown): TemplateSpec | null {
   const source = (typeof themeSource === "object" && themeSource !== null ? themeSource : {}) as Record<string, unknown>
   if (typeof source.accent === "string" && hexColor.safeParse(source.accent).success) {
     theme.accent = source.accent
+  }
+  if (typeof source.header === "string" && hexColor.safeParse(source.header).success) {
+    theme.header = source.header
   }
   if (source.font === "sans" || source.font === "serif") theme.font = source.font as TemplateTheme["font"]
   if (

@@ -33,7 +33,7 @@ import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 export interface EditorTemplate {
-  id: number | null
+  id: string | null
   name: string
   documentType: DocType
   isDefault: boolean
@@ -159,6 +159,7 @@ export function TemplateEditor({ template, onBack }: { template: EditorTemplate;
       spec: {
         theme: {
           accent: (spec.theme.accent || "#000000").toLowerCase(),
+          header: (spec.theme.header || "#21374A").toLowerCase(),
           font: spec.theme.font,
           marginMm: Math.min(60, Math.max(0, coerceNumber(spec.theme.marginMm))),
         },
@@ -376,7 +377,27 @@ export function TemplateEditor({ template, onBack }: { template: EditorTemplate;
                 value={spec.theme.accent}
                 onChange={(e) => setTheme({ accent: e.target.value })}
                 className="h-9 w-32 font-mono uppercase"
-                placeholder="#008A45"
+                placeholder="#20603A"
+              />
+            </div>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="tpl-header" className="text-xs text-muted-foreground">
+              Couleur structurante (titres, pied)
+            </Label>
+            <div className="flex gap-2">
+              <Input
+                id="tpl-header"
+                type="color"
+                value={spec.theme.header || "#21374A"}
+                onChange={(e) => setTheme({ header: e.target.value })}
+                className="h-9 w-12 p-1"
+              />
+              <Input
+                value={spec.theme.header || ""}
+                onChange={(e) => setTheme({ header: e.target.value })}
+                className="h-9 w-32 font-mono uppercase"
+                placeholder="#21374A"
               />
             </div>
           </div>

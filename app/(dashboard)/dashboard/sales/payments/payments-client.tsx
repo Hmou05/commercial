@@ -50,7 +50,7 @@ interface PaymentsClientProps {
 
 export function PaymentsClient({ payments }: PaymentsClientProps) {
   const router = useRouter()
-  const [deleteId, setDeleteId] = useState<number | null>(null)
+  const [deleteId, setDeleteId] = useState<string | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [editingPayment, setEditingPayment] = useState<PaymentWithDetails | null>(null)

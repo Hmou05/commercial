@@ -9,7 +9,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
 
 interface SourceDocument {
-    id: number
+    id: string
     number: string
     date: string
     customer_name: string
@@ -20,7 +20,7 @@ interface DocumentSourceSelectorProps {
     type: "delivery-note" | "invoice"
     sourceDocuments: SourceDocument[]
     onSelectManual: () => void
-    onSelectSources: (ids: number[]) => void
+    onSelectSources: (ids: string[]) => void
 }
 
 export function DocumentSourceSelector({
@@ -29,7 +29,7 @@ export function DocumentSourceSelector({
     onSelectManual,
     onSelectSources,
 }: DocumentSourceSelectorProps) {
-    const [selectedIds, setSelectedIds] = useState<number[]>([])
+    const [selectedIds, setSelectedIds] = useState<string[]>([])
     const [search, setSearch] = useState("")
 
     const filteredDocs = sourceDocuments.filter(

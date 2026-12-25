@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import * as React from "react"
 import { Check, ChevronsUpDown } from "lucide-react"
@@ -20,11 +20,11 @@ import {
 
 interface ProductSearchProps {
     products: any[]
-    onSelect: (productId: number) => void
-    value?: number | ""
+    onSelect: (productId: string) => void
+    value?: string | ""
     placeholder?: string
     disabled?: boolean
-    customerPrices?: Record<number, number>
+    customerPrices?: Record<string, number>
 }
 
 export function ProductSearch({ products, onSelect, value, placeholder = "Search product...", disabled, customerPrices }: ProductSearchProps) {
@@ -85,7 +85,7 @@ export function ProductSearch({ products, onSelect, value, placeholder = "Search
                                     key={product.id}
                                     value={product.name}
                                     onSelect={() => {
-                                        onSelect(Number(product.id))
+                                        onSelect(product.id)
                                         setOpen(false)
                                         setSearchQuery("")
                                     }}

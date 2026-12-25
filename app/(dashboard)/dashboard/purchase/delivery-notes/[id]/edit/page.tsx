@@ -4,7 +4,7 @@ import { PRODUCT_COLUMNS } from "@/lib/product-columns"
 import type { ImportableOrder } from "../../delivery-note-form"
 import { SupplierDeliveryNoteForm } from "../../delivery-note-form"
 
-async function getDeliveryNote(id: number) {
+async function getDeliveryNote(id: string) {
     const deliveryNote = await query<any>(
         `
     SELECT 
@@ -60,8 +60,8 @@ async function getPurchaseOrders(): Promise<ImportableOrder[]> {
   `)
 }
 
-async function getSourceOrderIds(deliveryNoteId: number): Promise<number[]> {
-    const rows = await query<{ id: number }>(
+async function getSourceOrderIds(deliveryNoteId: string): Promise<string[]> {
+    const rows = await query<{ id: string }>(
         `
     SELECT dr.parent_document_id as id
     FROM document_relationships dr
@@ -72,10 +72,10 @@ async function getSourceOrderIds(deliveryNoteId: number): Promise<number[]> {
         [deliveryNoteId],
     )
 
-    return rows.map((row) => Number(row.id))
+    return rows.map((row) => row.id)
 }
 
-export default async function EditSupplierDeliveryNotePage({ params }: { params: Promise<{ id: number }> }) {
+export default async function EditSupplierDeliveryNotePage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params
 
     const [deliveryNote, suppliers, products, warehouses, orders, sourceOrderIds] = await Promise.all([
@@ -84,7 +84,7 @@ export default async function EditSupplierDeliveryNotePage({ params }: { params:
         getProducts() as Promise<any[]>,
         getWarehouses() as Promise<any[]>,
         getPurchaseOrders(),
-        getSourceOrderIds(Number(id)),
+        getSourceOrderIds(id),
     ])
 
     if (!deliveryNote) {

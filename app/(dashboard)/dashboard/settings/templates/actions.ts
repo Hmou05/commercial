@@ -11,7 +11,7 @@ import {
 
 /** Shape posted by the template builder editor. */
 export interface SaveTemplatePayload {
-  id?: number | null
+  id?: string | null
   name: string
   documentType: string
   isDefault: boolean
@@ -69,7 +69,7 @@ export async function saveTemplate(payload: SaveTemplatePayload) {
   }
 }
 
-export async function deleteTemplate(id: number) {
+export async function deleteTemplate(id: string) {
   const session = await getSession()
   if (!session) return { success: false, error: "Unauthorized" }
 

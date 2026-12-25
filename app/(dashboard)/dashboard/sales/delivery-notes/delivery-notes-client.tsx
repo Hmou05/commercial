@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import { formatCurrency } from "@/lib/utils"
 import Link from "next/link"
@@ -21,9 +21,9 @@ import { DateRange } from "react-day-picker"
 import { isWithinInterval, startOfDay, endOfDay } from "date-fns"
 
 interface DeliveryNoteWithDetails {
-  id: number
+  id: string
   delivery_note_number: string
-  customer_id: number
+  customer_id: string
   customer_name: string
   total_ttc: number
   status: string
@@ -40,7 +40,7 @@ interface DeliveryNotesClientProps {
 export function DeliveryNotesClient({ deliveryNotes }: DeliveryNotesClientProps) {
   const router = useRouter()
 
-  const [deleteId, setDeleteId] = useState<number | null>(null)
+  const [deleteId, setDeleteId] = useState<string | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [dateRange, setDateRange] = useState<DateRange | undefined>()
 

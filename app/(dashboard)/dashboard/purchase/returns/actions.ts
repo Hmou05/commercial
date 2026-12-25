@@ -1,14 +1,79 @@
-"use server"
+﻿"use server"
 
 import { revalidatePath } from "next/cache"
 import { query, queryOne, withTransaction } from "@/lib/db"
 import { getUserSession } from "@/lib/auth"
 
 interface SupplierReturnItemInput {
-  product_id: number
+  product_id: string
   quantity: number
   price: number
   tax_rate?: number | null
+}
+
+// Guard for returns whose lines were imported from delivery notes: every
+// note must exist and belong to the return's supplier.
+async function validateSupplierReturnSources(noteIds: string[], supplierId: string | undefined): Promise<string | null> {
+  const notes = await query<{ id: string; supplier_id: string }>(
+    `SELECT id, supplier_id FROM purchase_delivery_notes WHERE id = ANY($1::uuid[])`,
+    [noteIds],
+  )
+  if (notes.length !== noteIds.length) {
+    return "Un des bons de rÃ©ception sÃ©lectionnÃ©s est introuvable."
+  }
+  if (supplierId && notes.some((n) => n.supplier_id !== supplierId)) {
+    return "Un bon de rÃ©ception ne peut Ãªtre liÃ© qu'Ã  un retour du mÃªme fournisseur."
+  }
+  return null
+}
+
+async function linkSupplierReturnSources(noteIds: string[], returnId: string) {
+  for (const id of noteIds) {
+    await query(
+      `INSERT INTO document_relationships
+       (parent_document_type, parent_document_id, child_document_type, child_document_id)
+       VALUES ('purchase_delivery_notes', $1, 'purchase_returns', $2)`,
+      [id, returnId],
+    )
+  }
+}
+
+// Reads delivery note lines for the supplier-return-form import dialog.
+export async function getPurchaseDeliveryNoteLines(noteIds: string[]) {
+  const session = await getUserSession()
+  if (!session) {
+    return { success: false as const, error: "Unauthorized" }
+  }
+
+  const ids = (noteIds || []).map(String).filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
+  if (ids.length === 0) {
+    return { success: false as const, error: "Aucun bon de rÃ©ception sÃ©lectionnÃ©" }
+  }
+
+  try {
+    const notes = await query<{ id: string; supplier_id: string; warehouse_id: string | null }>(
+      `SELECT id, supplier_id, warehouse_id FROM purchase_delivery_notes WHERE id = ANY($1::uuid[])`,
+      [ids],
+    )
+    const lines = await query<{
+      delivery_note_id: string
+      product_id: string
+      qty: number
+      price: number
+      order_no: number
+    }>(
+      `SELECT delivery_note_id, product_id, qty, price, order_no
+       FROM purchase_delivery_note_items
+       WHERE delivery_note_id = ANY($1::uuid[])
+       ORDER BY delivery_note_id, order_no`,
+      [ids],
+    )
+
+    return { success: true as const, notes, lines }
+  } catch (error: any) {
+    console.error("Error fetching purchase delivery note lines:", error)
+    return { success: false as const, error: error.message || "Failed to fetch delivery note lines" }
+  }
 }
 
 function computeReturnTotals(items: SupplierReturnItemInput[]) {
@@ -45,23 +110,40 @@ export async function createSupplierReturn(formData: FormData) {
         !Number.isFinite(Number(item.quantity)) ||
         !Number.isFinite(Number(item.price))
       ) {
-        return { success: false, error: "Quantités et prix des articles invalides." }
+        return { success: false, error: "QuantitÃ©s et prix des articles invalides." }
       }
     }
 
     let warehouseId = warehouseIdRaw
     if (!warehouseId) {
-      const warehouse = await queryOne<{ id: number }>("SELECT id FROM warehouses ORDER BY id LIMIT 1")
+      const warehouse = await queryOne<{ id: string }>("SELECT id FROM warehouses ORDER BY id LIMIT 1")
       if (!warehouse) {
-        return { success: false, error: "Aucun entrepôt disponible." }
+        return { success: false, error: "Aucun entrepÃ´t disponible." }
       }
       warehouseId = String(warehouse.id)
+    }
+
+    // Source delivery notes (imported lines via the form dialog).
+    const sourceNoteIds = (() => {
+      const raw = formData.get("source_note_ids") as string | null
+      if (!raw) return []
+      try {
+        const parsed = JSON.parse(raw)
+        return Array.isArray(parsed) ? parsed.map(String).filter((id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) : []
+      } catch {
+        return []
+      }
+    })()
+
+    const sourceError = await validateSupplierReturnSources(sourceNoteIds, supplierId || undefined)
+    if (sourceError) {
+      return { success: false, error: sourceError }
     }
 
     const totals = computeReturnTotals(items)
 
     const returnId = await withTransaction(async () => {
-      const purchaseReturn = await query<{ id: number }>(
+      const purchaseReturn = await query<{ id: string }>(
         `INSERT INTO purchase_returns (
           supplier_id, warehouse_id, return_date, reason, total_ht, total_tva, total_ttc, created_by, created_at
         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) RETURNING id`,
@@ -79,9 +161,18 @@ export async function createSupplierReturn(formData: FormData) {
           [newId, item.product_id, item.quantity, item.price, item.quantity * item.price, i + 1],
         )
       }
+
+      if (sourceNoteIds.length > 0) {
+        await linkSupplierReturnSources(sourceNoteIds, newId)
+      }
+
       return newId
     })
 
+    for (const id of sourceNoteIds) {
+      revalidatePath(`/dashboard/purchase/delivery-notes/${id}`)
+    }
+    revalidatePath("/dashboard/purchase/delivery-notes")
     revalidatePath("/dashboard/purchase/returns")
     return { success: true, id: returnId }
   } catch (error: any) {
@@ -91,20 +182,20 @@ export async function createSupplierReturn(formData: FormData) {
 }
 
 // Applies the stock effect of a draft return (via the document-header trigger).
-export async function validateSupplierReturn(id: number) {
+export async function validateSupplierReturn(id: string) {
   const session = await getUserSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
   }
 
   try {
-    const result = await queryOne<{ id: number }>(
+    const result = await queryOne<{ id: string }>(
       `UPDATE purchase_returns SET status = 'validated', updated_by = $2, updated_at = NOW()
        WHERE id = $1 AND status = 'draft' RETURNING id`,
       [id, session.id],
     )
     if (!result) {
-      return { success: false, error: "Le retour est déjà validé ou introuvable." }
+      return { success: false, error: "Le retour est dÃ©jÃ  validÃ© ou introuvable." }
     }
 
     revalidatePath("/dashboard/purchase/returns")
@@ -116,20 +207,20 @@ export async function validateSupplierReturn(id: number) {
 }
 
 // Reverts a validated return to draft (the header trigger reverses the stock).
-export async function cancelSupplierReturnValidation(id: number) {
+export async function cancelSupplierReturnValidation(id: string) {
   const session = await getUserSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
   }
 
   try {
-    const result = await queryOne<{ id: number }>(
+    const result = await queryOne<{ id: string }>(
       `UPDATE purchase_returns SET status = 'draft', updated_by = $2, updated_at = NOW()
        WHERE id = $1 AND status = 'validated' RETURNING id`,
       [id, session.id],
     )
     if (!result) {
-      return { success: false, error: "Le retour n'est pas validé." }
+      return { success: false, error: "Le retour n'est pas validÃ©." }
     }
 
     revalidatePath("/dashboard/purchase/returns")
@@ -140,7 +231,7 @@ export async function cancelSupplierReturnValidation(id: number) {
   }
 }
 
-export async function updateReturnStatus(id: number, status: string) {
+export async function updateReturnStatus(id: string, status: string) {
   const session = await getUserSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -151,6 +242,6 @@ export async function updateReturnStatus(id: number, status: string) {
   return { success: false, error: "Statut invalide." }
 }
 
-export async function processReturn(id: number) {
+export async function processReturn(id: string) {
   return validateSupplierReturn(id)
 }

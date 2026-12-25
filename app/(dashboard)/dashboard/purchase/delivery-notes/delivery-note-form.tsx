@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import React, { useState, useMemo } from "react"
 import { useRouter } from "next/navigation"
@@ -36,10 +36,10 @@ import {
 // Minimal order row for the import dialog; pages must select exactly these
 // columns so the dialog stays light.
 export interface ImportableOrder {
-  id: number
+  id: string
   order_number: number
   order_id: string
-  supplier_id: number
+  supplier_id: string
   supplier_name: string
   date: string | Date
   total_ttc: number
@@ -48,27 +48,29 @@ export interface ImportableOrder {
 
 const ORDER_STATUS_LABELS: Record<string, string> = {
   draft: "Brouillon",
-  ordered: "Commandée",
-  received: "Reçue",
+  ordered: "CommandÃ©e",
+  received: "ReÃ§ue",
 }
 
 interface SupplierDeliveryNoteFormProps {
   suppliers: Supplier[]
   products: (Product & { tax_rate: number })[]
-  warehouses: { id: number; name: string }[]
+  warehouses: { id: string; name: string }[]
   initialData?: any
   // Prefill for a note started from an order (new page ?from_order=) while
-  // the form still creates a new note — unlike initialData, which means edit.
-  prefill?: { supplier_id?: number; items?: { product_id: number; qty: number; price: number; order_no?: number }[] }
+  // the form still creates a new note â€” unlike initialData, which means edit.
+  prefill?: { supplier_id?: string; items?: { product_id: string; qty: number; price: number; order_no?: number }[] }
   orders?: ImportableOrder[]
-  sourceOrderIds?: number[]
+  sourceOrderIds?: string[]
+  // Focus mode: preselected supplier.
+  defaultSupplierId?: string | null
 }
 
-export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, initialData, prefill, orders, sourceOrderIds }: SupplierDeliveryNoteFormProps) {
+export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, initialData, prefill, orders, sourceOrderIds, defaultSupplierId }: SupplierDeliveryNoteFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
-  const [supplierId, setSupplierId] = useState<number | "">(initialData?.supplier_id || prefill?.supplier_id || "")
-  const [warehouseId, setWarehouseId] = useState<number | "">(initialData?.warehouse_id || "")
+  const [supplierId, setSupplierId] = useState<string | "">(initialData?.supplier_id || prefill?.supplier_id || defaultSupplierId || "")
+  const [warehouseId, setWarehouseId] = useState<string | "">(initialData?.warehouse_id || "")
   const [deliveryNoteId, setDeliveryNoteId] = useState(initialData?.delivery_note_id || "")
   const [date, setDate] = useState<Date | undefined>(initialData?.date ? new Date(initialData.date) : new Date())
 
@@ -76,10 +78,10 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
   // linked to a saved note so a plain edit never drops the links.
   const [importOpen, setImportOpen] = useState(false)
   const [orderSearch, setOrderSearch] = useState("")
-  const [selectedOrderIds, setSelectedOrderIds] = useState<number[]>([])
+  const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([])
   const [importingLines, setImportingLines] = useState(false)
-  const [importedOrderIds, setImportedOrderIds] = useState<number[]>(() =>
-    (sourceOrderIds || []).map(Number),
+  const [importedOrderIds, setImportedOrderIds] = useState<string[]>(() =>
+    (sourceOrderIds || []),
   )
 
   // Calculate products with stock for the selected warehouse
@@ -123,7 +125,7 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
     return (orders || []).filter((order) => {
       // With a supplier selected, only that supplier's orders can be linked
       // (the note itself is tied to one supplier).
-      if (supplierId && Number(order.supplier_id) !== Number(supplierId)) return false
+      if (supplierId && order.supplier_id !== supplierId) return false
       if (!term) return true
       return (
         String(order.order_number ?? "").toLowerCase().includes(term) ||
@@ -137,7 +139,7 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
     () => (orders || []).filter((order) => selectedOrderIds.includes(order.id)),
     [orders, selectedOrderIds],
   )
-  const selectedSupplierCount = new Set(selectedOrders.map((order) => Number(order.supplier_id))).size
+  const selectedSupplierCount = new Set(selectedOrders.map((order) => order.supplier_id)).size
   const canImportSelection = selectedOrders.length > 0 && selectedSupplierCount <= 1
 
   function openImportDialog() {
@@ -146,13 +148,13 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
     setImportOpen(true)
   }
 
-  function toggleOrderSelection(orderId: number) {
+  function toggleOrderSelection(orderId: string) {
     setSelectedOrderIds((prev) =>
       prev.includes(orderId) ? prev.filter((id) => id !== orderId) : [...prev, orderId],
     )
   }
 
-  function buildLineFromOrderItem(item: { product_id: number; qty: number; price: number }): LineItem | null {
+  function buildLineFromOrderItem(item: { product_id: string; qty: number; price: number }): LineItem | null {
     const product = products.find((p) => p.id === item.product_id)
     if (!product) return null
 
@@ -174,13 +176,13 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
     const result = await getPurchaseOrderLines(selectedOrderIds)
 
     if (!result.success || !result.orders || !result.lines) {
-      toast.error(result.error || "Échec du chargement des articles de la commande")
+      toast.error(result.error || "Ã‰chec du chargement des articles de la commande")
       setImportingLines(false)
       return
     }
 
     const imported: LineItem[] = []
-    const unknownProductIds: number[] = []
+    const unknownProductIds: string[] = []
     for (const item of result.lines) {
       const line = buildLineFromOrderItem(item)
       if (line) {
@@ -191,7 +193,7 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
     }
 
     if (imported.length === 0) {
-      toast.error("Aucun article trouvé dans les commandes sélectionnées")
+      toast.error("Aucun article trouvÃ© dans les commandes sÃ©lectionnÃ©es")
       setImportingLines(false)
       return
     }
@@ -207,9 +209,9 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
     setImportOpen(false)
     setImportingLines(false)
 
-    toast.success(`Articles importés (${imported.length} ligne${imported.length > 1 ? "s" : ""})`)
+    toast.success(`Articles importÃ©s (${imported.length} ligne${imported.length > 1 ? "s" : ""})`)
     if (unknownProductIds.length > 0) {
-      toast.warning(`${unknownProductIds.length} article(s) introuvable(s) dans le catalogue ont été ignorés`)
+      toast.warning(`${unknownProductIds.length} article(s) introuvable(s) dans le catalogue ont Ã©tÃ© ignorÃ©s`)
     }
   }
 
@@ -219,7 +221,7 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
     e.preventDefault()
 
     if (!supplierId) {
-      toast.error("Veuillez sélectionner un fournisseur")
+      toast.error("Veuillez sÃ©lectionner un fournisseur")
       return
     }
 
@@ -231,26 +233,26 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
     setLoading(true)
 
     const result = initialData?.id
-      ? await updateSupplierDeliveryNote(Number(initialData.id), {
-        supplier_id: Number(supplierId),
+      ? await updateSupplierDeliveryNote(initialData.id, {
+        supplier_id: supplierId,
         delivery_note_id: deliveryNoteId,
-        warehouse_id: Number(warehouseId),
-        lines: getSubmitData().map(line => ({ ...line, product_id: Number(line.product_id) })),
+        warehouse_id: warehouseId,
+        lines: getSubmitData().map(line => ({ ...line, product_id: line.product_id })),
         source_order_ids: importedOrderIds,
       })
       : await createSupplierDeliveryNote({
-        supplier_id: Number(supplierId),
+        supplier_id: supplierId,
         delivery_note_id: deliveryNoteId,
-        warehouse_id: Number(warehouseId),
-        lines: getSubmitData().map(line => ({ ...line, product_id: Number(line.product_id) })),
+        warehouse_id: warehouseId,
+        lines: getSubmitData().map(line => ({ ...line, product_id: line.product_id })),
         source_order_ids: importedOrderIds,
       })
 
     if (result.success) {
-      toast.success(initialData ? "Bon de livraison mis à jour avec succès" : "Bon de livraison créé avec succès")
+      toast.success(initialData ? "Bon de livraison mis Ã  jour avec succÃ¨s" : "Bon de livraison crÃ©Ã© avec succÃ¨s")
       router.push("/dashboard/purchase/delivery-notes")
     } else {
-      toast.error(result.error || "Échec de l'enregistrement du bon de livraison")
+      toast.error(result.error || "Ã‰chec de l'enregistrement du bon de livraison")
     }
 
     setLoading(false)
@@ -260,7 +262,7 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
     <form onSubmit={handleSubmit} className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>{initialData ? "Modifier le Bon de Réception Fournisseur" : "Détails du Bon de Réception Fournisseur"}</CardTitle>
+          <CardTitle>{initialData ? "Modifier le Bon de RÃ©ception Fournisseur" : "DÃ©tails du Bon de RÃ©ception Fournisseur"}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -270,11 +272,11 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
                 entities={suppliers}
                 value={supplierId}
                 onSelect={setSupplierId}
-                placeholder="Sélectionner un fournisseur"
+                placeholder="SÃ©lectionner un fournisseur"
               />
             </div>
             <div className="space-y-2">
-              <Label>N° BL Fournisseur</Label>
+              <Label>NÂ° BL Fournisseur</Label>
               <Input
                 placeholder="Ex: BL-2023-001"
                 value={deliveryNoteId}
@@ -283,17 +285,17 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
               />
             </div>
             <div className="space-y-2">
-              <Label>Date de Réception</Label>
+              <Label>Date de RÃ©ception</Label>
               <DatePicker
                 date={date}
                 setDate={setDate}
               />
             </div>
             <div className="space-y-2">
-              <Label>Entrepôt</Label>
-              <Select value={warehouseId?.toString()} onValueChange={(v) => setWarehouseId(v ? Number(v) : "")} required>
+              <Label>EntrepÃ´t</Label>
+              <Select value={warehouseId || undefined} onValueChange={(v) => setWarehouseId(v || "")} required>
                 <SelectTrigger>
-                  <SelectValue placeholder="Sélectionner un entrepôt" />
+                  <SelectValue placeholder="SÃ©lectionner un entrepÃ´t" />
                 </SelectTrigger>
                 <SelectContent>
                   {warehouses.map((warehouse) => (
@@ -317,7 +319,8 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
         onSelectProduct={selectProduct}
         onRemoveLine={removeLine}
         onMoveLine={moveLine}
-        emptyMessage="Aucun article ajouté"
+        emptyMessage="Aucun article ajoutÃ©"
+        showTotalFooter={false}
         headerActions={
           orders && orders.length > 0 ? (
             <Button type="button" variant="outline" size="sm" onClick={openImportDialog}>
@@ -333,15 +336,15 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
           <div className="flex flex-col items-end gap-2">
             <div className="flex justify-between w-64 text-sm">
               <span className="text-muted-foreground">Total HT:</span>
-              <span>{totalHt.toFixed(2)} DH</span>
+              <span>{totalHt.toFixed(2)}</span>
             </div>
             <div className="flex justify-between w-64 text-sm">
               <span className="text-muted-foreground">TVA:</span>
-              <span>{(totalTtc - totalHt).toFixed(2)} DH</span>
+              <span>{(totalTtc - totalHt).toFixed(2)}</span>
             </div>
             <div className="flex justify-between w-64 text-lg font-bold border-t pt-2">
               <span>Total TTC:</span>
-              <span>{totalTtc.toFixed(2)} DH</span>
+              <span>{totalTtc.toFixed(2)}</span>
             </div>
           </div>
         </CardContent>
@@ -352,7 +355,7 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
           Annuler
         </Button>
         <Button type="submit" disabled={loading}>
-          {loading ? (initialData ? "Mise à jour..." : "Création...") : (initialData ? "Modifier le Bon de Réception" : "Créer le Bon de Réception")}
+          {loading ? (initialData ? "Mise Ã  jour..." : "CrÃ©ation...") : (initialData ? "Modifier le Bon de RÃ©ception" : "CrÃ©er le Bon de RÃ©ception")}
         </Button>
       </div>
 
@@ -361,7 +364,7 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
           <DialogHeader>
             <DialogTitle>Importer depuis une commande fournisseur</DialogTitle>
             <DialogDescription>
-              Sélectionnez une ou plusieurs commandes pour importer leurs articles. Les quantités et les prix restent modifiables après l&apos;import.
+              SÃ©lectionnez une ou plusieurs commandes pour importer leurs articles. Les quantitÃ©s et les prix restent modifiables aprÃ¨s l&apos;import.
             </DialogDescription>
           </DialogHeader>
 
@@ -369,7 +372,7 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
             <div className="relative">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Rechercher par n°, référence ou fournisseur..."
+                placeholder="Rechercher par nÂ°, rÃ©fÃ©rence ou fournisseur..."
                 value={orderSearch}
                 onChange={(e) => setOrderSearch(e.target.value)}
                 className="pl-8"
@@ -415,11 +418,11 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
                             </span>
                           </div>
                           <div className="truncate text-xs text-muted-foreground">
-                            {order.supplier_name} • N° {order.order_id || "—"} • {format(new Date(order.date), "dd/MM/yyyy")}
+                            {order.supplier_name} â€¢ NÂ° {order.order_id || "â€”"} â€¢ {format(new Date(order.date), "dd/MM/yyyy")}
                           </div>
                         </div>
                         {isImported ? (
-                          <StatusBadge tone="gray">Importée</StatusBadge>
+                          <StatusBadge tone="gray">ImportÃ©e</StatusBadge>
                         ) : (
                           <StatusBadge tone={statusToneOf(order.status)}>
                             {ORDER_STATUS_LABELS[order.status] || order.status}
@@ -434,7 +437,7 @@ export function SupplierDeliveryNoteForm({ suppliers, products, warehouses, init
 
             {selectedSupplierCount > 1 && (
               <p className="text-xs text-amber-600 dark:text-amber-400">
-                Les commandes sélectionnées doivent appartenir au même fournisseur.
+                Les commandes sÃ©lectionnÃ©es doivent appartenir au mÃªme fournisseur.
               </p>
             )}
           </div>

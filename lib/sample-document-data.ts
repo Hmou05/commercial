@@ -104,9 +104,19 @@ const SALES_INVOICE_ROW = {
   created_at: "2026-12-15T10:30:00",
   total_ht: 15800,
   total_ttc: 18960,
-  amount_paid: 8960,
+  amount_paid: 18960,
   notes: "Merci de régler le solde avant la fin du mois.",
   items: INVOICE_ITEMS,
+  // Settled by cheque, as the règlement box of the print shows.
+  payments: [
+    {
+      amount: 18960,
+      method: "cheque",
+      notes: "N° 0048217",
+      cheque_date: "2026-12-13",
+      created_at: "2026-12-13T10:00:00",
+    },
+  ],
 }
 
 const SALE_DN_ROW = {
@@ -150,6 +160,14 @@ const PURCHASE_INVOICE_ROW = {
   total_ttc: 7200,
   notes: "Facture d'achat décembre.",
   products: purchaseItems(),
+  payments: [
+    {
+      amount: 3600,
+      payment_method: "bank",
+      cheque_date: null,
+      created_at: "2026-12-14T17:30:00",
+    },
+  ],
 }
 
 const PURCHASE_DN_ROW = {
@@ -163,7 +181,8 @@ const PURCHASE_DN_ROW = {
 }
 
 const SALE_PAYMENT_ROW = {
-  id: 1204,
+  id: "f0e5b7a2-4c41-4f8e-9d3a-6f6b4f2e7c11",
+  payment_number: 1204,
   amount: 5000,
   created_at: "2026-12-16T15:10:00",
   method: "cheque",
@@ -185,7 +204,8 @@ const SALE_PAYMENT_ROW = {
 }
 
 const PURCHASE_PAYMENT_ROW = {
-  id: 208,
+  id: "d2c4a6f8-1e35-4a8b-8d7c-2a9f4b6e1c22",
+  payment_number: 208,
   amount: 3600,
   created_at: "2026-12-14T17:30:00",
   method: "bank",

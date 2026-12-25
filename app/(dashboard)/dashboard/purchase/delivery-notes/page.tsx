@@ -3,9 +3,9 @@ import { SupplierDeliveryNotesClient } from "./delivery-notes-client"
 import PageHeader from "@/components/layout/PageHeader"
 
 interface DeliveryNoteWithDetails {
-  id: number
+  id: string
   delivery_note_number: string
-  supplier_id: number
+  supplier_id: string
   supplier_name: string
   total_ttc: number
   total: number

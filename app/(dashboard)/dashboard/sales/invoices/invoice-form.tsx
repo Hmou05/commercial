@@ -11,11 +11,12 @@ import type { Customer, Product } from "@/lib/types"
 import { createInvoice, createInvoiceFromDeliveryNote, getCustomerProductPrices, updateCustomerProductPrices } from "./actions"
 import { useLineItems } from "@/hooks/use-line-items"
 import { LineItemsTable } from "@/components/documents/line-items-table"
+import { DnSelectorTable } from "@/components/documents/dn-selector-table"
 import { EntitySearch } from "@/components/documents/entity-search"
 import { DatePicker } from "@/components/ui/date-picker"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Checkbox } from "@/components/ui/checkbox"
-import { formatCurrency, cn } from "@/lib/utils"
+import { formatCurrency } from "@/lib/utils"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,22 +33,25 @@ interface InvoiceFormProps {
   validatedDeliveryNotes?: any[]
   initialData?: any
   warehouses: any[]
+  // Focus mode / project context: preselected party and fixed project.
+  defaultCustomerId?: string | null
+  project?: { id: string; title: string; customer_id: string } | null
 }
 
-export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], initialData, warehouses }: InvoiceFormProps) {
+export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], initialData, warehouses, defaultCustomerId, project }: InvoiceFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
-  const [customerId, setCustomerId] = useState<number | "">(initialData?.customer_id || "")
-  const [warehouseId, setWarehouseId] = useState<number | "">(initialData?.warehouse_id || "")
+  const [customerId, setCustomerId] = useState<string | "">(project?.customer_id || initialData?.customer_id || defaultCustomerId || "")
+  const [warehouseId, setWarehouseId] = useState<string | "">(initialData?.warehouse_id || "")
   const [date, setDate] = useState<Date | undefined>(initialData?.date ? new Date(initialData.date) : new Date())
   const [mode, setMode] = useState<"manual" | "from_dn">(initialData?.sourceDeliveryNoteIds?.length ? "from_dn" : "manual")
-  const [selectedDNs, setSelectedDNs] = useState<number[]>(initialData?.sourceDeliveryNoteIds || [])
-  const [customerPrices, setCustomerPrices] = useState<Record<number, number>>({})
+  const [selectedDNs, setSelectedDNs] = useState<string[]>(initialData?.sourceDeliveryNoteIds || [])
+  const [customerPrices, setCustomerPrices] = useState<Record<string, number>>({})
 
   // Fetch customer product prices when customer changes
   useEffect(() => {
     if (customerId) {
-      getCustomerProductPrices(Number(customerId)).then(setCustomerPrices)
+      getCustomerProductPrices(customerId).then(setCustomerPrices)
     } else {
       setCustomerPrices({})
     }
@@ -79,7 +83,11 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
 
   const totalHt = totals.totalHt
 
-  const availableDNs = validatedDeliveryNotes.filter(dn => dn.customer_id === customerId)
+  const availableDNs = validatedDeliveryNotes.filter(
+    (dn) =>
+      dn.customer_id === customerId &&
+      (!project || dn.project_id === project.id),
+  )
 
   const selectedDNsTotal = availableDNs
     .filter(dn => selectedDNs.includes(dn.id))
@@ -117,11 +125,12 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
 
       const submitData = getSubmitData()
       result = await createInvoice({
-        customer_id: Number(customerId),
+        customer_id: customerId,
+        project_id: project?.id ?? null,
         date: date?.toISOString(),
-        warehouse_id: warehouseId ? Number(warehouseId) : undefined,
+        warehouse_id: warehouseId ? warehouseId : undefined,
         lines: submitData.map((line: any) => ({
-          product_id: Number(line.product_id),
+          product_id: line.product_id,
           qty: line.qte,
           price: Number(line.price),
           total: Number(line.total_amount),
@@ -136,15 +145,15 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
         return
       }
 
-      result = await createInvoiceFromDeliveryNote(selectedDNs, undefined, warehouseId ? Number(warehouseId) : undefined, date?.toISOString())
+      result = await createInvoiceFromDeliveryNote(selectedDNs, undefined, warehouseId ? warehouseId : undefined, date?.toISOString(), project?.id ?? undefined)
     }
 
     if (result.success) {
       if (customerId) {
         const submitData = getSubmitData()
         updateCustomerProductPrices(
-          Number(customerId),
-          submitData.map((l: any) => ({ product_id: Number(l.product_id), price: Number(l.price) })),
+          customerId,
+          submitData.map((l: any) => ({ product_id: l.product_id, price: Number(l.price) })),
         )
       }
       toast.success("Invoice created successfully")
@@ -174,9 +183,17 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
                   setSelectedDNs([])
                 }}
                 placeholder="Sélectionner un client"
-                disabled={mode === "from_dn" && selectedDNs.length > 0}
+                disabled={(mode === "from_dn" && selectedDNs.length > 0) || !!project}
               />
             </div>
+            {project && (
+              <div className="space-y-2">
+                <Label>Projet</Label>
+                <div className="flex h-10 items-center gap-2 rounded-md border bg-muted/40 px-3 text-sm">
+                  <span className="truncate font-medium">{project.title}</span>
+                </div>
+              </div>
+            )}
             <div className="space-y-2">
               <Label>Date de Facturation</Label>
               <DatePicker
@@ -186,13 +203,13 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
             </div>
             <div className="space-y-2">
               <Label>Entrepôt (Destockage)</Label>
-              <Select value={warehouseId?.toString()} onValueChange={(v) => setWarehouseId(v ? Number(v) : "")} required={mode === "manual"}>
+              <Select value={warehouseId || undefined} onValueChange={(v) => setWarehouseId(v || "")} required={mode === "manual"}>
                 <SelectTrigger>
                   <SelectValue placeholder="Sélectionner un entrepôt" />
                 </SelectTrigger>
                 <SelectContent>
                   {warehouses.map((w: any) => (
-                    <SelectItem key={w.id} value={w.id.toString()}>
+                    <SelectItem key={w.id} value={w.id}>
                       {w.name}
                     </SelectItem>
                   ))}
@@ -222,6 +239,7 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
             isSales={true}
             emptyMessage="Aucun article ajouté"
             customerPrices={customerPrices}
+            showTotalFooter={false}
           />
 
           <Card>
@@ -255,80 +273,68 @@ export function InvoiceForm({ customers, products, validatedDeliveryNotes = [], 
                   Aucun bon de livraison validé trouvé pour ce client
                 </div>
               ) : (
-                <div className="space-y-2">
-                  <div className="border rounded-md divide-y max-h-60 overflow-y-auto">
-                    {availableDNs.map((dn) => {
-                      const isSelected = selectedDNs.includes(dn.id);
-                      return (
-                        <div
-                          key={dn.id}
-                          className={cn(
-                            "flex items-center p-4 cursor-pointer transition-colors",
-                            isSelected ? "bg-primary/10 hover:bg-primary/15 border-l-4 border-l-primary" : "hover:bg-muted/50"
-                          )}
-                          onClick={() => {
-                            if (isSelected) {
-                              setSelectedDNs(selectedDNs.filter(id => id !== dn.id))
-                            } else {
-                              setSelectedDNs([...selectedDNs, dn.id])
-                              if (selectedDNs.length === 0 && !warehouseId && dn.warehouse_id) {
-                                setWarehouseId(dn.warehouse_id)
-                              }
-                            }
-                          }}
-                        >
-                          <div className="flex-1 grid grid-cols-3 gap-4">
-                            <div>
-                              <p className="font-medium">DN #{dn.delivery_note_number}</p>
-                              <p className="text-sm text-muted-foreground">{new Date(dn.date).toLocaleDateString()}</p>
-                            </div>
-                            <div className="text-right col-span-2">
-                              <p className="font-medium">{formatCurrency(dn.total_ttc)}</p>
-                            </div>
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
+                <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+                  <div className="lg:col-span-2 space-y-2">
+                    <DnSelectorTable
+                      dns={availableDNs}
+                      selectedIds={selectedDNs}
+                      onToggle={(dn) => {
+                        if (selectedDNs.includes(dn.id)) {
+                          setSelectedDNs(selectedDNs.filter(id => id !== dn.id))
+                        } else {
+                          setSelectedDNs([...selectedDNs, dn.id])
+                          if (selectedDNs.length === 0 && !warehouseId && dn.warehouse_id) {
+                            setWarehouseId(dn.warehouse_id)
+                          }
+                        }
+                      }}
+                    />
 
-                  <div className="flex justify-end pt-2">
-                    <div className="flex justify-between w-64 text-lg font-bold border-t pt-2">
-                      <span>Total Sélection:</span>
-                      <span>{formatCurrency(selectedDNsTotal)}</span>
-                    </div>
-                  </div>
-
-                  {selectedDNs.length > 0 && (
-                    <div className="mt-8 border rounded-lg overflow-hidden">
-                      <div className="bg-muted px-4 py-2 border-b font-medium text-sm">
-                        Articles à facturer (Lecture seule)
+                    <div className="flex justify-end pt-2">
+                      <div className="flex justify-between w-64 text-lg font-bold border-t pt-2">
+                        <span>Total Sélection:</span>
+                        <span>{formatCurrency(selectedDNsTotal)}</span>
                       </div>
-                      <table className="w-full text-sm">
-                        <thead className="bg-muted/50">
-                          <tr>
-                            <th className="text-left py-2 px-4 font-medium">DN #</th>
-                            <th className="text-left py-2 px-4 font-medium">Date</th>
-                            <th className="text-left py-2 px-4 font-medium">Product</th>
-                            <th className="text-right py-2 px-4 font-medium">Qty</th>
-                            <th className="text-right py-2 px-4 font-medium">Price</th>
-                            <th className="text-right py-2 px-4 font-medium">Total</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y">
-                          {selectedDNsProducts.map((prod, idx) => (
-                            <tr key={`${prod.id}-${idx}`}>
-                              <td className="py-2 px-4">{prod.dn_number}</td>
-                              <td className="py-2 px-4">{new Date(prod.dn_date).toLocaleDateString()}</td>
-                              <td className="py-2 px-4">{prod.product_name}</td>
-                              <td className="text-right py-2 px-4">{prod.qty}</td>
-                              <td className="text-right py-2 px-4">{formatCurrency(prod.price)}</td>
-                              <td className="text-right py-2 px-4 font-medium">{formatCurrency(prod.total)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
                     </div>
-                  )}
+                  </div>
+
+                  <div className="lg:col-span-3">
+                    {selectedDNs.length === 0 ? (
+                      <div className="h-full min-h-48 border border-dashed rounded-lg flex items-center justify-center p-4 text-sm text-muted-foreground text-center">
+                        Sélectionnez un ou plusieurs bons de livraison pour voir les articles à facturer
+                      </div>
+                    ) : (
+                      <div className="border rounded-lg overflow-hidden">
+                        <div className="bg-muted px-4 py-2 border-b font-medium text-sm">
+                          Articles à facturer (Lecture seule)
+                        </div>
+                        <div className="max-h-72 overflow-y-auto">
+                          <table className="w-full text-sm">
+                            <thead className="bg-muted/50">
+                              <tr>
+                                <th className="text-left py-2 px-4 font-medium">DN #</th>
+                                <th className="text-left py-2 px-4 font-medium">Product</th>
+                                <th className="text-right py-2 px-4 font-medium">Qty</th>
+                                <th className="text-right py-2 px-4 font-medium">Price</th>
+                                <th className="text-right py-2 px-4 font-medium">Total</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y">
+                              {selectedDNsProducts.map((prod, idx) => (
+                                <tr key={`${prod.id}-${idx}`}>
+                                  <td className="py-2 px-4">{prod.dn_number}</td>
+                                  <td className="py-2 px-4">{prod.product_name}</td>
+                                  <td className="text-right py-2 px-4">{prod.qty}</td>
+                                  <td className="text-right py-2 px-4">{formatCurrency(prod.price)}</td>
+                                  <td className="text-right py-2 px-4 font-medium">{formatCurrency(prod.total)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </CardContent>

@@ -19,7 +19,7 @@ import { deleteTemplate } from "./actions"
 import { TemplateEditor, type EditorTemplate } from "./template-editor"
 
 export interface TemplateListItem {
-  id: number
+  id: string
   name: string
   documentType: string
   contentHtml: string | null
@@ -56,7 +56,7 @@ export function TemplateBuilder({ initialTemplates }: { initialTemplates: Templa
   const [editing, setEditing] = useState<EditorTemplate | null>(null)
 
   const openEditor = (t: {
-    id: number | null
+    id: string | null
     name: string
     documentType: DocType
     isDefault: boolean
@@ -96,7 +96,7 @@ export function TemplateBuilder({ initialTemplates }: { initialTemplates: Templa
     })
   }
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     if (!confirm("Supprimer ce modèle ?")) return
     const res = await deleteTemplate(id)
     if (res.success) toast.success("Modèle supprimé")

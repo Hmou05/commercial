@@ -1,4 +1,4 @@
-import { Suspense } from "react"
+﻿import { Suspense } from "react"
 import { query } from "@/lib/db"
 import type { PurchaseReturn } from "@/lib/types"
 import SupplierReturnsClient from "./supplier-returns-client"
@@ -19,7 +19,7 @@ async function getReturns() {
 }
 
 async function getSuppliers() {
-  const suppliers = await query<{ id: number; name: string }>(
+  const suppliers = await query<{ id: string; name: string }>(
     `SELECT id, name FROM suppliers ORDER BY name`,
   )
   return suppliers

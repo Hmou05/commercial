@@ -1,4 +1,5 @@
-import { query } from "@/lib/db"
+import { getFocus } from "@/lib/focus-server"
+import { query, queryOne } from "@/lib/db"
 import type { PurchaseInvoice, PaymentMethod } from "@/lib/types"
 import { SupplierPaymentForm } from "../payment-form"
 import PageHeader from "@/components/layout/PageHeader"
@@ -9,7 +10,7 @@ interface LocalInvoiceOption extends PurchaseInvoice {
 
 async function getUnpaidInvoices(): Promise<LocalInvoiceOption[]> {
   return await query<LocalInvoiceOption>(`
-    SELECT 
+    SELECT
       si.*,
       s.name as supplier_name
     FROM purchase_invoices si
@@ -29,6 +30,18 @@ export default async function NewSupplierPaymentPage({
   searchParams: Promise<{ invoice?: string }>
 }) {
   const { invoice: preselectedInvoice } = await searchParams
+
+  // Focus mode: the focused supplier is preselected.
+  const focus = await getFocus()
+  let focusedSupplier: { id: string; name: string } | null = null
+  if (focus?.kind === "supplier") {
+    const row = await queryOne<{ id: string; name: string }>(
+      `SELECT id, name FROM suppliers WHERE id = $1`,
+      [focus.id],
+    )
+    focusedSupplier = row ?? null
+  }
+
   const [invoices, paymentMethods] = await Promise.all([getUnpaidInvoices(), getPaymentMethods()])
 
   return (
@@ -37,7 +50,9 @@ export default async function NewSupplierPaymentPage({
       <SupplierPaymentForm
         invoices={invoices}
         paymentMethods={paymentMethods}
-        preselectedInvoiceId={preselectedInvoice ? parseInt(preselectedInvoice, 10) : undefined}
+        preselectedInvoiceId={preselectedInvoice || undefined}
+        defaultSupplierId={focusedSupplier?.id ?? null}
+        defaultSupplierName={focusedSupplier?.name ?? null}
       />
     </div>
   )

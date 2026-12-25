@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import { formatCurrency } from "@/lib/utils"
 import { useState } from "react"
@@ -166,7 +166,7 @@ export function QuotesClient({ quotes, customers, products, taxes }: QuotesClien
     setSelectedQuote(null)
   }
 
-  async function handleStatusChange(id: number, status: string) {
+  async function handleStatusChange(id: string, status: string) {
     const result = await updateQuoteStatus(id, status)
     if (result.success) {
       toast.success(`Quote ${status === 'accepted' ? 'approved' : 'rejected'}`)

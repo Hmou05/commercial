@@ -19,7 +19,8 @@ import {
 } from "@/components/ui/popover"
 
 interface Entity {
-    id: number | number
+    /** Database id (uuid string). */
+    id: string
     name: string
     [key: string]: any
 }
@@ -27,7 +28,7 @@ interface Entity {
 interface EntitySearchProps {
     entities: Entity[]
     onSelect: (entityId: any) => void
-    value?: string | number
+    value?: string
     placeholder?: string
     emptyMessage?: string
     disabled?: boolean

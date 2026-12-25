@@ -3,7 +3,7 @@ import { query } from "@/lib/db"
 import { PRODUCT_COLUMNS } from "@/lib/product-columns"
 import { DeliveryNoteForm } from "../../delivery-note-form"
 
-async function getDeliveryNote(id: number) {
+async function getDeliveryNote(id: string) {
     const deliveryNote = await query<any>(
         `
     SELECT 
@@ -50,7 +50,7 @@ async function getWarehouses() {
     return query("SELECT id, name FROM warehouses ORDER BY name")
 }
 
-export default async function EditDeliveryNotePage({ params }: { params: Promise<{ id: number }> }) {
+export default async function EditDeliveryNotePage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params
 
     const [deliveryNote, customers, products, warehouses] = await Promise.all([

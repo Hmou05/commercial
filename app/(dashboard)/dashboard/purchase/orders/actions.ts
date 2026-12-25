@@ -1,12 +1,12 @@
-"use server"
+﻿"use server"
 
 import { query, withTransaction } from "@/lib/db"
 import { getSession } from "@/lib/auth"
 import { revalidatePath } from "next/cache"
 
 interface CreateOrderParams {
-  supplier_id: number
-  order_id: number | string // N° Commande Fournisseur
+  supplier_id: string
+  order_id: string // NÂ° Commande Fournisseur
   date?: string
   validity_days?: number
   notes?: string
@@ -14,7 +14,7 @@ interface CreateOrderParams {
   total_ttc: number
   lines: Array<{
     order_no: number
-    product_id: number
+    product_id: string
     qte: number
     price: number
     [key: string]: unknown
@@ -31,7 +31,7 @@ export async function createOrder(params: CreateOrderParams) {
 
   try {
     const orderId = await withTransaction(async () => {
-      const orderResult = await query<{ id: number }>(
+      const orderResult = await query<{ id: string }>(
         `INSERT INTO purchase_orders (
           supplier_id, order_id, date, validity_days, notes, total_ht, total_ttc, status, created_by, created_at, updated_at
         )
@@ -70,7 +70,7 @@ export async function createOrder(params: CreateOrderParams) {
   }
 }
 
-export async function updateOrder(id: number, params: CreateOrderParams) {
+export async function updateOrder(id: string, params: CreateOrderParams) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -120,7 +120,7 @@ export async function updateOrder(id: number, params: CreateOrderParams) {
   }
 }
 
-export async function deleteOrder(id: number) {
+export async function deleteOrder(id: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -158,7 +158,7 @@ const VALID_STATUS_TRANSITIONS: Record<string, string[]> = {
   received: [],
 }
 
-export async function updateOrderStatus(id: number, status: string) {
+export async function updateOrderStatus(id: string, status: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }

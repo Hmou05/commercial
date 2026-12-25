@@ -1,3 +1,4 @@
+﻿import { getFocus } from "@/lib/focus-server"
 import { query } from "@/lib/db"
 import { PRODUCT_COLUMNS } from "@/lib/product-columns"
 import type { Supplier, Product } from "@/lib/types"
@@ -34,12 +35,14 @@ async function getProducts() {
 }
 
 async function getWarehouses() {
-  return await query<{ id: number; name: string }>(`SELECT id, name FROM warehouses ORDER BY name`)
+  return await query<{ id: string; name: string }>(`SELECT id, name FROM warehouses ORDER BY name`)
 }
 
 export default async function NewSupplierDeliveryNotePage({ searchParams }: { searchParams: Promise<{ from_order?: string }> }) {
   const { from_order } = await searchParams
 
+  // Focus mode: the focused supplier is preselected.
+  const focus = await getFocus()
   const [suppliers, products, warehouses, orders] = await Promise.all([
     getSuppliers(),
     getProducts(),
@@ -49,22 +52,22 @@ export default async function NewSupplierDeliveryNotePage({ searchParams }: { se
 
   // A note started from an order (order detail "Create Delivery Note") comes
   // prefilled with that order's lines and will be linked to it on save.
-  let prefill: { supplier_id: number; items: { product_id: number; qty: number; price: number; order_no: number }[] } | undefined
-  const fromOrderId = Number(from_order)
-  if (Number.isFinite(fromOrderId) && fromOrderId > 0) {
-    const [order] = await query<{ supplier_id: number }>(
+  let prefill: { supplier_id: string; items: { product_id: string; qty: number; price: number; order_no: number }[] } | undefined
+  const fromOrderId = from_order && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(from_order) ? from_order : null
+  if (fromOrderId) {
+    const [order] = await query<{ supplier_id: string }>(
       `SELECT supplier_id FROM purchase_orders WHERE id = $1`,
       [fromOrderId],
     )
     if (order) {
-      const items = await query<{ product_id: number; qty: number; price: number; order_no: number }>(
+      const items = await query<{ product_id: string; qty: number; price: number; order_no: number }>(
         `SELECT product_id, qty, price, order_no
          FROM purchase_order_items
          WHERE order_id = $1
          ORDER BY order_no`,
         [fromOrderId],
       )
-      prefill = { supplier_id: Number(order.supplier_id), items }
+      prefill = { supplier_id: order.supplier_id, items }
     }
   }
 
@@ -77,7 +80,8 @@ export default async function NewSupplierDeliveryNotePage({ searchParams }: { se
         warehouses={warehouses}
         orders={orders}
         prefill={prefill}
-        sourceOrderIds={prefill ? [fromOrderId] : undefined}
+        sourceOrderIds={fromOrderId ? [fromOrderId] : undefined}
+        defaultSupplierId={focus?.kind === "supplier" ? focus.id : null}
       />
     </div>
   )

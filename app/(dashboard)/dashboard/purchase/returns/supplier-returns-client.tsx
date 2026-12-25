@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 import { formatCurrency } from "@/lib/utils"
 import { format } from "date-fns"
 
@@ -17,19 +17,19 @@ import { validateSupplierReturn, cancelSupplierReturnValidation } from "./action
 
 interface SupplierReturnsClientProps {
   returns: PurchaseReturn[]
-  suppliers: { id: number; name: string }[]
+  suppliers: { id: string; name: string }[]
 }
 
 export default function SupplierReturnsClient({ returns, suppliers }: SupplierReturnsClientProps) {
   const router = useRouter()
   const [pendingValidation, setPendingValidation] = useState(false)
 
-  const handleValidate = async (id: number) => {
+  const handleValidate = async (id: string) => {
     setPendingValidation(true)
     try {
       const result = await validateSupplierReturn(id)
       if (result.success) {
-        toast.success("Retour validé — stock mis à jour")
+        toast.success("Retour validÃ© â€” stock mis Ã  jour")
         router.refresh()
       } else {
         toast.error(result.error || "Erreur lors de la validation")
@@ -40,12 +40,12 @@ export default function SupplierReturnsClient({ returns, suppliers }: SupplierRe
     setPendingValidation(false)
   }
 
-  const handleCancelValidation = async (id: number) => {
+  const handleCancelValidation = async (id: string) => {
     setPendingValidation(true)
     try {
       const result = await cancelSupplierReturnValidation(id)
       if (result.success) {
-        toast.success("Validation annulée — stock rétabli")
+        toast.success("Validation annulÃ©e â€” stock rÃ©tabli")
         router.refresh()
       } else {
         toast.error(result.error || "Erreur lors de l'annulation")
@@ -117,7 +117,7 @@ export default function SupplierReturnsClient({ returns, suppliers }: SupplierRe
                   onSelect={() => handleValidate(ret.id)}
                 >
                   <CheckCircle2 className="mr-2 h-4 w-4" />
-                  Valider (met à jour le stock)
+                  Valider (met Ã  jour le stock)
                 </DropdownMenuItem>
               )}
               {(row.original as any).status === "validated" && (

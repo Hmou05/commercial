@@ -12,7 +12,7 @@ interface OrderNoteWithDetails extends PurchaseOrder {
   supplier_phone?: string
   supplier_address?: string
   products: PurchaseOrderItem[]
-  child_documents?: Array<{ type: string; id: number; number: number }>
+  child_documents?: Array<{ type: string; id: string; number: number }>
 }
 
 async function getOrderNote(id: string) {
@@ -49,9 +49,9 @@ async function getOrderNote(id: string) {
   if (orderNote.length === 0) return null
 
   // Get child documents (delivery notes, invoices) if table exists
-  let childDocs: Array<{ type: string; id: number; number: number }> = []
+  let childDocs: Array<{ type: string; id: string; number: number }> = []
   try {
-    childDocs = await query<{ type: string; id: number; number: number }>(
+    childDocs = await query<{ type: string; id: string; number: number }>(
       `
       SELECT 
         child_document_type as type,
@@ -75,13 +75,11 @@ async function getOrderNote(id: string) {
 
 export default async function OrderNoteDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const numericId = Number(id)
-
-  if (id === "new" || isNaN(numericId)) {
+    if (id !== "new" && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     notFound()
   }
 
-  const orderNote = await getOrderNote(numericId.toString())
+  const orderNote = await getOrderNote(id)
 
   if (!orderNote) {
     notFound()

@@ -1,6 +1,5 @@
 "use client"
 
-import { formatCurrency } from "@/lib/utils"
 import { useRouter } from "next/navigation"
 import { format } from "date-fns"
 import { Button } from "@/components/ui/button"
@@ -116,7 +115,10 @@ export function QuoteDetail({ quote, products, templateSpec, preparedBy }: Quote
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
-            <h1 className="text-2xl font-semibold">{quote.quote_number}</h1>
+            <h1 className="text-2xl font-semibold">DEV-{quote.quote_number}</h1>
+            {quote.title ? (
+              <p className="text-sm font-medium">« {quote.title} »</p>
+            ) : null}
             <p className="text-muted-foreground">Created on {format(new Date(quote.created_at), "dd/MM/yyyy")}</p>
           </div>
         </div>
@@ -200,28 +202,9 @@ export function QuoteDetail({ quote, products, templateSpec, preparedBy }: Quote
           <CardTitle>Articles</CardTitle>
         </CardHeader>
         <CardContent>
+          {/* Totals (HT / TVA / TTC) come from DocumentLineItems' own footer —
+              the manual block below was removed there because it duplicated it. */}
           <DocumentLineItems items={mergedItems} />
-
-          <div className="mt-6 flex justify-end">
-            <div className="w-72 space-y-2 border-t pt-4">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Subtotal (HT):</span>
-                <span>{formatCurrency(quote.total_ht)}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">
-                  Tax {quote.tax_name ? `(${quote.tax_name} - ${quote.tax_rate}%)` : ""}:
-                </span>
-                <span>
-                  {formatCurrency(((quote.total_ttc - quote.total_ht)))}
-                </span>
-              </div>
-              <div className="flex justify-between text-xl font-bold border-t pt-2 mt-2">
-                <span>Total:</span>
-                <span>{formatCurrency(quote.total_ttc)}</span>
-              </div>
-            </div>
-          </div>
         </CardContent>
       </Card>
 

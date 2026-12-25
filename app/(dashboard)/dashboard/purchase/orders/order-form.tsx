@@ -21,12 +21,14 @@ interface OrderFormProps {
   suppliers: Supplier[]
   products: (Product & { tax_rate: number })[]
   initialData?: PurchaseOrder & { items: any[] }
+  // Focus mode: preselected supplier.
+  defaultSupplierId?: string | null
 }
 
-export function OrderForm({ suppliers, products, initialData }: OrderFormProps) {
+export function OrderForm({ suppliers, products, initialData, defaultSupplierId }: OrderFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
-  const [supplierId, setSupplierId] = useState<number | "">(initialData?.supplier_id || "")
+  const [supplierId, setSupplierId] = useState<string | "">(initialData?.supplier_id || defaultSupplierId || "")
   const [orderId, setOrderId] = useState(initialData?.order_id || "")
   const [date, setDate] = useState<Date | undefined>(initialData?.date ? new Date(initialData.date) : new Date())
   const [validityDays, setValidityDays] = useState(initialData?.validity_days || 30)
@@ -74,7 +76,7 @@ export function OrderForm({ suppliers, products, initialData }: OrderFormProps) 
     setLoading(true)
 
     const data = {
-      supplier_id: Number(supplierId),
+      supplier_id: supplierId,
       order_id: orderId,
       date: date?.toISOString(),
       validity_days: validityDays,
@@ -83,12 +85,12 @@ export function OrderForm({ suppliers, products, initialData }: OrderFormProps) 
       total_ttc: totalTtc,
       lines: getSubmitData().map(line => ({
         ...line,
-        product_id: Number(line.product_id)
+        product_id: line.product_id
       })),
     }
 
     const result = initialData
-      ? await updateOrder(Number(initialData.id), data)
+      ? await updateOrder(initialData.id, data)
       : await createOrder(data)
 
     if (result.success) {
@@ -176,6 +178,7 @@ export function OrderForm({ suppliers, products, initialData }: OrderFormProps) 
         onRemoveLine={removeLine}
         onMoveLine={moveLine}
         emptyMessage="Aucun article ajouté"
+        showTotalFooter={false}
       />
 
       <Card>
@@ -183,15 +186,15 @@ export function OrderForm({ suppliers, products, initialData }: OrderFormProps) 
           <div className="flex flex-col items-end gap-2">
             <div className="flex justify-between w-64 text-sm">
               <span className="text-muted-foreground">Total HT:</span>
-              <span>{totalHt.toFixed(2)} DH</span>
+              <span>{totalHt.toFixed(2)}</span>
             </div>
             <div className="flex justify-between w-64 text-sm">
               <span className="text-muted-foreground">TVA:</span>
-              <span>{(totalTtc - totalHt).toFixed(2)} DH</span>
+              <span>{(totalTtc - totalHt).toFixed(2)}</span>
             </div>
             <div className="flex justify-between w-64 text-lg font-bold border-t pt-2">
               <span>Total TTC:</span>
-              <span>{totalTtc.toFixed(2)} DH</span>
+              <span>{totalTtc.toFixed(2)}</span>
             </div>
           </div>
         </CardContent>

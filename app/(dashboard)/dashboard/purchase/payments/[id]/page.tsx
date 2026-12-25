@@ -50,13 +50,8 @@ async function getPayment(id: string) {
 
 export default async function PaymentDetailPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params
-    const numericId = Number(id)
 
-    if (isNaN(numericId)) {
-        notFound()
-    }
-
-    const payment = await getPayment(numericId.toString())
+    const payment = await getPayment(id)
 
     if (!payment) {
         notFound()

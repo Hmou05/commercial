@@ -1,4 +1,4 @@
-"use server"
+﻿"use server"
 
 import { query, queryOne, withTransaction } from "@/lib/db"
 import { getSession } from "@/lib/auth"
@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache"
 
 interface LineItem {
   order_no: number
-  product_id: number
+  product_id: string
   qte: number
   price: number
   net_amount: number
@@ -17,24 +17,24 @@ interface LineItem {
 // Shared guard for delivery notes whose lines were imported from purchase
 // orders: the linked orders must exist and belong to the same supplier.
 // Returns an error message, or null when the ids can be linked.
-async function validateSourceOrders(orderIds: number[], supplierId: number | undefined): Promise<string | null> {
-  const orders = await query<{ id: number; supplier_id: number }>(
-    `SELECT id, supplier_id FROM purchase_orders WHERE id = ANY($1::int[])`,
+async function validateSourceOrders(orderIds: string[], supplierId: string | undefined): Promise<string | null> {
+  const orders = await query<{ id: string; supplier_id: string }>(
+    `SELECT id, supplier_id FROM purchase_orders WHERE id = ANY($1::uuid[])`,
     [orderIds],
   )
 
   if (orders.length !== orderIds.length) {
-    return "Une des commandes sélectionnées est introuvable."
+    return "Une des commandes sÃ©lectionnÃ©es est introuvable."
   }
 
-  if (supplierId && orders.some((o) => Number(o.supplier_id) !== Number(supplierId))) {
-    return "Une commande ne peut être liée qu'à un bon de réception du même fournisseur."
+  if (supplierId && orders.some((o) => o.supplier_id !== supplierId)) {
+    return "Une commande ne peut Ãªtre liÃ©e qu'Ã  un bon de rÃ©ception du mÃªme fournisseur."
   }
 
   return null
 }
 
-async function linkSourceOrders(orderIds: number[], deliveryNoteId: number) {
+async function linkSourceOrders(orderIds: string[], deliveryNoteId: string) {
   for (const orderId of orderIds) {
     await query(
       `INSERT INTO document_relationships
@@ -45,32 +45,32 @@ async function linkSourceOrders(orderIds: number[], deliveryNoteId: number) {
   }
 }
 
-export async function getPurchaseOrderLines(orderIds: number[]) {
+export async function getPurchaseOrderLines(orderIds: string[]) {
   const session = await getSession()
   if (!session) {
     return { success: false as const, error: "Unauthorized" }
   }
 
-  const ids = (orderIds || []).map(Number).filter((id) => Number.isFinite(id))
+  const ids = (orderIds || []).filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
   if (ids.length === 0) {
-    return { success: false as const, error: "Aucune commande sélectionnée" }
+    return { success: false as const, error: "Aucune commande sÃ©lectionnÃ©e" }
   }
 
   try {
-    const orders = await query<{ id: number; supplier_id: number }>(
-      `SELECT id, supplier_id FROM purchase_orders WHERE id = ANY($1::int[])`,
+    const orders = await query<{ id: string; supplier_id: string }>(
+      `SELECT id, supplier_id FROM purchase_orders WHERE id = ANY($1::uuid[])`,
       [ids],
     )
     const lines = await query<{
-      order_id: number
-      product_id: number
+      order_id: string
+      product_id: string
       qty: number
       price: number
       order_no: number
     }>(
       `SELECT order_id, product_id, qty, price, order_no
        FROM purchase_order_items
-       WHERE order_id = ANY($1::int[])
+       WHERE order_id = ANY($1::uuid[])
        ORDER BY order_id, order_no`,
       [ids],
     )
@@ -83,25 +83,25 @@ export async function getPurchaseOrderLines(orderIds: number[]) {
 }
 
 export async function createSupplierDeliveryNote(data: {
-  supplier_id: number
-  delivery_note_id: number // N° BL Fournisseur
+  supplier_id: string
+  delivery_note_id: string // NÂ° BL Fournisseur
   lines: LineItem[]
-  warehouse_id?: number
+  warehouse_id?: string
   date?: string
-  source_order_ids?: number[]
+  source_order_ids?: string[]
 }) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
   }
 
-  let createdNoteId: number | undefined
+  let createdNoteId: string | undefined
 
   try {
     let warehouseId = data.warehouse_id
 
     if (!warehouseId) {
-      const warehouse = await queryOne<{ id: number }>("SELECT id FROM warehouses LIMIT 1")
+      const warehouse = await queryOne<{ id: string }>("SELECT id FROM warehouses LIMIT 1")
       warehouseId = warehouse?.id
     }
 
@@ -113,8 +113,8 @@ export async function createSupplierDeliveryNote(data: {
     const total_ttc = data.lines.reduce((sum, l) => sum + l.total_amount, 0)
 
     const sourceOrderIds = (data.source_order_ids || [])
-      .map(Number)
-      .filter((id) => Number.isFinite(id))
+      .map(String)
+      .filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
 
     // Linked orders must exist and belong to the note's supplier.
     if (sourceOrderIds.length > 0) {
@@ -125,7 +125,7 @@ export async function createSupplierDeliveryNote(data: {
     }
 
     await withTransaction(async () => {
-      const noteResult = await query<{ id: number }>(
+      const noteResult = await query<{ id: string }>(
         `INSERT INTO purchase_delivery_notes (supplier_id, delivery_note_id, warehouse_id, date, total_ht, total_ttc, status, created_by, created_at, updated_at)
          VALUES ($1, $2, $3, $4, $5, $6, 'received', $7, NOW(), NOW())
          RETURNING id`,
@@ -171,13 +171,13 @@ export async function createSupplierDeliveryNote(data: {
   }
 }
 
-export async function updateSupplierDeliveryNote(id: number, data: {
-  supplier_id: number
-  delivery_note_id: number
+export async function updateSupplierDeliveryNote(id: string, data: {
+  supplier_id: string
+  delivery_note_id: string
   lines: LineItem[]
-  warehouse_id?: number
+  warehouse_id?: string
   date?: string
-  source_order_ids?: number[]
+  source_order_ids?: string[]
 }) {
   const session = await getSession()
   if (!session) {
@@ -205,7 +205,7 @@ export async function updateSupplierDeliveryNote(id: number, data: {
     let warehouseId = data.warehouse_id
 
     if (!warehouseId) {
-      const warehouse = await queryOne<{ id: number }>("SELECT id FROM warehouses LIMIT 1")
+      const warehouse = await queryOne<{ id: string }>("SELECT id FROM warehouses LIMIT 1")
       warehouseId = warehouse?.id
     }
 
@@ -217,8 +217,8 @@ export async function updateSupplierDeliveryNote(id: number, data: {
     const total_ttc = data.lines.reduce((sum, l) => sum + l.total_amount, 0)
 
     const sourceOrderIds = (data.source_order_ids || [])
-      .map(Number)
-      .filter((id) => Number.isFinite(id))
+      .map(String)
+      .filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
 
     // Linked orders must exist and belong to the note's supplier.
     if (sourceOrderIds.length > 0) {
@@ -284,7 +284,7 @@ export async function updateSupplierDeliveryNote(id: number, data: {
   }
 }
 
-export async function deleteSupplierDeliveryNote(id: number) {
+export async function deleteSupplierDeliveryNote(id: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -302,6 +302,21 @@ export async function deleteSupplierDeliveryNote(id: number) {
       return {
         success: false,
         error: "This delivery note cannot be deleted because it is linked to a supplier invoice. Please delete the invoice first."
+      }
+    }
+
+    // Check if a return was created from this reception
+    const linkedReturns = await query(
+      `SELECT id FROM document_relationships
+       WHERE parent_document_id = $1 AND parent_document_type = 'purchase_delivery_notes'
+         AND child_document_type = 'purchase_returns'`,
+      [id]
+    )
+
+    if (linkedReturns.length > 0) {
+      return {
+        success: false,
+        error: "This delivery note cannot be deleted because it is linked to a return. Please delete the return first."
       }
     }
 
@@ -338,7 +353,7 @@ export async function deleteSupplierDeliveryNote(id: number) {
   }
 }
 
-export async function updateSupplierDeliveryNoteStatus(id: number, status: 'pending' | 'received') {
+export async function updateSupplierDeliveryNoteStatus(id: string, status: 'pending' | 'received') {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -363,7 +378,7 @@ export async function updateSupplierDeliveryNoteStatus(id: number, status: 'pend
     return { success: false, error: message }
   }
 }
-export async function createSupplierDeliveryNoteFromPO(orderIds: number | number[], delivery_note_id: number, warehouse_id?: number, date?: string) {
+export async function createSupplierDeliveryNoteFromPO(orderIds: string | string[], delivery_note_id: string, warehouse_id?: string, date?: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -372,7 +387,7 @@ export async function createSupplierDeliveryNoteFromPO(orderIds: number | number
   const ids = Array.isArray(orderIds) ? orderIds : [orderIds]
   if (ids.length === 0) return { success: false, error: "No orders selected" }
 
-  let createdNoteId: number | undefined
+  let createdNoteId: string | undefined
 
   try {
     const orders = await query<any>(
@@ -416,7 +431,7 @@ export async function createSupplierDeliveryNoteFromPO(orderIds: number | number
 
     let warehouseId = warehouse_id
     if (!warehouseId) {
-      const warehouse = await queryOne<{ id: number }>("SELECT id FROM warehouses LIMIT 1")
+      const warehouse = await queryOne<{ id: string }>("SELECT id FROM warehouses LIMIT 1")
       warehouseId = warehouse?.id
     }
 
@@ -428,7 +443,7 @@ export async function createSupplierDeliveryNoteFromPO(orderIds: number | number
     const total_ttc = productsToAdd.reduce((sum, p) => sum + Number(p.total_ttc), 0)
 
     await withTransaction(async () => {
-      const noteResult = await query<{ id: number }>(
+      const noteResult = await query<{ id: string }>(
         `INSERT INTO purchase_delivery_notes (supplier_id, delivery_note_id, warehouse_id, date, total_ht, total_ttc, status, created_by, created_at, updated_at)
          VALUES ($1, $2, $3, $4, $5, $6, 'received', $7, NOW(), NOW())
          RETURNING id`,

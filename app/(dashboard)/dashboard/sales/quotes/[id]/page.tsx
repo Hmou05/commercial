@@ -53,16 +53,14 @@ async function getQuoteProducts(quoteId: string) {
 
 export default async function QuoteDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const numericId = Number(id)
-
-  if (id === "new" || isNaN(numericId)) {
+    if (id !== "new" && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     notFound()
   }
 
   let quote
   let products
   try {
-    ;[quote, products] = await Promise.all([getQuote(numericId.toString()), getQuoteProducts(numericId.toString())])
+    ;[quote, products] = await Promise.all([getQuote(id), getQuoteProducts(id)])
   } catch (error) {
     console.error("Error loading quote:", error)
   }

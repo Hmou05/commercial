@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 import { formatCurrency } from "@/lib/utils"
 import { useRouter } from "next/navigation"
 import { format } from "date-fns"
@@ -30,7 +30,7 @@ interface InvoicesClientProps {
 export function InvoicesClient({ invoices }: InvoicesClientProps) {
   const router = useRouter()
   useAutoRefresh()
-  const [deleteId, setDeleteId] = useState<number | null>(null)
+  const [deleteId, setDeleteId] = useState<string | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [dateRange, setDateRange] = useState<DateRange | undefined>()
   const [monthFilter, setMonthFilter] = useState<string | undefined>()
@@ -74,10 +74,10 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
     if (!deleteId) return
     const result = await deleteInvoice(deleteId)
     if (result.success) {
-      toast.success("Facture supprimée")
+      toast.success("Facture supprimÃ©e")
       router.refresh()
     } else {
-      toast.error(result.error || "Échec de la suppression de la facture")
+      toast.error(result.error || "Ã‰chec de la suppression de la facture")
     }
     setDeleteId(null)
   }
@@ -85,7 +85,7 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
   const columns: ColumnDef<SalesInvoice>[] = [
     {
       accessorKey: "invoice_number",
-      header: "N° Facture",
+      header: "NÂ° Facture",
       cell: ({ row }) => <span className="font-mono font-medium">FA-{row.getValue("invoice_number")}</span>,
     },
     {
@@ -210,13 +210,13 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
               Tous <TabCount value={counts.all} />
             </TabsTrigger>
             <TabsTrigger value="unpaid">
-              Non payés <TabCount value={counts.unpaid} />
+              Non payÃ©s <TabCount value={counts.unpaid} />
             </TabsTrigger>
             <TabsTrigger value="partial">
               Partiels <TabCount value={counts.partial} />
             </TabsTrigger>
             <TabsTrigger value="paid">
-              Payés <TabCount value={counts.paid} />
+              PayÃ©s <TabCount value={counts.paid} />
             </TabsTrigger>
             <TabsTrigger value="draft">
               Brouillons <TabCount value={counts.draft} />
@@ -331,7 +331,7 @@ export function InvoicesClient({ invoices }: InvoicesClientProps) {
         onOpenChange={setDeleteDialogOpen}
         onConfirm={handleDelete}
         title="Supprimer la facture"
-        description="Êtes-vous sûr de vouloir supprimer cette facture ? Cette action ne peut pas être annulée."
+        description="ÃŠtes-vous sÃ»r de vouloir supprimer cette facture ? Cette action ne peut pas Ãªtre annulÃ©e."
         confirmText="Supprimer"
         cancelText="Annuler"
       />

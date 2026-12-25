@@ -21,18 +21,22 @@ interface InvoiceOption extends SalesInvoice {
 interface PaymentFormProps {
   invoices: InvoiceOption[]
   paymentMethods: PaymentMethod[]
-  preselectedInvoiceId?: number
+  preselectedInvoiceId?: string
+  // Focus mode: preselected customer (may have no open invoices yet, so the
+  // name is carried too to keep the Select displayable).
+  defaultCustomerId?: string | null
+  defaultCustomerName?: string | null
 }
 
 // Spreads an amount FIFO (oldest invoice first) over the selected invoices
 // — the same rule the server applies when the payment is recorded.
 function allocateFifo(
   invoices: InvoiceOption[],
-  selectedIds: number[],
+  selectedIds: string[],
   amount: number,
-): Array<{ id: number; label: string; share: number }> {
+): Array<{ id: string; label: string; share: number }> {
   let remaining = amount
-  const out: Array<{ id: number; label: string; share: number }> = []
+  const out: Array<{ id: string; label: string; share: number }> = []
   for (const inv of invoices) {
     if (remaining <= 0) break
     if (!selectedIds.includes(inv.id)) continue
@@ -45,12 +49,12 @@ function allocateFifo(
   return out
 }
 
-export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: PaymentFormProps) {
+export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId, defaultCustomerId, defaultCustomerName }: PaymentFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
-  const [customerId, setCustomerId] = useState<number | "">("")
-  const [selectedIds, setSelectedIds] = useState<number[]>(
-    preselectedInvoiceId ? [Number(preselectedInvoiceId)] : [],
+  const [customerId, setCustomerId] = useState<string | "">(defaultCustomerId || "")
+  const [selectedIds, setSelectedIds] = useState<string[]>(
+    preselectedInvoiceId ? [preselectedInvoiceId] : [],
   )
   const [amount, setAmount] = useState("")
   const [paymentMethodId, setPaymentMethodId] = useState("")
@@ -60,15 +64,20 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
 
   const showChequeFields = paymentMethodId === "cheque" || paymentMethodId === "LCN"
 
-  // Get unique customers from invoices
+  // Get unique customers from invoices; keep a focused customer without any
+  // open invoice visible in the Select (its list will just be empty).
   const uniqueCustomers = Array.from(
     new Map(invoices.map((i) => [i.customer_id, { id: i.customer_id, name: i.customer_name }])).values(),
-  ).sort((a, b) => a.name.localeCompare(b.name))
+  )
+  if (defaultCustomerId && defaultCustomerName && !uniqueCustomers.some((c) => c.id === defaultCustomerId)) {
+    uniqueCustomers.push({ id: defaultCustomerId, name: defaultCustomerName })
+  }
+  uniqueCustomers.sort((a, b) => a.name.localeCompare(b.name))
 
   // Set initial customer if an invoice is preselected
   useEffect(() => {
     if (preselectedInvoiceId) {
-      const inv = invoices.find((i) => i.id === Number(preselectedInvoiceId))
+      const inv = invoices.find((i) => i.id === preselectedInvoiceId)
       if (inv) {
         setCustomerId(inv.customer_id)
       }
@@ -79,7 +88,7 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
   // also the order the payment amount is allocated in)
   const openInvoices = (customerId ? invoices.filter((i) => i.customer_id === customerId) : [])
     .filter((i) => Number(i.total_ttc) - Number(i.amount_paid) > 0)
-    .sort((a, b) => (new Date(a.date || "").getTime() || 0) - (new Date(b.date || "").getTime() || 0) || a.id - b.id)
+    .sort((a, b) => (new Date(a.date || "").getTime() || 0) - (new Date(b.date || "").getTime() || 0) || a.id.localeCompare(b.id))
 
   const selectedInvoices = openInvoices.filter((i) => selectedIds.includes(i.id))
   const totalBalance = selectedInvoices.reduce(
@@ -98,7 +107,7 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
     ? allocateFifo(openInvoices, selectedIds, Number(Number.parseFloat(amount).toFixed(2)))
     : []
 
-  function toggleInvoice(id: number) {
+  function toggleInvoice(id: string) {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
   }
 
@@ -152,9 +161,9 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
           <div className="space-y-2">
             <Label>Client</Label>
             <Select
-              value={customerId?.toString()}
+              value={customerId || undefined}
               onValueChange={(v) => {
-                setCustomerId(v ? Number(v) : "")
+                setCustomerId(v || "")
                 setSelectedIds([])
                 setAmount("")
               }}
@@ -165,7 +174,7 @@ export function PaymentForm({ invoices, paymentMethods, preselectedInvoiceId }: 
               </SelectTrigger>
               <SelectContent>
                 {uniqueCustomers.map((customer) => (
-                  <SelectItem key={customer.id} value={customer.id.toString()}>
+                  <SelectItem key={customer.id} value={customer.id}>
                     {customer.name}
                   </SelectItem>
                 ))}

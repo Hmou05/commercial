@@ -1,4 +1,4 @@
-"use server"
+﻿"use server"
 
 import { query, queryOne, withTransaction } from "@/lib/db"
 import { getSession } from "@/lib/auth"
@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache"
 
 interface LineItem {
   order_no: number
-  product_id: number
+  product_id: string
   qte: number
   price: number
   net_amount: number
@@ -15,28 +15,29 @@ interface LineItem {
 }
 
 export async function createDeliveryNote(data: {
-  customer_id: number
-  warehouse_id: number
+  customer_id: string
+  project_id?: string | null
+  warehouse_id: string
   lines: LineItem[]
   date?: string
-  sourceQuoteIds?: number[]
+  sourceQuoteIds?: string[]
 }) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
   }
 
-  let noteId: number | undefined
+  let noteId: string | undefined
   try {
     if (!data.lines || data.lines.length === 0) {
-      return { success: false, error: "Le bon de livraison ne peut pas être vide. Veuillez ajouter au moins un article." }
+      return { success: false, error: "Le bon de livraison ne peut pas Ãªtre vide. Veuillez ajouter au moins un article." }
     }
 
     // Validate stock before creating the delivery note
     if (data.warehouse_id) {
       const productIds = [...new Set(data.lines.map((l) => l.product_id))]
-      const products = await query<{ id: number; product_type: string }>(
-        `SELECT id, product_type FROM products WHERE id = ANY($1::int[])`,
+      const products = await query<{ id: string; product_type: string }>(
+        `SELECT id, product_type FROM products WHERE id = ANY($1::uuid[])`,
         [productIds],
       )
       const productTypeMap = new Map(products.map((p) => [p.id, p.product_type]))
@@ -46,7 +47,7 @@ export async function createDeliveryNote(data: {
         if (ptype === "service") continue
 
         if (ptype === "composed") {
-          const components = await query<{ component_product_id: number; quantity: number }>(
+          const components = await query<{ component_product_id: string; quantity: number }>(
             `SELECT component_product_id, quantity FROM product_components WHERE kit_product_id = $1`,
             [line.product_id],
           )
@@ -95,11 +96,11 @@ export async function createDeliveryNote(data: {
 
     // Header + items + quote links are written atomically.
     await withTransaction(async () => {
-      const noteResult = await query<{ id: number }>(
-        `INSERT INTO sales_delivery_notes (customer_id, warehouse_id, date, total_ht, tva, total_ttc, status, created_by, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, 'draft', $7, NOW(), NOW())
+      const noteResult = await query<{ id: string }>(
+        `INSERT INTO sales_delivery_notes (customer_id, project_id, warehouse_id, date, total_ht, tva, total_ttc, status, created_by, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 'draft', $8, NOW(), NOW())
          RETURNING id`,
-        [data.customer_id, data.warehouse_id || null, data.date || new Date().toISOString(), total_ht, tva, total_ttc, session.id],
+        [data.customer_id, data.project_id || null, data.warehouse_id || null, data.date || new Date().toISOString(), total_ht, tva, total_ttc, session.id],
       )
 
       noteId = noteResult[0].id
@@ -144,9 +145,9 @@ export async function createDeliveryNote(data: {
   }
 }
 
-export async function updateDeliveryNote(id: number, data: {
-  customer_id: number
-  warehouse_id: number
+export async function updateDeliveryNote(id: string, data: {
+  customer_id: string
+  warehouse_id: string
   lines: LineItem[]
   date?: string
 }) {
@@ -219,7 +220,7 @@ export async function updateDeliveryNote(id: number, data: {
   }
 }
 
-export async function deleteDeliveryNote(id: number) {
+export async function deleteDeliveryNote(id: string) {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -228,7 +229,7 @@ export async function deleteDeliveryNote(id: number) {
   try {
     // Check if linked to an invoice
     const relations = await query(
-      `SELECT id FROM document_relationships 
+      `SELECT id FROM document_relationships
        WHERE parent_document_id = $1 AND child_document_type = 'sales_invoices'`,
       [id]
     )
@@ -237,6 +238,21 @@ export async function deleteDeliveryNote(id: number) {
       return {
         success: false,
         error: "This delivery note cannot be deleted because it is linked to an invoice. Please delete the invoice first."
+      }
+    }
+
+    // Check if a return was created from this note
+    const linkedReturns = await query(
+      `SELECT id FROM document_relationships
+       WHERE parent_document_id = $1 AND parent_document_type = 'sales_delivery_notes'
+         AND child_document_type = 'sales_returns'`,
+      [id]
+    )
+
+    if (linkedReturns.length > 0) {
+      return {
+        success: false,
+        error: "This delivery note cannot be deleted because it is linked to a return. Please delete the return first."
       }
     }
 
@@ -250,6 +266,16 @@ export async function deleteDeliveryNote(id: number) {
          WHERE id = $1`,
         [id],
       )
+
+      // Release the source quotes so they can be deleted or converted again.
+      // Without this the stale relationship row keeps deleteQuote blocked with
+      // a "converted to a delivery note" error forever.
+      await query(
+        `DELETE FROM document_relationships
+         WHERE child_document_id = $1
+           AND child_document_type = 'sales_delivery_notes'`,
+        [id],
+      )
     })
 
     revalidatePath("/dashboard/sales/delivery-notes")
@@ -260,7 +286,7 @@ export async function deleteDeliveryNote(id: number) {
   }
 }
 
-export async function updateDeliveryNoteStatus(id: number, status: 'draft' | 'validated') {
+export async function updateDeliveryNoteStatus(id: string, status: 'draft' | 'validated') {
   const session = await getSession()
   if (!session) {
     return { success: false, error: "Unauthorized" }
@@ -289,9 +315,9 @@ export async function updateDeliveryNoteStatus(id: number, status: 'draft' | 'va
 // End of actions
 
 export async function createDeliveryNoteFromQuote(
-  quoteId: number,
+  quoteId: string,
   notes: string = "",
-  selectedLineItems?: number[]
+  selectedLineItems?: number[] | string[]
 ) {
   const session = await getSession()
   if (!session) return { success: false, error: "Unauthorized" }
@@ -302,12 +328,14 @@ export async function createDeliveryNoteFromQuote(
     if (!quoteRes) throw new Error("Quote not found")
 
     // 2-5. Create DN, copy items, update totals and link documents atomically.
+    // The project link (if the quote belongs to a project) carries over: the
+    // budget chain quote -> BL stays inside the project.
     const dnId = await withTransaction(async () => {
-      const dnRes = await query<{ id: number }>(
+      const dnRes = await query<{ id: string }>(
         `INSERT INTO sales_delivery_notes (
-          customer_id, date, status, total_ht, tva, total_ttc, notes, created_by
-        ) VALUES ($1, NOW(), 'draft', 0, 0, 0, $2, $3) RETURNING id`,
-        [quoteRes.customer_id, notes || `Created from Quote #${quoteRes.quote_number}`, session.id]
+          customer_id, project_id, date, status, total_ht, tva, total_ttc, notes, created_by
+        ) VALUES ($1, $2, NOW(), 'draft', 0, 0, 0, $3, $4) RETURNING id`,
+        [quoteRes.customer_id, quoteRes.project_id || null, notes || `Created from Quote #${quoteRes.quote_number}`, session.id]
       )
       const newDnId = dnRes[0].id
 

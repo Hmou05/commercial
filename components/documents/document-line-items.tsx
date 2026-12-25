@@ -7,7 +7,7 @@ import { formatCurrency,  cn } from "@/lib/utils"
 // HT unit prices (what every item table stores); tax comes from the
 // product as tax_rate.
 export interface DocumentLineItem {
-  product_id?: number | null
+  product_id?: string | null
   product_name?: string | null
   qty?: number | null
   price?: number | null
@@ -15,9 +15,10 @@ export interface DocumentLineItem {
   tax_rate?: number | null
 }
 
-export function formatProductCode(productId: number | null | undefined): string {
+// Short display code for a product: the first 8 hex chars of its uuid id.
+export function formatProductCode(productId: string | null | undefined): string {
   if (!productId) return "—"
-  return `PRD-${String(productId).padStart(4, "0")}`
+  return productId.replace(/-/g, "").slice(0, 8).toUpperCase()
 }
 
 function toNumber(value: unknown, fallback = 0): number {

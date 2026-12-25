@@ -1,6 +1,6 @@
 import type { PrintItem } from "@/lib/document-print-data"
 import { formatMoney } from "@/lib/document-print-data"
-import { opt, type BlockProps } from "./shared"
+import { tint, headerColor, opt, type BlockProps } from "./shared"
 
 /** Column layout used by the table: percentage widths sum to 100. */
 interface Column {
@@ -13,7 +13,6 @@ interface Column {
   mono?: boolean
 }
 
-const centered: Column["align"] = "center"
 const right: Column["align"] = "right"
 
 function buildColumns(
@@ -30,7 +29,7 @@ function buildColumns(
         cell: (item) => item.product_name.toUpperCase(),
         bold: true,
       },
-      { key: "qty", width: 12, align: centered, header: "Qut", cell: (item) => String(item.qty) },
+      { key: "qty", width: 12, align: right, header: "QT", cell: (item) => formatQty(item.qty) },
       { key: "pu", width: 14, align: right, header: "PU", cell: (item) => formatMoney(item.prTTC) },
       {
         key: "total",
@@ -45,17 +44,16 @@ function buildColumns(
 
   const wanted: Array<Column | null> = [
     opt(options, "showRef", true)
-      ? { key: "ref", width: 10, align: centered, header: "Réf", cell: (item) => item.ref ?? "", mono: true }
+      ? { key: "ref", width: 12, align: "left", header: "Réf", cell: (item) => item.ref ?? "", mono: true }
       : null,
     {
       key: "label",
-      width: 40,
+      width: 38,
       align: "left",
       header: "Libelle",
       cell: (item) => item.product_name.toUpperCase(),
-      bold: true,
     },
-    { key: "qty", width: 10, align: centered, header: "Qut", cell: (item) => String(item.qty) },
+    { key: "qty", width: 9, align: right, header: "QT", cell: (item) => formatQty(item.qty) },
     { key: "puHt", width: 10, align: right, header: "PU HT", cell: (item) => formatMoney(item.prHT) },
     opt(options, "showUnitPriceTtc", true)
       ? {
@@ -68,14 +66,13 @@ function buildColumns(
       : null,
     {
       key: "total",
-      width: 12,
+      width: 11,
       align: right,
-      header: "Total TTC",
+      header: "PT TTC",
       cell: (item) => formatMoney(item.ptTTC),
-      bold: true,
     },
     opt(options, "showTaxRate", true)
-      ? { key: "tva", width: 8, align: centered, header: "TVA", cell: (item) => String(item.rate) }
+      ? { key: "tva", width: 8, align: right, header: "TVA", cell: (item) => String(item.rate) }
       : null,
   ]
 
@@ -91,23 +88,38 @@ const alignClass: Record<Column["align"], string> = {
   right: "text-right",
 }
 
+/** Quantities print with the same 2-decimal style as money columns. */
+function formatQty(qty: number): string {
+  return Number(qty ?? 0).toLocaleString("fr-FR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 3,
+  })
+}
+
 /** Line items table: grouping by source document, filler rows. */
-export function ItemsTableBlock({ data, options }: BlockProps) {
+export function ItemsTableBlock({ data, theme, options }: BlockProps) {
   const simple = (opt(options, "variant", "full") as "full" | "simple") === "simple"
   const columns = buildColumns(simple, options)
   const fillerRows = Math.max(0, Number(opt(options, "fillerRows", 15)) || 0)
   const colCount = columns.length
 
+  const navy = headerColor(theme)
+  const band = tint(theme.accent, 10)
+  const line = "#D3D7DB"
+
   return (
-    <div className="mb-6">
-      <table className="w-full border-collapse border border-black text-[13px]">
+    <div className="mb-5">
+      <table
+        className="w-full border-collapse text-[13px]"
+        style={{ border: `1px solid ${navy}` }}
+      >
         <thead>
-          <tr>
+          <tr style={{ backgroundColor: navy }}>
             {columns.map((col) => (
               <th
                 key={col.key}
-                style={{ width: `${col.width}%` }}
-                className="border border-black py-1 px-2 font-bold uppercase text-center"
+                style={{ width: `${col.width}%`, color: "#FFFFFF" }}
+                className={`py-1.5 px-2 font-bold text-[12.5px] ${alignClass[col.align]}`}
               >
                 {col.header}
               </th>
@@ -124,8 +136,12 @@ export function ItemsTableBlock({ data, options }: BlockProps) {
               const item: PrintItem = original
               if (opt(options, "groupBySourceDoc", true) && item.source_doc && item.source_doc !== currentDoc) {
                 rows.push(
-                  <tr key={`header-${item.source_doc}`} className="bg-gray-50 h-7">
-                    <td colSpan={colCount} className="border border-black py-1 px-4 font-black uppercase text-xs text-left">
+                  <tr key={`header-${item.source_doc}`}>
+                    <td
+                      colSpan={colCount}
+                      className="py-1 px-4 font-bold text-[13px]"
+                      style={{ backgroundColor: band, color: navy, textAlign: "center" }}
+                    >
                       {item.source_doc}
                     </td>
                   </tr>,
@@ -141,10 +157,14 @@ export function ItemsTableBlock({ data, options }: BlockProps) {
 
               rows.push(
                 <tr key={item.id ?? index} className="h-7">
-                  {columns.map((col) => (
+                  {columns.map((col, c) => (
                     <td
                       key={col.key}
-                      className={`border-x border-black py-0.5 px-2 ${alignClass[col.align]}${col.bold ? " font-black" : ""}${col.mono ? " font-mono" : ""}`}
+                      className={`py-1 px-2 ${alignClass[col.align]}${col.bold ? " font-black" : ""}${col.mono ? " font-mono" : ""}`}
+                      style={{
+                        borderBottom: `1px solid ${line}`,
+                        borderRight: c < colCount - 1 ? `1px solid ${line}` : undefined,
+                      }}
                     >
                       {col.cell(enriched)}
                     </td>
@@ -154,14 +174,17 @@ export function ItemsTableBlock({ data, options }: BlockProps) {
             })
 
             const totalRows = rows.length
+            const fillerTds = (fillerIndex: number) => (
+              columns.map((col, c) => (
+                <td
+                  key={`${fillerIndex}-${col.key}`}
+                  className="h-7"
+                  style={{ borderRight: c < colCount - 1 ? `1px solid ${line}` : undefined }}
+                />
+              ))
+            )
             for (let i = 0; i < Math.max(0, fillerRows - totalRows); i++) {
-              rows.push(
-                <tr key={`filler-${i}`} className="h-7">
-                  {Array.from({ length: colCount }).map((_, c) => (
-                    <td key={c} className="border-x border-black" />
-                  ))}
-                </tr>,
-              )
+              rows.push(<tr key={`filler-${i}`}>{fillerTds(i)}</tr>)
             }
             return rows
           })()}

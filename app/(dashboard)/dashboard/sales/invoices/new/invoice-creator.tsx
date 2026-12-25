@@ -12,6 +12,8 @@ interface InvoiceCreatorProps {
     products: (Product & { tax_rate: number })[]
     validatedDeliveryNotes: any[]
     warehouses: any[]
+    defaultCustomerId?: string | null
+    project?: { id: string; title: string; customer_id: string } | null
 }
 
 export function InvoiceCreator({
@@ -19,6 +21,8 @@ export function InvoiceCreator({
     products,
     validatedDeliveryNotes,
     warehouses,
+    defaultCustomerId,
+    project,
 }: InvoiceCreatorProps) {
     const [step, setStep] = useState<"select" | "form">("select")
     const [initialData, setInitialData] = useState<any>(null)
@@ -28,7 +32,7 @@ export function InvoiceCreator({
         setStep("form")
     }
 
-    const handleSelectSources = async (ids: number[]) => {
+    const handleSelectSources = async (ids: string[]) => {
         try {
             const items = await getDeliveryNoteItems(ids)
             if (items.length === 0) {
@@ -36,7 +40,7 @@ export function InvoiceCreator({
                 return
             }
 
-            const selectedDNs = validatedDeliveryNotes.filter(dn => ids.includes(Number(dn.id)))
+            const selectedDNs = validatedDeliveryNotes.filter(dn => ids.includes(dn.id))
             const customerId = selectedDNs[0]?.customer_id
 
             setInitialData({
@@ -87,6 +91,8 @@ export function InvoiceCreator({
             products={products}
             initialData={initialData}
             warehouses={warehouses}
+            defaultCustomerId={defaultCustomerId}
+            project={project}
         />
     )
 }

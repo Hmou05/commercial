@@ -14,12 +14,14 @@ interface InvoiceWithDetails extends PurchaseInvoice {
   balance: number
   items: PurchaseInvoiceItem[]
   payments: Array<{
-    id: number
+    id: string
     amount: number
     payment_method: string
+    notes: string
+    cheque_date: string
     created_at: string
   }>
-  parent_document_data?: { type: string; id: number; number: string }
+  parent_document_data?: { type: string; id: string; number: string }
 }
 
 async function getInvoice(id: string) {
@@ -58,10 +60,11 @@ async function getInvoice(id: string) {
   const inv = invoice[0]
   inv.balance = inv.total_ttc - inv.amount_paid
 
-  // Get payments touching this invoice with their per-invoice share
+  // Get payments touching this invoice with their per-invoice share;
+  // notes and cheque date feed the print règlement box.
   const payments = (await query(
     `
-    SELECT sp.id, a.amount, sp.method as payment_method, sp.created_at
+    SELECT sp.id, a.amount, sp.method as payment_method, sp.notes, sp.cheque_date::text as cheque_date, sp.created_at
     FROM supplier_payment_allocations a
     JOIN supplier_payments sp ON sp.id = a.payment_id
     WHERE a.invoice_id = $1
@@ -90,14 +93,12 @@ async function getInvoice(id: string) {
 
 export default async function InvoiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const numericId = Number(id)
-
-  if (id === "new" || isNaN(numericId)) {
+    if (id !== "new" && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     notFound()
   }
 
   const [invoice, session, templateSpec] = await Promise.all([
-    getInvoice(numericId.toString()),
+    getInvoice(id),
     getSession(),
     getTemplateForType("purchase_invoice" as DocType),
   ])

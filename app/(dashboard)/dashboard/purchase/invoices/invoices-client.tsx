@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 import { formatCurrency } from "@/lib/utils"
 import { format } from "date-fns"
 
@@ -32,7 +32,7 @@ interface SupplierInvoicesClientProps {
 }
 
 export function SupplierInvoicesClient({ invoices }: SupplierInvoicesClientProps) {
-  const [deleteId, setDeleteId] = useState<number | null>(null)
+  const [deleteId, setDeleteId] = useState<string | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [dateRange, setDateRange] = useState<DateRange | undefined>()
   const [monthFilter, setMonthFilter] = useState<string | undefined>()
@@ -75,9 +75,9 @@ export function SupplierInvoicesClient({ invoices }: SupplierInvoicesClientProps
     if (!deleteId) return
     const result = await deleteSupplierInvoice(deleteId)
     if (result.success) {
-      toast.success("Facture supprimée")
+      toast.success("Facture supprimÃ©e")
     } else {
-      toast.error(result.error || "Échec de la suppression de la facture")
+      toast.error(result.error || "Ã‰chec de la suppression de la facture")
     }
     setDeleteId(null)
   }
@@ -85,7 +85,7 @@ export function SupplierInvoicesClient({ invoices }: SupplierInvoicesClientProps
   const columns: ColumnDef<InvoiceWithDetails>[] = [
     {
       accessorKey: "invoice_number",
-      header: "N° Facture",
+      header: "NÂ° Facture",
       cell: ({ row }) => <span className="font-mono font-medium">FAP-{row.getValue("invoice_number")}</span>,
     },
     {
@@ -210,13 +210,13 @@ export function SupplierInvoicesClient({ invoices }: SupplierInvoicesClientProps
               Tous <TabCount value={counts.all} />
             </TabsTrigger>
             <TabsTrigger value="unpaid">
-              Non payés <TabCount value={counts.unpaid} />
+              Non payÃ©s <TabCount value={counts.unpaid} />
             </TabsTrigger>
             <TabsTrigger value="partial">
               Partiels <TabCount value={counts.partial} />
             </TabsTrigger>
             <TabsTrigger value="paid">
-              Payés <TabCount value={counts.paid} />
+              PayÃ©s <TabCount value={counts.paid} />
             </TabsTrigger>
           </TabsList>
         </div>
@@ -310,7 +310,7 @@ export function SupplierInvoicesClient({ invoices }: SupplierInvoicesClientProps
         onOpenChange={setDeleteDialogOpen}
         onConfirm={handleDelete}
         title="Supprimer la facture"
-        description="Êtes-vous sûr de vouloir supprimer cette facture ? Cette action ne peut pas être annulée."
+        description="ÃŠtes-vous sÃ»r de vouloir supprimer cette facture ? Cette action ne peut pas Ãªtre annulÃ©e."
         confirmText="Supprimer"
         cancelText="Annuler"
       />

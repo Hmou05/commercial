@@ -118,8 +118,11 @@ describe("buildPrintData — documents", () => {
 })
 
 describe("buildPrintData — payment receipts", () => {
+  // Receipts are numbered by the payment_number sequence column; the uuid id
+  // is not part of the printed receipt number.
   const paymentRow = {
-    id: 1204,
+    id: "f0e5b7a2-4c41-4f8e-9d3a-6f6b4f2e7c11",
+    payment_number: 1204,
     amount: 5000,
     created_at: "2026-12-16T15:10:00",
     method: "cheque",
@@ -137,7 +140,7 @@ describe("buildPrintData — payment receipts", () => {
     ],
   }
 
-  it("pads the receipt id and labels the method", () => {
+  it("pads the receipt number and labels the method", () => {
     const data = buildPrintData({ docType: "sales_payment_receipt", row: paymentRow }, COMPANY)
     expect(data.number).toBe("001204")
     expect(data.typeLabel).toBe("REÇU DE PAIEMENT")
@@ -151,7 +154,8 @@ describe("buildPrintData — payment receipts", () => {
       {
         docType: "purchase_payment_receipt",
         row: {
-          id: 208,
+          id: "d2c4a6f8-1e35-4a8b-8d7c-2a9f4b6e1c22",
+          payment_number: 208,
           amount: 3600,
           created_at: "2026-12-14T17:30:00",
           supplier_name: "AGRO SUP",
