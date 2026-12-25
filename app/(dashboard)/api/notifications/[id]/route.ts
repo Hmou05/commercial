@@ -10,8 +10,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
 
   try {
-    const { id: notificationIdStr } = await params
-    const notificationId = Number(notificationIdStr)
+    const { id: notificationId } = await params
     const body = await request.json()
     const { is_read } = body
 
@@ -37,8 +36,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   }
 
   try {
-    const { id: notificationIdStr } = await params
-    const notificationId = Number(notificationIdStr)
+    const { id: notificationId } = await params
 
     await query(
       `DELETE FROM notification

@@ -1,8 +1,8 @@
-import { query, queryOne } from "./db";
+﻿import { query, queryOne } from "./db";
 import { notificationEvents } from "./notification-service";
 
 export interface SendNotificationOptions {
-  userId: number;
+  userId: string;
   title: string;
   message?: string;
   notificationType?: string;
@@ -36,7 +36,7 @@ export async function processNotification(options: SendNotificationOptions) {
         message || null,
         notificationType,
         relatedEntityType || null,
-        relatedEntityId ? Number(relatedEntityId) : null,
+        relatedEntityId != null ? String(relatedEntityId) : null,
         priority,
         scheduledFor,
       ]
@@ -63,7 +63,7 @@ export async function processNotification(options: SendNotificationOptions) {
         message || null,
         notificationType,
         relatedEntityType || null,
-        relatedEntityId ? Number(relatedEntityId) : null,
+        relatedEntityId != null ? String(relatedEntityId) : null,
         priority,
       ]
     );
@@ -82,7 +82,7 @@ export async function processNotification(options: SendNotificationOptions) {
 }
 
 export async function triggerNotificationEvent(
-  userId: number,
+  userId: string,
   eventName: keyof typeof notificationEvents,
   params: any[],
   options?: {

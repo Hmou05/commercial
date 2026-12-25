@@ -44,7 +44,7 @@ export const purchasePayments: PaymentSideConfig = {
 }
 
 interface InvoiceBalance {
-  id: number
+  id: string
   total_ttc: number
   amount_paid: number
 }
@@ -63,9 +63,9 @@ function allocateFifo<T extends InvoiceBalance>(
   invoices: T[],
   amount: number,
   availableOf: (inv: T) => number,
-): Array<{ invoice_id: number; amount: number }> {
+): Array<{ invoice_id: string; amount: number }> {
   let remaining = amount
-  const allocations: Array<{ invoice_id: number; amount: number }> = []
+  const allocations: Array<{ invoice_id: string; amount: number }> = []
   for (const inv of invoices) {
     if (remaining <= 0) break
     const take = Math.min(availableOf(inv), remaining)
@@ -88,15 +88,17 @@ function normalizePaymentMethod(raw: string): string | null {
 
 export async function createPaymentFor(
   cfg: PaymentSideConfig,
-  userId: number,
+  userId: string,
   formData: FormData,
 ): Promise<{ success: boolean; error?: string }> {
+  // Invoice ids arrive as uuid strings; anything not shaped like one is noise.
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
   const invoiceIds = [
     ...new Set(
       formData
         .getAll("invoice_ids")
-        .map((v) => Number(v))
-        .filter((id) => Number.isInteger(id) && id > 0),
+        .map((v) => String(v).trim())
+        .filter((id) => UUID_RE.test(id)),
     ),
   ]
   const method_val = formData.get("payment_method_id") as string
@@ -123,7 +125,7 @@ export async function createPaymentFor(
       // change between the capacity check and the writes.
       const invoices = await query<InvoiceBalance & { date: string }>(
         `SELECT id, total_ttc, amount_paid, date FROM ${cfg.invoiceTable}
-         WHERE id = ANY($1::int[])
+         WHERE id = ANY($1::uuid[])
          ORDER BY date, id
          FOR UPDATE`,
         [invoiceIds],
@@ -141,7 +143,7 @@ export async function createPaymentFor(
         Math.max(0, cents(inv.total_ttc - inv.amount_paid)),
       )
 
-      const inserted = await query<{ id: number }>(
+      const inserted = await query<{ id: string }>(
         `
         INSERT INTO ${cfg.paymentsTable} (method, amount, notes, cheque_date, claiming_date, cheque_status, created_at, created_by, updated_at)
         VALUES ($1::payment_method, $2, $3, $4::date, $5::date, $6::cheque_status, NOW(), $7, NOW())
@@ -172,7 +174,7 @@ export async function createPaymentFor(
 
 export async function deletePaymentFor(
   cfg: PaymentSideConfig,
-  id: number,
+  id: string,
 ): Promise<{ success: boolean; error?: string }> {
   try {
     await query(`DELETE FROM ${cfg.paymentsTable} WHERE id = $1`, [id])
@@ -185,7 +187,7 @@ export async function deletePaymentFor(
 
 export async function updatePaymentFor(
   cfg: PaymentSideConfig,
-  id: number,
+  id: string,
   formData: FormData,
 ): Promise<{ success: boolean; error?: string }> {
   const method_val = formData.get("payment_method_id") as string
@@ -210,7 +212,7 @@ export async function updatePaymentFor(
       // new amount across it. An invoice can absorb its remaining balance
       // plus what this payment already allocated to it.
       interface AllocationRow extends InvoiceBalance {
-        allocId: number
+        allocId: string
         allocated: number
         date: string
       }

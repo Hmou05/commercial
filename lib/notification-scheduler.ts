@@ -8,7 +8,7 @@ export type NotificationType =
   | "LOW_STOCK"
   | "PAYMENT_RECEIVED"
 
-export async function schedulePaymentReminders(userId: number) {
+export async function schedulePaymentReminders(userId: string) {
   try {
     // Get user preferences from JSONB settings
     const userSettings = await query<{ settings: any }>(
@@ -27,7 +27,7 @@ export async function schedulePaymentReminders(userId: number) {
     const daysAfter = settings.payment_reminder_days_after || 3
 
     const upcomingInvoices = await query<{
-      id: number
+      id: string
       invoice_number: number
       due_date: string
       customer_name: string
@@ -81,7 +81,7 @@ export async function schedulePaymentReminders(userId: number) {
   }
 }
 
-export async function scheduleEndOfMonthReminders(userId: number) {
+export async function scheduleEndOfMonthReminders(userId: string) {
   try {
     const userSettings = await query<{ settings: any }>(
       `SELECT settings FROM settings WHERE user_id = $1 AND category = 'notifications'`,
@@ -123,13 +123,13 @@ export async function processScheduledNotifications() {
   try {
     // Process all PENDING notifications that are due
     const notifications = await query<{
-      id: number
-      user_id: number
+      id: string
+      user_id: string
       notification_type: NotificationType
       title: string
       message: string
       related_entity_type: string
-      related_entity_id: number
+      related_entity_id: string | null
       priority: any
     }>(`
       SELECT 
@@ -157,7 +157,7 @@ export async function processScheduledNotifications() {
           message: scheduledNotif.message,
           notificationType: scheduledNotif.notification_type,
           relatedEntityType: scheduledNotif.related_entity_type,
-          relatedEntityId: scheduledNotif.related_entity_id,
+          relatedEntityId: scheduledNotif.related_entity_id ?? undefined,
           priority: scheduledNotif.priority,
         });
 

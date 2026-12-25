@@ -13,15 +13,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ ty
   }
 
   try {
-    const { type, id: documentIdStr } = await params
-    const documentId = Number(documentIdStr)
+    const { type, id: documentId } = await params
     const { status } = await req.json()
 
     // The type comes from the URL: only real document tables may be touched.
     if (!isKnownDocumentType(type)) {
       return NextResponse.json({ error: "Unknown document type" }, { status: 400 })
     }
-    if (!documentId || Number.isNaN(documentId)) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(documentId)) {
       return NextResponse.json({ error: "Invalid document id" }, { status: 400 })
     }
 

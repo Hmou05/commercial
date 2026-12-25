@@ -106,9 +106,9 @@ async function validateRows(
       if (v) taxNamesInFile.add(v.toLowerCase())
     }
   }
-  const taxMap = new Map<string, { id: number; rate: number }>()
+  const taxMap = new Map<string, { id: string; rate: number }>()
   if (taxNamesInFile.size > 0) {
-    const taxes = await query<{ id: number; name: string; rate: number }>(
+    const taxes = await query<{ id: string; name: string; rate: number }>(
       `SELECT id, name, rate FROM tax`,
     )
     for (const t of taxes) taxMap.set(t.name.toLowerCase(), { id: t.id, rate: Number(t.rate) })
@@ -164,7 +164,7 @@ async function validateRows(
         errors.push(`row ${rowNo}: invalid stock_alert for "${name}"`)
         continue
       }
-      let taxId: number | null = null
+      let taxId: string | null = null
       let taxRate = 0
       const taxName = get("tax_name")
       if (taxName) {

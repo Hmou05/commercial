@@ -81,7 +81,7 @@ export async function sendWhatsAppNotification(phoneNumber: string, message: str
  * Send notification through all enabled channels based on user preferences
  */
 export async function sendMultiChannelNotification(
-  userId: number,
+  userId: string,
   notificationType: string,
   title: string,
   message: string,

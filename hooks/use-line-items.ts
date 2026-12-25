@@ -5,8 +5,10 @@ import type { Product } from "@/lib/types"
 import { computeLineTotals, computeTotals } from "@/lib/line-items-math"
 
 export interface LineItem {
-  id: number | number
-  product_id: number | ""
+  /** Client-side temp row id (not a database id). */
+  id: number
+  /** Database product id (uuid string), or "" while unselected. */
+  product_id: string | ""
   product_name: string
   qte: number
   price: number
@@ -42,7 +44,7 @@ export function useLineItems({ products, initialLines = [], priceField = "sell_p
     ])
   }, [])
 
-  const updateLine = (id: number | number, updates: Partial<LineItem>) => {
+  const updateLine = (id: number, updates: Partial<LineItem>) => {
     setLines((prev) =>
       prev.map((line) => {
         if (line.id === id) {
@@ -59,7 +61,7 @@ export function useLineItems({ products, initialLines = [], priceField = "sell_p
     )
   }
 
-  const selectProduct = (lineId: number | number, productId: number) => {
+  const selectProduct = (lineId: number, productId: string) => {
     const product = products.find((p) => p.id === productId)
     if (!product) return
 
@@ -73,7 +75,7 @@ export function useLineItems({ products, initialLines = [], priceField = "sell_p
     })
   }
 
-  const removeLine = useCallback((id: number | number) => {
+  const removeLine = useCallback((id: number) => {
     setLines((prev) => prev.filter((line) => line.id !== id))
   }, [])
 

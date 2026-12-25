@@ -1,9 +1,9 @@
 import { query } from "./db"
 
 export interface AuditEntry {
-  id: number
+  id: string
   table_name: string
-  record_id: number
+  record_id: string
   operation: "INSERT" | "UPDATE" | "DELETE"
   old_values?: Record<string, any>
   new_values?: Record<string, any>
@@ -15,9 +15,9 @@ export interface AuditEntry {
 
 export async function logAuditEntry(
   tableName: string,
-  recordId: number,
+  recordId: string,
   operation: "INSERT" | "UPDATE" | "DELETE",
-  userId: number,
+  userId: string,
   newValues?: Record<string, any>,
   oldValues?: Record<string, any>,
   ipAddress?: string,
@@ -47,7 +47,7 @@ export async function logAuditEntry(
   }
 }
 
-export async function getAuditHistory(tableName?: string, recordId?: number): Promise<AuditEntry[]> {
+export async function getAuditHistory(tableName?: string, recordId?: string): Promise<AuditEntry[]> {
   try {
     let sql = `
       SELECT

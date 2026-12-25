@@ -37,7 +37,9 @@ export function createSessionToken(userId: number | string, nowMs: number = Date
 }
 
 /** Returns the user id for a valid, unexpired token; null otherwise. */
-export function verifySessionToken(token: string, nowMs: number = Date.now()): number | null {
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export function verifySessionToken(token: string, nowMs: number = Date.now()): string | null {
   const separator = token.lastIndexOf(".")
   if (separator === -1) return null
   const payload = token.slice(0, separator)
@@ -52,9 +54,12 @@ export function verifySessionToken(token: string, nowMs: number = Date.now()): n
 
   const parts = payload.split(".")
   if (parts.length !== 3) return null
-  const userId = Number(parts[0])
+  const userId = parts[0]
+  // User ids are UUIDs now; pre-uuid numeric tokens die gracefully here
+  // (the cookie is simply treated as absent and the user signs in again).
+  if (!UUID_RE.test(userId)) return null
   const expiresAt = Number(parts[1])
-  if (!Number.isInteger(userId) || !Number.isFinite(expiresAt)) return null
+  if (!Number.isFinite(expiresAt)) return null
   if (nowMs > expiresAt) return null
 
   return userId

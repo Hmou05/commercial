@@ -1,4 +1,6 @@
 // ===== ENUMS (Matching PostgreSQL Types) =====
+import type { UserRole } from "./user-roles"
+
 export type PartnerType = "person" | "enterprise" | "association"
 export type SalesQuoteStatus = "draft" | "accepted" | "rejected"
 export type DeliveryNoteStatus = "draft" | "validated"
@@ -14,16 +16,21 @@ export type PricingType = "fixed" | "percentage"
 export type ProductType = "simple" | "composed" | "service"
 
 // ===== BASE TYPES =====
+// All database ids are UUID v4 (primary keys and foreign keys); they surface
+// in TypeScript as strings. User-supplied supplier references (order_id,
+// invoice_id, delivery_note_id on purchase documents) are TEXT too.
+// Polymorphic references (audit_logs.record_id, stock_movements.reference_id,
+// notification related ids) are TEXT and hold uuid text going forward.
 export interface BaseEntity {
-  id: number
+  id: string
   created_at: string
   updated_at?: string | null
 }
 
 
 export interface AuditableEntity extends BaseEntity {
-  created_by: number
-  updated_by?: number | null
+  created_by: string
+  updated_by?: string | null
 }
 
 // ===== USER =====
@@ -33,12 +40,12 @@ export interface appuser extends BaseEntity {
   username: string
   email: string
   password?: string // Never send this to client
-  role: "ADMIN" | "MANAGER" | "SALES" | "WAREHOUSE"
+  role: UserRole
   is_active: boolean
 }
 
 export interface UserSession {
-  id: number
+  id: string
   name: string
   first_name?: string
   last_name?: string
@@ -67,6 +74,33 @@ export interface Supplier extends AuditableEntity {
   address?: string | null
 }
 
+// ===== PROJECTS =====
+export type ProjectStatus = "active" | "completed" | "cancelled"
+
+// A long-running engagement (irrigation network, fit-out…) grouping the sales
+// documents created for the same goal. The budget-consumption chain is the
+// quote -> delivery note -> invoice -> payments chain, each linked via
+// project_id.
+export interface CustomerProject extends AuditableEntity {
+  customer_id: string
+  title: string
+  description?: string | null
+  status: ProjectStatus
+  start_date?: string | null
+  due_date?: string | null
+  // Joins
+  customer_name?: string
+  quote_count?: number
+  delivery_note_count?: number
+  invoice_count?: number
+  budget_total?: number
+  // Consumption of the budget is delivery-based: delivery notes (BL) are
+  // what "reaches" the budget; invoices and payments are billing/cash views.
+  delivered_total?: number
+  invoiced_total?: number
+  paid_total?: number
+}
+
 export interface Worker extends AuditableEntity {
   first_name: string
   last_name: string
@@ -92,7 +126,7 @@ export interface Warehouse extends AuditableEntity {
 }
 
 export interface Product extends AuditableEntity {
-  category_id?: number | null
+  category_id?: string | null
   name: string
   barcode?: string | null
   image_url?: string | null
@@ -103,7 +137,7 @@ export interface Product extends AuditableEntity {
   pricing: PricingType
   percentage?: number
   sell_price: number
-  tax_id?: number | null
+  tax_id?: string | null
   stock_alert: number
   installation_cost: number
   stock?: number
@@ -116,9 +150,9 @@ export interface Product extends AuditableEntity {
 }
 
 export interface ProductComponent {
-  id: number
-  kit_product_id: number
-  component_product_id: number
+  id: string
+  kit_product_id: string
+  component_product_id: string
   quantity: number
   // Joins
   component_name?: string
@@ -129,8 +163,8 @@ export interface ProductComponent {
 }
 
 export interface Stock {
-  warehouse_id: number
-  product_id: number
+  warehouse_id: string
+  product_id: string
   qty: number
   // Joins
   product_name?: string
@@ -138,13 +172,13 @@ export interface Stock {
 }
 
 export interface StockMovement {
-  id: number
-  warehouse_id: number
-  product_id: number
+  id: string
+  warehouse_id: string
+  product_id: string
   qty: number
   type: StockMovementType
   source: StockMovementSource
-  reference_id?: number | null
+  reference_id?: string | null
   created_at: string
   // Joins
   product_name?: string
@@ -153,7 +187,10 @@ export interface StockMovement {
 
 // ===== SALES DOCUMENTS =====
 export interface Quote extends AuditableEntity {
-  customer_id: number
+  customer_id: string
+  project_id?: string | null
+  // Human name; required for quotes belonging to a project (budget entries).
+  title?: string | null
   quote_number: number
   date: string
   validity_days: number
@@ -164,11 +201,13 @@ export interface Quote extends AuditableEntity {
   status: SalesQuoteStatus
   // Joins
   customer_name?: string
+  project_title?: string
 }
 
 export interface SalesDeliveryNote extends AuditableEntity {
-  customer_id: number
-  warehouse_id: number
+  customer_id: string
+  project_id?: string | null
+  warehouse_id: string
   delivery_note_number: string
   date: string
   total_ht: number
@@ -183,7 +222,8 @@ export interface SalesDeliveryNote extends AuditableEntity {
 }
 
 export interface SalesInvoice extends AuditableEntity {
-  customer_id: number
+  customer_id: string
+  project_id?: string | null
   invoice_number: number
   date: string
   due_date?: string | null
@@ -201,8 +241,8 @@ export interface SalesInvoice extends AuditableEntity {
 
 export interface SalesReturn extends AuditableEntity {
   return_number: string
-  customer_id: number
-  warehouse_id: number
+  customer_id: string
+  warehouse_id: string
   status: 'draft' | 'validated'
   total_ht: number
   total_tva: number
@@ -216,8 +256,8 @@ export interface SalesReturn extends AuditableEntity {
 // ===== PURCHASE DOCUMENTS =====
 export interface PurchaseOrder extends AuditableEntity {
   order_number: string // Database generated number
-  order_id: number // Supplier reference number (user provided)
-  supplier_id: number
+  order_id: string // Supplier reference number (user provided)
+  supplier_id: string
   date: string
   validity_days: number
   notes?: string | null
@@ -230,9 +270,9 @@ export interface PurchaseOrder extends AuditableEntity {
 
 export interface PurchaseDeliveryNote extends AuditableEntity {
   delivery_number: string
-  delivery_note_id: number
-  supplier_id: number
-  warehouse_id: number
+  delivery_note_id: string // N° BL Fournisseur (user provided)
+  supplier_id: string
+  warehouse_id: string
   status: 'draft' | 'validated'
   total_ht: number
   total_ttc: number
@@ -245,9 +285,9 @@ export interface PurchaseDeliveryNote extends AuditableEntity {
 
 export interface PurchaseInvoice extends AuditableEntity {
   invoice_number: string
-  invoice_id: number
-  supplier_id: number
-  warehouse_id?: number | null
+  invoice_id: string // Supplier invoice reference (user provided)
+  supplier_id: string
+  warehouse_id?: string | null
   date?: string | null
   due_date?: string | null
   notes?: string | null
@@ -261,8 +301,8 @@ export interface PurchaseInvoice extends AuditableEntity {
 
 export interface PurchaseReturn extends AuditableEntity {
   return_number: string
-  supplier_id: number
-  warehouse_id: number
+  supplier_id: string
+  warehouse_id: string
   status: 'draft' | 'validated'
   total_ht: number
   total_ttc: number
@@ -274,8 +314,8 @@ export interface PurchaseReturn extends AuditableEntity {
 
 // ===== DOCUMENT LINE ITEMS =====
 export interface BaseDocumentItem {
-  id: number
-  product_id: number
+  id: string
+  product_id: string
   qty: number
   price: number
   total: number
@@ -286,35 +326,35 @@ export interface BaseDocumentItem {
 
 
 export interface QuoteItem extends BaseDocumentItem {
-  quote_id: number
+  quote_id: string
 }
 
 export interface SalesDeliveryNoteItem extends BaseDocumentItem {
-  delivery_note_id: number
+  delivery_note_id: string
 }
 
 export interface SalesInvoiceItem extends BaseDocumentItem {
-  invoice_id: number
+  invoice_id: string
 }
 
 export interface SalesReturnItem extends BaseDocumentItem {
-  return_id: number
+  return_id: string
 }
 
 export interface PurchaseOrderItem extends BaseDocumentItem {
-  order_id: number
+  order_id: string
 }
 
 export interface PurchaseDeliveryNoteItem extends BaseDocumentItem {
-  delivery_note_id: number
+  delivery_note_id: string
 }
 
 export interface PurchaseInvoiceItem extends BaseDocumentItem {
-  invoice_id: number
+  invoice_id: string
 }
 
 export interface InvoiceLineItem {
-  product_id: number
+  product_id: string
   qty: number
   price: number
   tax_rate?: number
@@ -322,20 +362,21 @@ export interface InvoiceLineItem {
 }
 
 export interface PurchaseReturnItem extends BaseDocumentItem {
-  return_id: number
+  return_id: string
 }
 
 // ===== PAYMENTS =====
 // A payment is spread over one or several invoices via allocations:
 // { invoice_id, invoice_number, amount } one entry per covered invoice.
 export interface PaymentAllocation {
-  invoice_id: number
+  invoice_id: string
   invoice_number: number
   amount: number
 }
 
 export interface CustomerPayment {
-  id: number
+  id: string
+  payment_number?: number | null
   amount: number
   method: PaymentMethod
   notes?: string | null
@@ -344,14 +385,15 @@ export interface CustomerPayment {
   cheque_status?: ChequeStatus | null
   created_at: string
   // Joins
-  customer_id?: number
+  customer_id?: string
   customer_name?: string
   invoice_number?: number
   allocations?: PaymentAllocation[] | null
 }
 
 export interface SupplierPayment {
-  id: number
+  id: string
+  payment_number?: number | null
   amount: number
   method: PaymentMethod
   notes?: string | null
@@ -360,7 +402,7 @@ export interface SupplierPayment {
   cheque_status?: ChequeStatus | null
   created_at: string
   // Joins
-  supplier_id?: number
+  supplier_id?: string
   supplier_name?: string
   invoice_number?: number
   allocations?: PaymentAllocation[] | null
@@ -368,13 +410,13 @@ export interface SupplierPayment {
 
 // ===== AUDIT LOGS =====
 export interface AuditLog {
-  id: number
+  id: string
   table_name: string
-  record_id: number
+  record_id: string
   operation: "INSERT" | "UPDATE" | "DELETE"
   old_values?: any
   new_values?: any
-  changed_by?: number | null
+  changed_by?: string | null
   ip_address?: string | null
   changed_at: string
   // Joins
@@ -396,18 +438,18 @@ export interface DashboardStats {
 
 // ===== API RESPONSE TYPES =====
 export interface Notification extends BaseEntity {
-  user_id: number
+  user_id: string
   title: string
   message?: string | null
   notification_type?: string | null
   related_entity_type?: string | null
-  related_entity_id?: number | null
+  related_entity_id?: string | null
   priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'
   is_read: boolean
 }
 
 export interface NotificationPreference extends BaseEntity {
-  user_id: number
+  user_id: string
   notification_type: string
   in_app_enabled: boolean
   desktop_enabled: boolean
@@ -423,15 +465,15 @@ export interface ApiResponse<T> {
 }
 
 export interface Task {
-  id: number
+  id: string
   title: string
   description?: string | null
   status: string
   priority: string
   position_index?: number
-  worker_id?: number | null
+  worker_id?: string | null
   worker_name?: string | null
-  assigned_to?: number | null
+  assigned_to?: string | null
   assigned_to_name?: string | null
   task_type?: string | null
   due_date?: string | null

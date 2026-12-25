@@ -41,16 +41,18 @@ export function isKnownDocumentType(value: unknown): value is DocumentType {
 /**
  * Update document status with validation and audit logging
  */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export async function updateDocumentStatus(
   documentType: DocumentType,
-  documentId: number,
+  documentId: string,
   newStatus: DocumentStatus,
-  userId: number,
+  userId: string,
   ipAddress?: string,
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const table = DOCUMENT_TABLES[documentType]
-    if (!table || !Number.isInteger(documentId)) {
+    if (!table || !UUID_RE.test(documentId) || !UUID_RE.test(userId)) {
       return { success: false, error: "Unknown document type" }
     }
 
@@ -149,9 +151,9 @@ function validateStatusTransition(
  */
 async function handleStatusChange(
   documentType: DocumentType,
-  documentId: number,
+  documentId: string,
   newStatus: DocumentStatus,
-  userId: number,
+  userId: string,
 ): Promise<void> {
   try {
     // Notify on quote acceptance
@@ -189,7 +191,7 @@ async function handleStatusChange(
  */
 export async function getDocumentStatusHistory(
   documentType: DocumentType,
-  documentId: number,
+  documentId: string,
 ): Promise<
   Array<{
     status: string
@@ -239,7 +241,7 @@ export async function updateOverdueInvoices(): Promise<number> {
 /**
  * Auto-update invoice status to paid when fully paid
  */
-export async function checkAndUpdatePaidStatus(invoiceId: number, invoiceType: "sales" | "purchase"): Promise<void> {
+export async function checkAndUpdatePaidStatus(invoiceId: string, invoiceType: "sales" | "purchase"): Promise<void> {
   try {
     const tableName = invoiceType === "sales" ? "sales_invoices" : "purchase_invoices"
     const paymentTable = invoiceType === "sales" ? "customer_payments" : "supplier_payments"

@@ -158,7 +158,7 @@ export async function loginWithUsername(
   return login(username, password)
 }
 
-async function setSessionCookie(userId: number): Promise<void> {
+async function setSessionCookie(userId: string): Promise<void> {
   const token = await createSession(userId)
   const cookieStore = await cookies()
   cookieStore.set(SESSION_COOKIE_NAME, token, cookieOptions())
@@ -219,7 +219,7 @@ export async function checkLoginRateLimit(username: string): Promise<LoginAttemp
   return null
 }
 
-async function recordLoginFailure(username: string, userId: number | undefined): Promise<void> {
+async function recordLoginFailure(username: string, userId: string | undefined): Promise<void> {
   const state = getRateLimitState()
   const now = Date.now()
   const key = username.toLowerCase()
@@ -251,9 +251,9 @@ async function clearLoginFailures(username: string): Promise<void> {
   getRateLimitState().byUser.delete(username.toLowerCase())
 }
 
-async function recordLoginEvent(operation: string, userId?: number, ipAddress?: string): Promise<void> {
+async function recordLoginEvent(operation: string, userId?: string, ipAddress?: string): Promise<void> {
   try {
-    if (typeof userId === "number") {
+    if (userId !== undefined) {
       await query(
         `INSERT INTO audit_logs (table_name, record_id, operation, changed_by, ip_address)
          VALUES ('appuser', $1, $2, $3, $4)`,

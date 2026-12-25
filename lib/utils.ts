@@ -6,10 +6,11 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatCurrency(value: number): string {
-  return `${new Intl.NumberFormat("fr-FR", {
+  // Amounts are shown without the currency code; DH stays implied.
+  return new Intl.NumberFormat("fr-FR", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(value)} DH`
+  }).format(value)
 }
 
 export function formatDate(date: Date | string | number): string {

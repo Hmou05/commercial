@@ -27,6 +27,7 @@ CREATE TYPE stock_movement_source AS ENUM ('sale', 'purchase', 'manual');
 CREATE TYPE payment_method AS ENUM ('cash', 'card', 'bank', 'cheque', 'LCN');
 CREATE TYPE cheque_status AS ENUM ('unclaimed', 'claimed', 'cancelled');
 CREATE TYPE product_type AS ENUM ('simple', 'composed', 'service');
+CREATE TYPE project_status AS ENUM ('active', 'completed', 'cancelled');
 -- ============================================
 -- 2. EXTENSIONS
 -- ============================================
@@ -38,6 +39,8 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE SEQUENCE IF NOT EXISTS sales_quotes_number_seq START 1000;
 CREATE SEQUENCE IF NOT EXISTS sales_invoices_number_seq START 1000;
 CREATE SEQUENCE IF NOT EXISTS sales_delivery_notes_number_seq START 1000;
+CREATE SEQUENCE IF NOT EXISTS customer_payments_number_seq START 1;
+CREATE SEQUENCE IF NOT EXISTS supplier_payments_number_seq START 1;
 CREATE SEQUENCE IF NOT EXISTS sales_returns_number_seq START 1000;
 CREATE SEQUENCE IF NOT EXISTS purchase_order_number_seq START 1000;
 CREATE SEQUENCE IF NOT EXISTS purchase_delivery_note_number_seq START 1000;
@@ -48,7 +51,7 @@ CREATE SEQUENCE IF NOT EXISTS purchase_return_number_seq START 1000;
 -- ============================================
 -- Auth & Users
 CREATE TABLE appuser (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     first_name VARCHAR(20) NOT NULL,
     last_name VARCHAR(20) NOT NULL,
     username VARCHAR(150) NOT NULL,
@@ -61,7 +64,7 @@ CREATE TABLE appuser (
 );
 -- Core Entities
 CREATE TABLE customers (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(200) NOT NULL,
     type partner_type,
     balance NUMERIC(20, 2) DEFAULT 0,
@@ -69,13 +72,16 @@ CREATE TABLE customers (
     phone VARCHAR(50),
     email VARCHAR(150),
     address TEXT,
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    -- Map pin placed by hand in the tools page route planner (no geocoding).
+    latitude DOUBLE PRECISION,
+    longitude DOUBLE PRECISION,
+    created_by UUID REFERENCES appuser(id),
+    updated_by UUID REFERENCES appuser(id),
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE suppliers (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(200) NOT NULL,
     type partner_type,
     balance NUMERIC(20, 2) DEFAULT 0,
@@ -83,40 +89,60 @@ CREATE TABLE suppliers (
     phone VARCHAR(50),
     email VARCHAR(150),
     address TEXT,
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    -- Map pin placed by hand in the tools page route planner (no geocoding).
+    latitude DOUBLE PRECISION,
+    longitude DOUBLE PRECISION,
+    created_by UUID REFERENCES appuser(id),
+    updated_by UUID REFERENCES appuser(id),
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+-- Customer projects: a long-running engagement (irrigation network, fit-out…)
+-- grouping the sales documents created for the same goal. A project belongs
+-- to exactly one customer; the quote/DN/invoice project links carry the
+-- budget-consumption chain (quote -> BL -> invoice -> payments).
+CREATE TABLE customer_projects (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    customer_id UUID NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+    title VARCHAR(200) NOT NULL,
+    description TEXT,
+    status project_status NOT NULL DEFAULT 'active',
+    start_date DATE,
+    due_date DATE,
+    created_by UUID REFERENCES appuser(id),
+    updated_by UUID REFERENCES appuser(id),
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 -- Inventory & Products
 CREATE TABLE categories (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(150) NOT NULL,
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by UUID REFERENCES appuser(id),
+    updated_by UUID REFERENCES appuser(id),
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE tax (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(50) NOT NULL UNIQUE,
     rate DECIMAL(5, 2) NOT NULL,
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by UUID REFERENCES appuser(id),
+    updated_by UUID REFERENCES appuser(id),
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 
 CREATE TABLE products (
-    id SERIAL PRIMARY KEY,
-    category_id INTEGER REFERENCES categories(id) ON DELETE
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    category_id UUID REFERENCES categories(id) ON DELETE
     SET NULL,
         name VARCHAR(200) NOT NULL,
         image_url TEXT,
         image_data BYTEA,
         product_type product_type NOT NULL DEFAULT 'simple',
         buy_price_ht NUMERIC(20, 2) NOT NULL,
-        tax_id INTEGER REFERENCES tax(id) ON DELETE
+        tax_id UUID REFERENCES tax(id) ON DELETE
     SET NULL,
         buy_price_ttc NUMERIC(20, 2) NOT NULL,
         pricing pricing_method NOT NULL,
@@ -124,32 +150,32 @@ CREATE TABLE products (
         sell_price NUMERIC(20, 2) NOT NULL,
         stock_alert NUMERIC(20, 2) DEFAULT 0 CHECK (stock_alert >= 0),
         installation_cost NUMERIC(20, 2) DEFAULT 0,
-        created_by INTEGER REFERENCES appuser(id),
-        updated_by INTEGER REFERENCES appuser(id),
+        created_by UUID REFERENCES appuser(id),
+        updated_by UUID REFERENCES appuser(id),
         created_at TIMESTAMP DEFAULT NOW(),
         updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE product_components (
-    id SERIAL PRIMARY KEY,
-    kit_product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-    component_product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    kit_product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    component_product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
     quantity NUMERIC(20, 3) NOT NULL DEFAULT 1 CHECK (quantity > 0),
     created_at TIMESTAMP DEFAULT NOW(),
     UNIQUE(kit_product_id, component_product_id)
 );
 CREATE TABLE warehouses (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(150) NOT NULL,
     location VARCHAR(200),
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by UUID REFERENCES appuser(id),
+    updated_by UUID REFERENCES appuser(id),
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 -- Stock tables with CASCADE (from fix_deletion.sql)
 CREATE TABLE stock (
-    warehouse_id INTEGER REFERENCES warehouses(id),
-    product_id INTEGER REFERENCES products(id) ON DELETE CASCADE,
+    warehouse_id UUID REFERENCES warehouses(id),
+    product_id UUID REFERENCES products(id) ON DELETE CASCADE,
     -- The qty >= 0 invariant is enforced by the deferred constraint trigger
     -- trg_stock_qty_check (see D. STOCK LOGIC), not by a CHECK constraint:
     -- document edits legitimately pass through transient negative quantities
@@ -160,49 +186,54 @@ CREATE TABLE stock (
     PRIMARY KEY (warehouse_id, product_id)
 );
 CREATE TABLE stock_movements (
-    id SERIAL PRIMARY KEY,
-    warehouse_id INTEGER REFERENCES warehouses(id),
-    product_id INTEGER REFERENCES products(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    warehouse_id UUID REFERENCES warehouses(id),
+    product_id UUID REFERENCES products(id) ON DELETE CASCADE,
     qty NUMERIC(12, 3) NOT NULL,
     type stock_movement_type NOT NULL,
     source stock_movement_source NOT NULL,
-    reference_id INTEGER,
+    reference_id TEXT,
     created_at TIMESTAMP DEFAULT NOW()
 );
 -- Sales Documents (with partner versioning columns)
 CREATE TABLE quotes (
-    id SERIAL PRIMARY KEY,
-    customer_id INTEGER REFERENCES customers(id),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    customer_id UUID REFERENCES customers(id),
     partner_name VARCHAR(200),
     partner_address TEXT,
+    project_id UUID REFERENCES customer_projects(id) ON DELETE SET NULL,
+    -- Human name for the quote: within a project, the titled quotes are the
+    -- budget entries ("Irrigation phase 1", "Pumping station"…).
+    title VARCHAR(200),
     quote_number INTEGER UNIQUE,
     date DATE NOT NULL,
     validity_days INTEGER DEFAULT 30,
     notes TEXT,
     total_ht NUMERIC(20, 2) NOT NULL,
-    tva INTEGER REFERENCES tax(id),
+    tva UUID REFERENCES tax(id),
     total_ttc NUMERIC(20, 2) NOT NULL,
     status sales_quote_status NOT NULL DEFAULT 'draft',
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by UUID REFERENCES appuser(id),
+    updated_by UUID REFERENCES appuser(id),
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE quote_items (
-    id SERIAL PRIMARY KEY,
-    quote_id INTEGER REFERENCES quotes(id) ON DELETE CASCADE,
-    product_id INTEGER REFERENCES products(id),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    quote_id UUID REFERENCES quotes(id) ON DELETE CASCADE,
+    product_id UUID REFERENCES products(id),
     qty NUMERIC(20, 3) NOT NULL DEFAULT 0,
     price NUMERIC(20, 2) NOT NULL DEFAULT 0,
     total NUMERIC(20, 2) NOT NULL,
     order_no INTEGER NOT NULL
 );
 CREATE TABLE sales_delivery_notes (
-    id SERIAL PRIMARY KEY,
-    customer_id INTEGER REFERENCES customers(id),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    customer_id UUID REFERENCES customers(id),
     partner_name VARCHAR(200),
     partner_address TEXT,
-    warehouse_id INTEGER REFERENCES warehouses(id),
+    project_id UUID REFERENCES customer_projects(id) ON DELETE SET NULL,
+    warehouse_id UUID REFERENCES warehouses(id),
     delivery_note_number INTEGER UNIQUE,
     date DATE NOT NULL,
     total_ht NUMERIC(20, 2) NOT NULL,
@@ -211,26 +242,27 @@ CREATE TABLE sales_delivery_notes (
     notes TEXT,
     status delivery_note_status NOT NULL DEFAULT 'draft',
     invoiced BOOLEAN DEFAULT FALSE,
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by UUID REFERENCES appuser(id),
+    updated_by UUID REFERENCES appuser(id),
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE sales_delivery_note_items (
-    id SERIAL PRIMARY KEY,
-    delivery_note_id INTEGER REFERENCES sales_delivery_notes(id) ON DELETE CASCADE,
-    product_id INTEGER REFERENCES products(id),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    delivery_note_id UUID REFERENCES sales_delivery_notes(id) ON DELETE CASCADE,
+    product_id UUID REFERENCES products(id),
     qty NUMERIC(20, 3) NOT NULL,
     price NUMERIC(20, 2),
     total NUMERIC(20, 2),
     order_no INTEGER NOT NULL
 );
 CREATE TABLE sales_invoices (
-    id SERIAL PRIMARY KEY,
-    warehouse_id INTEGER REFERENCES warehouses(id),
-    customer_id INTEGER REFERENCES customers(id),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    warehouse_id UUID REFERENCES warehouses(id),
+    customer_id UUID REFERENCES customers(id),
     partner_name VARCHAR(200),
     partner_address TEXT,
+    project_id UUID REFERENCES customer_projects(id) ON DELETE SET NULL,
     invoice_number INTEGER UNIQUE,
     date DATE NOT NULL,
     due_date DATE,
@@ -240,42 +272,42 @@ CREATE TABLE sales_invoices (
     total_ttc NUMERIC(20, 2) NOT NULL,
     amount_paid NUMERIC(20, 2) DEFAULT 0,
     status invoice_status NOT NULL DEFAULT 'unpaid',
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by UUID REFERENCES appuser(id),
+    updated_by UUID REFERENCES appuser(id),
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE sales_invoice_items (
-    id SERIAL PRIMARY KEY,
-    invoice_id INTEGER REFERENCES sales_invoices(id) ON DELETE CASCADE,
-    product_id INTEGER REFERENCES products(id),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    invoice_id UUID REFERENCES sales_invoices(id) ON DELETE CASCADE,
+    product_id UUID REFERENCES products(id),
     qty NUMERIC(20, 3) NOT NULL,
     price NUMERIC(20, 2) NOT NULL,
     total NUMERIC(20, 2) NOT NULL,
     order_no INTEGER NOT NULL
 );
 CREATE TABLE sales_returns (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     return_number INTEGER UNIQUE,
     return_date TIMESTAMP DEFAULT NOW(),
-    customer_id INTEGER REFERENCES customers(id),
+    customer_id UUID REFERENCES customers(id),
     partner_name VARCHAR(200),
     partner_address TEXT,
-    warehouse_id INTEGER REFERENCES warehouses(id),
+    warehouse_id UUID REFERENCES warehouses(id),
     status delivery_note_status NOT NULL DEFAULT 'draft',
     reason TEXT,
     total_ht NUMERIC(20, 2) NOT NULL,
     total_tva NUMERIC(20, 2) NOT NULL,
     total_ttc NUMERIC(20, 2) NOT NULL,
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by UUID REFERENCES appuser(id),
+    updated_by UUID REFERENCES appuser(id),
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE sales_return_items (
-    id SERIAL PRIMARY KEY,
-    return_id INTEGER REFERENCES sales_returns(id) ON DELETE CASCADE,
-    product_id INTEGER REFERENCES products(id),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    return_id UUID REFERENCES sales_returns(id) ON DELETE CASCADE,
+    product_id UUID REFERENCES products(id),
     qty NUMERIC(20, 3) NOT NULL,
     price NUMERIC(20, 2) NOT NULL,
     total NUMERIC(20, 2) NOT NULL,
@@ -283,8 +315,8 @@ CREATE TABLE sales_return_items (
 );
 -- Purchase Documents (with partner versioning columns)
 CREATE TABLE purchase_orders (
-    id SERIAL PRIMARY KEY,
-    supplier_id INTEGER REFERENCES suppliers(id),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    supplier_id UUID REFERENCES suppliers(id),
     partner_name VARCHAR(200),
     partner_address TEXT,
     order_id TEXT NOT NULL,
@@ -295,25 +327,25 @@ CREATE TABLE purchase_orders (
     total_ht NUMERIC(20, 2) NOT NULL,
     total_ttc NUMERIC(20, 2) NOT NULL,
     status purchase_order_status NOT NULL DEFAULT 'draft',
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by UUID REFERENCES appuser(id),
+    updated_by UUID REFERENCES appuser(id),
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE purchase_order_items (
-    id SERIAL PRIMARY KEY,
-    order_id INTEGER REFERENCES purchase_orders(id) ON DELETE CASCADE,
-    product_id INTEGER REFERENCES products(id),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    order_id UUID REFERENCES purchase_orders(id) ON DELETE CASCADE,
+    product_id UUID REFERENCES products(id),
     qty NUMERIC(20, 3) NOT NULL,
     price NUMERIC(20, 2) NOT NULL,
     order_no INTEGER NOT NULL
 );
 CREATE TABLE purchase_delivery_notes (
-    id SERIAL PRIMARY KEY,
-    supplier_id INTEGER REFERENCES suppliers(id),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    supplier_id UUID REFERENCES suppliers(id),
     partner_name VARCHAR(200),
     partner_address TEXT,
-    warehouse_id INTEGER REFERENCES warehouses(id),
+    warehouse_id UUID REFERENCES warehouses(id),
     delivery_note_id TEXT NOT NULL,
     delivery_note_number INTEGER UNIQUE,
     date DATE NOT NULL,
@@ -322,24 +354,24 @@ CREATE TABLE purchase_delivery_notes (
     notes TEXT,
     status purchase_delivery_status NOT NULL DEFAULT 'pending',
     invoiced BOOLEAN DEFAULT FALSE,
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by UUID REFERENCES appuser(id),
+    updated_by UUID REFERENCES appuser(id),
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE purchase_delivery_note_items (
-    id SERIAL PRIMARY KEY,
-    delivery_note_id INTEGER REFERENCES purchase_delivery_notes(id) ON DELETE CASCADE,
-    product_id INTEGER REFERENCES products(id),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    delivery_note_id UUID REFERENCES purchase_delivery_notes(id) ON DELETE CASCADE,
+    product_id UUID REFERENCES products(id),
     qty NUMERIC(20, 3) NOT NULL,
     price NUMERIC(20, 2),
     total NUMERIC(20, 2),
     order_no INTEGER NOT NULL
 );
 CREATE TABLE purchase_invoices (
-    id SERIAL PRIMARY KEY,
-    warehouse_id INTEGER REFERENCES warehouses(id),
-    supplier_id INTEGER REFERENCES suppliers(id),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    warehouse_id UUID REFERENCES warehouses(id),
+    supplier_id UUID REFERENCES suppliers(id),
     partner_name VARCHAR(200),
     partner_address TEXT,
     invoice_id TEXT NOT NULL,
@@ -351,42 +383,42 @@ CREATE TABLE purchase_invoices (
     total_ttc NUMERIC(20, 2) NOT NULL,
     amount_paid NUMERIC(20, 2) DEFAULT 0,
     status purchase_invoice_status NOT NULL DEFAULT 'unpaid',
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by UUID REFERENCES appuser(id),
+    updated_by UUID REFERENCES appuser(id),
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE purchase_invoice_items (
-    id SERIAL PRIMARY KEY,
-    invoice_id INTEGER REFERENCES purchase_invoices(id) ON DELETE CASCADE,
-    product_id INTEGER REFERENCES products(id),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    invoice_id UUID REFERENCES purchase_invoices(id) ON DELETE CASCADE,
+    product_id UUID REFERENCES products(id),
     qty NUMERIC(20, 3) NOT NULL,
     price NUMERIC(20, 2) NOT NULL,
     total NUMERIC(20, 2) NOT NULL,
     order_no INTEGER NOT NULL
 );
 CREATE TABLE purchase_returns (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     return_number INTEGER UNIQUE,
     return_date TIMESTAMP DEFAULT NOW(),
-    supplier_id INTEGER REFERENCES suppliers(id),
+    supplier_id UUID REFERENCES suppliers(id),
     partner_name VARCHAR(200),
     partner_address TEXT,
-    warehouse_id INTEGER REFERENCES warehouses(id),
+    warehouse_id UUID REFERENCES warehouses(id),
     status delivery_note_status NOT NULL DEFAULT 'draft',
     reason TEXT,
     total_ht NUMERIC(20, 2) NOT NULL,
     total_tva NUMERIC(20, 2) NOT NULL,
     total_ttc NUMERIC(20, 2) NOT NULL,
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by UUID REFERENCES appuser(id),
+    updated_by UUID REFERENCES appuser(id),
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE purchase_return_items (
-    id SERIAL PRIMARY KEY,
-    return_id INTEGER REFERENCES purchase_returns(id) ON DELETE CASCADE,
-    product_id INTEGER REFERENCES products(id),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    return_id UUID REFERENCES purchase_returns(id) ON DELETE CASCADE,
+    product_id UUID REFERENCES products(id),
     qty NUMERIC(20, 3) NOT NULL,
     price NUMERIC(20, 2) NOT NULL,
     total NUMERIC(20, 2) NOT NULL,
@@ -394,7 +426,8 @@ CREATE TABLE purchase_return_items (
 );
 -- Payments
 CREATE TABLE customer_payments (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    payment_number INTEGER UNIQUE,
     amount NUMERIC(20, 2) NOT NULL,
     method payment_method NOT NULL,
     notes TEXT,
@@ -402,20 +435,21 @@ CREATE TABLE customer_payments (
     claiming_date DATE,
     cheque_status cheque_status DEFAULT 'unclaimed',
     created_at TIMESTAMP DEFAULT NOW(),
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by UUID REFERENCES appuser(id),
+    updated_by UUID REFERENCES appuser(id),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE customer_product_prices (
-    id SERIAL PRIMARY KEY,
-    customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
-    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    customer_id UUID NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
     price NUMERIC(20, 2) NOT NULL,
     updated_at TIMESTAMP DEFAULT NOW(),
     UNIQUE(customer_id, product_id)
 );
 CREATE TABLE supplier_payments (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    payment_number INTEGER UNIQUE,
     amount NUMERIC(20, 2) NOT NULL,
     method payment_method NOT NULL,
     notes TEXT,
@@ -423,23 +457,23 @@ CREATE TABLE supplier_payments (
     claiming_date DATE,
     cheque_status cheque_status DEFAULT 'unclaimed',
     created_at TIMESTAMP DEFAULT NOW(),
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by UUID REFERENCES appuser(id),
+    updated_by UUID REFERENCES appuser(id),
     updated_at TIMESTAMP DEFAULT NOW()
 );
 -- Payment allocations: a payment can be spread over several invoices.
 -- The invoice status triggers below sum these rows, not the payments.
 CREATE TABLE customer_payment_allocations (
-    id SERIAL PRIMARY KEY,
-    payment_id INTEGER NOT NULL REFERENCES customer_payments(id) ON DELETE CASCADE,
-    invoice_id INTEGER NOT NULL REFERENCES sales_invoices(id),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    payment_id UUID NOT NULL REFERENCES customer_payments(id) ON DELETE CASCADE,
+    invoice_id UUID NOT NULL REFERENCES sales_invoices(id),
     amount NUMERIC(20, 2) NOT NULL CHECK (amount > 0),
     UNIQUE (payment_id, invoice_id)
 );
 CREATE TABLE supplier_payment_allocations (
-    id SERIAL PRIMARY KEY,
-    payment_id INTEGER NOT NULL REFERENCES supplier_payments(id) ON DELETE CASCADE,
-    invoice_id INTEGER NOT NULL REFERENCES purchase_invoices(id),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    payment_id UUID NOT NULL REFERENCES supplier_payments(id) ON DELETE CASCADE,
+    invoice_id UUID NOT NULL REFERENCES purchase_invoices(id),
     amount NUMERIC(20, 2) NOT NULL CHECK (amount > 0),
     UNIQUE (payment_id, invoice_id)
 );
@@ -448,14 +482,14 @@ CREATE INDEX idx_cpa_invoice ON customer_payment_allocations(invoice_id);
 CREATE INDEX idx_spa_payment ON supplier_payment_allocations(payment_id);
 CREATE INDEX idx_spa_invoice ON supplier_payment_allocations(invoice_id);
 CREATE TABLE IF NOT EXISTS payment_methods (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(100) NOT NULL UNIQUE,
     is_active BOOLEAN DEFAULT true,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 -- Budgeting Module
 CREATE TABLE workers (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     first_name VARCHAR(100) NOT NULL,
     last_name VARCHAR(100) NOT NULL,
     email VARCHAR(255) UNIQUE,
@@ -467,35 +501,35 @@ CREATE TABLE workers (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS tasks (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     title VARCHAR(255) NOT NULL,
     description TEXT,
     status VARCHAR(50) DEFAULT 'todo',
     -- 'todo', 'in_progress', 'review', 'done'
     priority VARCHAR(50) DEFAULT 'medium',
     position_index INTEGER DEFAULT 0,
-    worker_id INTEGER REFERENCES workers(id) ON DELETE
+    worker_id UUID REFERENCES workers(id) ON DELETE
     SET NULL,
-        created_by INTEGER REFERENCES appuser(id),
+        created_by UUID REFERENCES appuser(id),
         due_date DATE,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS budgets (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(255) NOT NULL,
 
     year INTEGER NOT NULL,
     total_amount NUMERIC(15, 2) NOT NULL DEFAULT 0,
     spent_amount NUMERIC(15, 2) NOT NULL DEFAULT 0,
-    created_by INTEGER REFERENCES appuser(id),
-    updated_by INTEGER REFERENCES appuser(id),
+    created_by UUID REFERENCES appuser(id),
+    updated_by UUID REFERENCES appuser(id),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE expenses (
-    id SERIAL PRIMARY KEY,
-        budget_id INTEGER REFERENCES budgets(id) ON DELETE
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        budget_id UUID REFERENCES budgets(id) ON DELETE
     SET NULL,
         type VARCHAR(20) DEFAULT 'one-time' CHECK (type IN ('one-time', 'monthly')),
         amount NUMERIC(20, 2) NOT NULL DEFAULT 0,
@@ -503,54 +537,54 @@ CREATE TABLE expenses (
         description TEXT,
         payment_method payment_method DEFAULT 'cash',
         reference_number VARCHAR(100),
-        created_by INTEGER REFERENCES appuser(id),
+        created_by UUID REFERENCES appuser(id),
         created_at TIMESTAMP DEFAULT NOW(),
         updated_at TIMESTAMP DEFAULT NOW()
 );
 -- Audit & Metadata
 CREATE TABLE audit_logs (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     table_name TEXT,
-    record_id INTEGER,
+    record_id TEXT,
     operation TEXT,
     old_values JSONB,
     new_values JSONB,
-    changed_by INTEGER REFERENCES appuser(id),
+    changed_by UUID REFERENCES appuser(id),
     ip_address VARCHAR(45),
     created_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE document_relationships (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     parent_document_type VARCHAR(50) NOT NULL,
-    parent_document_id INTEGER NOT NULL,
+    parent_document_id UUID NOT NULL,
     child_document_type VARCHAR(50) NOT NULL,
-    child_document_id INTEGER NOT NULL,
+    child_document_id UUID NOT NULL,
     created_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE IF NOT EXISTS document_templates (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(255) NOT NULL,
     document_type VARCHAR(50) NOT NULL,
     content_html TEXT,
     is_default BOOLEAN DEFAULT false,
-    created_by INTEGER REFERENCES appuser(id),
+    created_by UUID REFERENCES appuser(id),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE notification (
-    id SERIAL PRIMARY KEY,
-    user_id INTEGER REFERENCES appuser(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES appuser(id) ON DELETE CASCADE,
     title VARCHAR(255) NOT NULL,
     message TEXT,
     notification_type VARCHAR(50),
     related_entity_type VARCHAR(50),
-    related_entity_id INTEGER,
+    related_entity_id TEXT,
     priority VARCHAR(20) DEFAULT 'LOW',
     is_read BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE notification_preference (
-    id SERIAL PRIMARY KEY,
-    user_id INTEGER REFERENCES appuser(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES appuser(id) ON DELETE CASCADE,
     notification_type VARCHAR(50) NOT NULL,
     in_app_enabled BOOLEAN DEFAULT TRUE,
     desktop_enabled BOOLEAN DEFAULT FALSE,
@@ -562,13 +596,13 @@ CREATE TABLE notification_preference (
     UNIQUE(user_id, notification_type)
 );
 CREATE TABLE scheduled_notifications (
-    id SERIAL PRIMARY KEY,
-    user_id INTEGER REFERENCES appuser(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES appuser(id) ON DELETE CASCADE,
     title VARCHAR(255) NOT NULL,
     message TEXT,
     notification_type VARCHAR(50),
     related_entity_type VARCHAR(50),
-    related_entity_id INTEGER,
+    related_entity_id TEXT,
     priority VARCHAR(20) DEFAULT 'LOW',
     scheduled_for TIMESTAMP NOT NULL,
     status VARCHAR(20) DEFAULT 'PENDING',
@@ -577,8 +611,8 @@ CREATE TABLE scheduled_notifications (
     updated_at TIMESTAMP DEFAULT NOW()
 );
 CREATE TABLE settings (
-    id SERIAL PRIMARY KEY,
-    user_id INTEGER REFERENCES appuser(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES appuser(id) ON DELETE CASCADE,
     category VARCHAR(50) NOT NULL,
     settings JSONB NOT NULL DEFAULT '{}',
     created_at TIMESTAMP DEFAULT NOW(),
@@ -613,6 +647,11 @@ CREATE INDEX idx_quotes_customer_status ON quotes(customer_id, status);
 CREATE INDEX idx_sales_delivery_notes_customer_status ON sales_delivery_notes(customer_id, status);
 CREATE INDEX idx_purchase_orders_supplier_status ON purchase_orders(supplier_id, status);
 CREATE INDEX idx_sales_invoices_due_date ON sales_invoices(due_date);
+CREATE INDEX idx_customer_projects_customer ON customer_projects(customer_id);
+CREATE INDEX idx_customer_projects_status ON customer_projects(status);
+CREATE INDEX idx_quotes_project ON quotes(project_id) WHERE project_id IS NOT NULL;
+CREATE INDEX idx_sales_delivery_notes_project ON sales_delivery_notes(project_id) WHERE project_id IS NOT NULL;
+CREATE INDEX idx_sales_invoices_project ON sales_invoices(project_id) WHERE project_id IS NOT NULL;
 CREATE INDEX idx_doc_rel_parent ON document_relationships(parent_document_id);
 CREATE INDEX idx_doc_rel_child ON document_relationships(child_document_id);
 -- Kit Indexes
@@ -666,8 +705,8 @@ INSERT INTO audit_logs(
 VALUES (
         TG_TABLE_NAME,
         CASE
-            WHEN TG_OP = 'DELETE' THEN OLD.id
-            ELSE NEW.id
+            WHEN TG_OP = 'DELETE' THEN OLD.id::text
+            ELSE NEW.id::text
         END,
         TG_OP,
         old_data,
@@ -705,6 +744,40 @@ CREATE TRIGGER trg_budgets_updated BEFORE
 UPDATE ON budgets FOR EACH ROW EXECUTE FUNCTION update_timestamp();
 CREATE TRIGGER trg_expenses_updated BEFORE
 UPDATE ON expenses FOR EACH ROW EXECUTE FUNCTION update_timestamp();
+CREATE TRIGGER trg_customer_projects_updated BEFORE
+UPDATE ON customer_projects FOR EACH ROW EXECUTE FUNCTION update_timestamp();
+-- Project consistency: a document may only link to a project owned by the
+-- same customer as the document itself. Fires on quotes, sales delivery
+-- notes and sales invoices — the tables carrying project_id.
+CREATE OR REPLACE FUNCTION check_document_project() RETURNS TRIGGER AS $$
+DECLARE project_customer_id UUID;
+BEGIN
+    IF NEW.project_id IS NULL THEN
+        RETURN NEW;
+    END IF;
+    SELECT customer_id INTO project_customer_id
+    FROM customer_projects WHERE id = NEW.project_id;
+    IF project_customer_id IS NULL THEN
+        RAISE EXCEPTION 'Le projet lié est introuvable.';
+    END IF;
+    IF project_customer_id IS DISTINCT FROM NEW.customer_id THEN
+        RAISE EXCEPTION 'Le projet sélectionné ne correspond pas au client du document.';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER trg_quotes_project BEFORE
+INSERT
+    OR
+UPDATE ON quotes FOR EACH ROW EXECUTE FUNCTION check_document_project();
+CREATE TRIGGER trg_sales_dn_project BEFORE
+INSERT
+    OR
+UPDATE ON sales_delivery_notes FOR EACH ROW EXECUTE FUNCTION check_document_project();
+CREATE TRIGGER trg_sales_inv_project BEFORE
+INSERT
+    OR
+UPDATE ON sales_invoices FOR EACH ROW EXECUTE FUNCTION check_document_project();
 -- Attach Audit
 CREATE TRIGGER trg_customers_audit
 AFTER
@@ -868,6 +941,19 @@ CREATE TRIGGER trg_purchase_inv_number BEFORE
 INSERT ON purchase_invoices FOR EACH ROW EXECUTE FUNCTION fn_set_purchase_invoice_number();
 CREATE TRIGGER trg_purchase_return_number BEFORE
 INSERT ON purchase_returns FOR EACH ROW EXECUTE FUNCTION fn_set_purchase_return_number();
+CREATE OR REPLACE FUNCTION fn_set_payment_number() RETURNS TRIGGER AS $$ BEGIN
+    IF TG_TABLE_NAME = 'customer_payments' THEN
+        NEW.payment_number := nextval('customer_payments_number_seq');
+    ELSE
+        NEW.payment_number := nextval('supplier_payments_number_seq');
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER trg_customer_payment_number BEFORE
+INSERT ON customer_payments FOR EACH ROW EXECUTE FUNCTION fn_set_payment_number();
+CREATE TRIGGER trg_supplier_payment_number BEFORE
+INSERT ON supplier_payments FOR EACH ROW EXECUTE FUNCTION fn_set_payment_number();
 -- B. PARTNER SNAPSHOTTING
 CREATE OR REPLACE FUNCTION fn_snapshot_partner_details() RETURNS TRIGGER AS $$ BEGIN -- Sales documents (customers)
     IF TG_TABLE_NAME IN (
@@ -970,7 +1056,7 @@ AFTER
 INSERT ON products FOR EACH ROW EXECUTE FUNCTION manage_product_stock_lifecycle();
 -- WAC Calculation
 CREATE OR REPLACE FUNCTION fn_calculate_wac(
-        p_product_id INTEGER,
+        p_product_id UUID,
         p_new_qty NUMERIC,
         p_new_price NUMERIC
     ) RETURNS VOID AS $$
@@ -995,7 +1081,7 @@ END;
 $$ LANGUAGE plpgsql;
 -- Unified Stock Sync
 CREATE OR REPLACE FUNCTION fn_sync_stock_common() RETURNS TRIGGER AS $$
-DECLARE v_warehouse_id INTEGER;
+DECLARE v_warehouse_id UUID;
 v_factor INTEGER;
 v_item RECORD;
 v_is_direct BOOLEAN := TRUE;
@@ -1125,7 +1211,7 @@ VALUES (
             WHEN v_factor = 1 THEN 'purchase'::stock_movement_source
             ELSE 'sale'::stock_movement_source
         END,
-        v_item.id
+        v_item.id::text
     );
 ELSIF (TG_OP = 'UPDATE') THEN IF v_factor = 1
 AND (
@@ -1193,11 +1279,11 @@ UPDATE
 --   sales_delivery_notes / sales_returns / purchase_returns -> 'validated'
 --   purchase_delivery_notes -> 'received'
 CREATE OR REPLACE FUNCTION fn_apply_item_movement(
-        p_product_id INTEGER,
-        p_warehouse_id INTEGER,
+        p_product_id UUID,
+        p_warehouse_id UUID,
         p_signed_qty NUMERIC,
         p_source stock_movement_source,
-        p_reference_id INTEGER,
+        p_reference_id TEXT,
         p_unit_price NUMERIC DEFAULT NULL
     ) RETURNS VOID AS $$
 DECLARE v_product_type product_type;
@@ -1266,7 +1352,7 @@ END;
 $$ LANGUAGE plpgsql;
 CREATE OR REPLACE FUNCTION fn_apply_document_items(
         p_table TEXT,
-        p_doc_id INTEGER,
+        p_doc_id UUID,
         p_factor INTEGER,
         p_apply BOOLEAN
     ) RETURNS VOID AS $$
@@ -1281,7 +1367,7 @@ BEGIN IF p_table = 'sales_delivery_notes' THEN FOR r IN SELECT sdn.warehouse_id,
 FROM sales_delivery_note_items sdi
 JOIN sales_delivery_notes sdn ON sdn.id = sdi.delivery_note_id
 WHERE sdi.delivery_note_id = p_doc_id LOOP
-PERFORM fn_apply_item_movement(r.product_id, r.warehouse_id, r.qty * v_dir, v_src, r.item_id, r.price);
+PERFORM fn_apply_item_movement(r.product_id, r.warehouse_id, r.qty * v_dir, v_src, r.item_id::text, r.price);
 END LOOP;
 ELSIF p_table = 'sales_returns' THEN FOR r IN SELECT sr.warehouse_id,
         sri.product_id,
@@ -1291,7 +1377,7 @@ ELSIF p_table = 'sales_returns' THEN FOR r IN SELECT sr.warehouse_id,
 FROM sales_return_items sri
 JOIN sales_returns sr ON sr.id = sri.return_id
 WHERE sri.return_id = p_doc_id LOOP
-PERFORM fn_apply_item_movement(r.product_id, r.warehouse_id, r.qty * v_dir, v_src, r.item_id, r.price);
+PERFORM fn_apply_item_movement(r.product_id, r.warehouse_id, r.qty * v_dir, v_src, r.item_id::text, r.price);
 END LOOP;
 ELSIF p_table = 'purchase_delivery_notes' THEN FOR r IN SELECT pdn.warehouse_id,
         pdni.product_id,
@@ -1301,7 +1387,7 @@ ELSIF p_table = 'purchase_delivery_notes' THEN FOR r IN SELECT pdn.warehouse_id,
 FROM purchase_delivery_note_items pdni
 JOIN purchase_delivery_notes pdn ON pdn.id = pdni.delivery_note_id
 WHERE pdni.delivery_note_id = p_doc_id LOOP
-PERFORM fn_apply_item_movement(r.product_id, r.warehouse_id, r.qty * v_dir, v_src, r.item_id, r.price);
+PERFORM fn_apply_item_movement(r.product_id, r.warehouse_id, r.qty * v_dir, v_src, r.item_id::text, r.price);
 END LOOP;
 ELSIF p_table = 'purchase_returns' THEN FOR r IN SELECT pr.warehouse_id,
         pri.product_id,
@@ -1311,7 +1397,7 @@ ELSIF p_table = 'purchase_returns' THEN FOR r IN SELECT pr.warehouse_id,
 FROM purchase_return_items pri
 JOIN purchase_returns pr ON pr.id = pri.return_id
 WHERE pri.return_id = p_doc_id LOOP
-PERFORM fn_apply_item_movement(r.product_id, r.warehouse_id, r.qty * v_dir, v_src, r.item_id, r.price);
+PERFORM fn_apply_item_movement(r.product_id, r.warehouse_id, r.qty * v_dir, v_src, r.item_id::text, r.price);
 END LOOP;
 END IF;
 END;
@@ -1409,7 +1495,7 @@ FROM stock s
 CREATE OR REPLACE FUNCTION fn_update_sales_invoice_status() RETURNS TRIGGER AS $$
 DECLARE v_total_paid NUMERIC;
 v_total_ttc NUMERIC;
-v_invoice_id INTEGER;
+v_invoice_id UUID;
 BEGIN IF (TG_OP = 'DELETE') THEN v_invoice_id := OLD.invoice_id;
 ELSE v_invoice_id := NEW.invoice_id;
 END IF;
@@ -1440,7 +1526,7 @@ UPDATE
 CREATE OR REPLACE FUNCTION fn_update_purchase_invoice_status() RETURNS TRIGGER AS $$
 DECLARE v_total_paid NUMERIC;
 v_total_ttc NUMERIC;
-v_invoice_id INTEGER;
+v_invoice_id UUID;
 BEGIN IF (TG_OP = 'DELETE') THEN v_invoice_id := OLD.invoice_id;
 ELSE v_invoice_id := NEW.invoice_id;
 END IF;
@@ -1507,18 +1593,28 @@ VALUES (
 -- ============================================
 -- Tax Rates
 INSERT INTO tax (name, rate, created_by)
-VALUES ('TVA 20%', 20.00, 1),
-    ('TVA 14%', 14.00, 1),
-    ('TVA 10%', 10.00, 1),
-    ('TVA 7%', 7.00, 1),
-    ('Exonéré (0%)', 0.00, 1);
+SELECT v.name, v.rate, a.id
+FROM (VALUES
+    ('TVA 20%', 20.00),
+    ('TVA 14%', 14.00),
+    ('TVA 10%', 10.00),
+    ('TVA 7%', 7.00),
+    ('Exonéré (0%)', 0.00)
+) AS v(name, rate)
+CROSS JOIN appuser a
+WHERE a.username = 'admin';
 -- Categories
 INSERT INTO categories (name, created_by)
-VALUES ('Tubes PVC', 1),
-    ('Raccords', 1),
-    ('Vannes', 1),
-    ('Quincaillerie', 1),
-    ('Matériaux de construction', 1);
+SELECT v.name, a.id
+FROM (VALUES
+    ('Tubes PVC'),
+    ('Raccords'),
+    ('Vannes'),
+    ('Quincaillerie'),
+    ('Matériaux de construction')
+) AS v(name)
+CROSS JOIN appuser a
+WHERE a.username = 'admin';
 INSERT INTO payment_methods (name)
 VALUES ('Cash'),
     ('Bank Transfer'),
@@ -1527,17 +1623,14 @@ VALUES ('Cash'),
     ('LCN') ON CONFLICT (name) DO NOTHING;
 -- Warehouses (Entrepôts)
 INSERT INTO warehouses (name, location, created_by)
-VALUES (
-        'Entrepôt Principal (Casa)',
-        'Casablanca, Zone Industrielle',
-        1
-    ),
-    (
-        'Dépôt Secondaire (Rabat)',
-        'Rabat, Route de Kénitra',
-        1
-    ),
-    ('Magasin Central', 'Centre Ville', 1);
+SELECT v.name, v.location, a.id
+FROM (VALUES
+    ('Entrepôt Principal (Casa)', 'Casablanca, Zone Industrielle'),
+    ('Dépôt Secondaire (Rabat)', 'Rabat, Route de Kénitra'),
+    ('Magasin Central', 'Centre Ville')
+) AS v(name, location)
+CROSS JOIN appuser a
+WHERE a.username = 'admin';
 -- Customers
 INSERT INTO customers (
         name,
@@ -1549,36 +1642,14 @@ INSERT INTO customers (
         address,
         created_by
     )
-VALUES (
-        'Client Alpha SARL',
-        'enterprise',
-        0.00,
-        '123456789012345',
-        '0600112233',
-        'contact@alpha.ma',
-        'Casablanca',
-        1
-    ),
-    (
-        'M. Ahmed Benkirane',
-        'person',
-        0.00,
-        NULL,
-        '0611223344',
-        'ahmed@email.com',
-        'Rabat',
-        1
-    ),
-    (
-        'BTP Construction SA',
-        'enterprise',
-        5000.00,
-        '987654321098765',
-        '0522334455',
-        'achats@btp.ma',
-        'Tanger',
-        1
-    );
+SELECT v.name, v.type, v.balance, v.ice::NUMERIC(15), v.phone, v.email, v.address, a.id
+FROM (VALUES
+    ('Client Alpha SARL', 'enterprise'::partner_type, 0.00, '123456789012345', '0600112233', 'contact@alpha.ma', 'Casablanca'),
+    ('M. Ahmed Benkirane', 'person'::partner_type, 0.00, NULL, '0611223344', 'ahmed@email.com', 'Rabat'),
+    ('BTP Construction SA', 'enterprise'::partner_type, 5000.00, '987654321098765', '0522334455', 'achats@btp.ma', 'Tanger')
+) AS v(name, type, balance, ice, phone, email, address)
+CROSS JOIN appuser a
+WHERE a.username = 'admin';
 -- Suppliers
 INSERT INTO suppliers (
         name,
@@ -1590,26 +1661,13 @@ INSERT INTO suppliers (
         address,
         created_by
     )
-VALUES (
-        'Fournisseur Industriel Maroc',
-        'enterprise',
-        0.00,
-        '111222333444555',
-        '0522111111',
-        'commercial@fim.ma',
-        'Casablanca',
-        1
-    ),
-    (
-        'Plastique & Raccords S.A',
-        'enterprise',
-        0.00,
-        '555444333222111',
-        '0522222222',
-        'ventes@plastique.ma',
-        'Mohammedia',
-        1
-    )
+SELECT v.name, v.type, v.balance, v.ice::NUMERIC(15), v.phone, v.email, v.address, a.id
+FROM (VALUES
+    ('Fournisseur Industriel Maroc', 'enterprise'::partner_type, 0.00, '111222333444555', '0522111111', 'commercial@fim.ma', 'Casablanca'),
+    ('Plastique & Raccords S.A', 'enterprise'::partner_type, 0.00, '555444333222111', '0522222222', 'ventes@plastique.ma', 'Mohammedia')
+) AS v(name, type, balance, ice, phone, email, address)
+CROSS JOIN appuser a
+WHERE a.username = 'admin'
 ;
 -- ============================================
 -- 11. LEGACY DATA FIXES (merged from archived migrations)

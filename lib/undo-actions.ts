@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache"
 
 interface AuditLog {
     table_name: string
-    record_id: number
+    record_id: string
     operation: string
     old_values: any
     new_values: any
@@ -21,13 +21,15 @@ const RESTORABLE_TABLES = new Set([
     "products",
 ])
 
-export async function undoDelete(tableName: string, recordId: number) {
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export async function undoDelete(tableName: string, recordId: string) {
     const session = await getSession()
     if (!session) {
         return { success: false, error: "Unauthorized" }
     }
 
-    if (!RESTORABLE_TABLES.has(tableName) || !Number.isInteger(recordId) || recordId <= 0) {
+    if (!RESTORABLE_TABLES.has(tableName) || !UUID_RE.test(recordId)) {
         return { success: false, error: "This table does not support undo." }
     }
 
@@ -59,14 +61,9 @@ export async function undoDelete(tableName: string, recordId: number) {
                 [recordId, ...columns.map(col => data[col])]
             )
 
-            // 3. Advance the table's id sequence past the restored id so the
-            // next insert cannot collide on the primary key.
-            await queryOne(
-                `SELECT setval(pg_get_serial_sequence($1, 'id'),
-                   GREATEST((SELECT COALESCE(MAX(id), 0) + 1 FROM ${tableName}), $2, 1), false)`,
-                [tableName, recordId]
-            )
-
+            // 3. The id column now defaults to gen_random_uuid(); the ON
+            // CONFLICT (id) DO NOTHING above already guards against restoring
+            // an id that exists again.
             // 4. Record the restoration in audit logs (will be triggered by DB)
 
             revalidatePath("/dashboard", "layout")
