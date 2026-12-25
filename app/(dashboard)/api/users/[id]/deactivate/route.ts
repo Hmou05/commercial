@@ -12,9 +12,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   try {
     const { id: idStr } = await params
-    const id = Number(idStr)
+    const id = idStr
 
-    if (!id || Number.isNaN(id)) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
       return NextResponse.json({ error: "Invalid user id" }, { status: 400 })
     }
 

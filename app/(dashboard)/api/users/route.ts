@@ -3,6 +3,7 @@ import { asc, eq, or } from "drizzle-orm"
 import { getDb } from "@/lib/drizzle"
 import { appuser } from "@/drizzle/schema"
 import { getUserSession, hashPassword } from "@/lib/auth"
+import { MIN_PASSWORD_LENGTH, isUserRole } from "@/lib/user-roles"
 
 export async function GET() {
   try {
@@ -45,11 +46,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
     }
 
-    if (typeof password !== "string" || password.length < 8) {
-      return NextResponse.json({ error: "Password must be at least 8 characters" }, { status: 400 })
+    if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
+      return NextResponse.json(
+        { error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters` },
+        { status: 400 },
+      )
     }
 
-    if (!["ADMIN", "MANAGER", "SALES", "WAREHOUSE"].includes(role)) {
+    if (!isUserRole(role)) {
       return NextResponse.json({ error: "Invalid role" }, { status: 400 })
     }
 
